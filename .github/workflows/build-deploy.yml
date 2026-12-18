@@ -43,6 +43,17 @@ env:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # The session key store is tested against a real Postgres, the version production runs.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ESCALA_TEST_POSTGRES: Host=localhost;Username=postgres;Password=test;Database=postgres
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5

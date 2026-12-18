@@ -7,9 +7,10 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
 
 | Resource | As created |
 |---|---|
-| Container App `escala` | In the social service's Container Apps environment, `euthyna-social-env` (which is in `rg-euthyna-social` and logs to `log-euthyna-social`). External ingress on port 8080, at `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io`. 0.25 vCPU, 0.5 GiB. 0 to 1 replicas: before launch it scales to zero, so the first request after a quiet spell waits for a replica to start. `mi-escala` is attached, and its client ID is in the `AZURE_CLIENT_ID` environment variable. |
-| Database `escala` | On the social service's Postgres Flexible Server, `euthyna-social-pg` (`rg-euthyna-social`; Postgres 17, Entra sign-in only, the firewall admits Azure services). A separate database from `social`. Nothing is in it yet. |
+| Container App `escala` | In the social service's Container Apps environment, `euthyna-social-env` (which is in `rg-euthyna-social` and logs to `log-euthyna-social`). External ingress on port 8080, at `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io`. 0.25 vCPU, 0.5 GiB. 0 to 1 replicas: before launch it scales to zero, so the first request after a quiet spell waits for a replica to start. `mi-escala` is attached, and its client ID is in the `AZURE_CLIENT_ID` environment variable. Its other settings are under [Sign-in](#sign-in). |
+| Database `escala` | On the social service's Postgres Flexible Server, `euthyna-social-pg` (`rg-euthyna-social`; Postgres 17, Entra sign-in only, the firewall admits Azure services). A separate database from `social`. The app makes its own tables when it starts (`src/Escala/Storage/Database.cs`); so far that is `session_keys`. |
 | Storage account `escalaapp` | Standard LRS. Shared keys disabled, no public blob access. Container `documents`, empty, for documents the app may make available to signed-in users. |
+| Key Vault `kv-escala` | Role-based access. Holds the secret `escala-client-secret` and the RSA key `escala-session-keys`. |
 | Managed identity `mi-escala` | For the running service. Client ID `be5c78a7-9653-4cb3-8617-3d15d1808f1f`. |
 | Managed identity `mi-escala-deploy` | For deploys from GitHub Actions. Client ID `05578f41-24f6-4f79-8c03-49a5014d5e0d`. |
 
@@ -17,6 +18,8 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
 
 **`mi-escala`:**
 - Storage Blob Data Contributor on `escalaapp`.
+- Key Vault Secrets User on the secret `escala-client-secret`, and Key Vault
+  Crypto User on the key `escala-session-keys`. Nothing else in the vault.
 - A Postgres role, `mi-escala`, which can connect to `escala` and has USAGE
   and CREATE on its `public` schema. It connects with host
   `euthyna-social-pg.postgres.database.azure.com`, database `escala`,
@@ -44,8 +47,34 @@ to Frank.
 
 ## Sign-in
 
-Not set up. Microsoft Entra External ID is being tried for it; no external
-tenant exists yet.
+People sign in through a Microsoft Entra External ID tenant of Escala's own,
+separate from the tenant the resources above are in.
+
+| | |
+|---|---|
+| Tenant | `Escala`, `escalaseattle.onmicrosoft.com`, ID `ba7b8aea-0cf4-49eb-b32c-13a0fb7980fb`. Sign-in pages are at `escalaseattle.ciamlogin.com`. |
+| App registration | `Escala`, client ID `83276694-67aa-4150-93de-57360ee3e4f9`. Return addresses `/signin-oidc` and `/signout-callback-oidc`, on the Container App's address and on `http://localhost:5081`. Its ID tokens carry the `email` and `login_hint` optional claims. |
+| What the app may do there | Sign people in, and the Microsoft Graph permission `User.DeleteRestore.All`, which is how someone's account is deleted when they ask. That permission covers every account in the tenant; the app only ever uses it on the account that is signed in. |
+| User flow | `Escala sign-up and sign-in`. |
+| Who can sign in | Work accounts in the Project Euthyna tenant, through the identity provider `Project Euthyna`. Nobody else yet. |
+
+The app's secret for the tenant is `escala-client-secret` in `kv-escala`,
+and ends 2027-12-18. The Container App reads it through a secret of its own,
+`signin-client-secret`, that refers to the vault.
+
+The session cookie is sealed with keys the app makes for itself. They are
+kept in the `session_keys` table, each wrapped by the vault key
+`escala-session-keys`, so the table holds only ciphertext and a restart
+doesn't sign anyone out.
+
+| Container App environment variable | Value |
+|---|---|
+| `SignIn__ClientSecret` | The secret `signin-client-secret`. |
+| `Database__Host` | `euthyna-social-pg.postgres.database.azure.com` |
+| `SessionKeys__VaultKey` | `https://kv-escala.vault.azure.net/keys/escala-session-keys` |
+
+Outside the Development environment the app refuses to start without all
+three.
 
 ## GitHub
 

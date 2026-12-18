@@ -1,4 +1,11 @@
+using Azure.Core;
+using Azure.Identity;
+using Escala.Accounts;
+using Escala.Storage;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.HttpOverrides;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 var version = builder.Configuration["VERSION"] ?? "dev";
@@ -12,7 +19,39 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
     o.KnownProxies.Clear();
 });
 
+builder.AddSignIn();
+
+// The session cookie is sealed with keys the app makes for itself. They are
+// kept in the database, each wrapped by a key in the vault, so a restart
+// reads the last one's keys and people stay signed in.
+var database = builder.Configuration.GetSection("Database").Get<DatabaseOptions>() ?? new();
+var sessionKeys = builder.Configuration.GetSection("SessionKeys").Get<SessionKeyOptions>() ?? new();
+var protection = builder.Services.AddDataProtection().SetApplicationName("escala");
+if (database.Configured)
+{
+    TokenCredential azure = new DefaultAzureCredential();
+    builder.Services.AddSingleton(Database.Connect(database, azure));
+    builder.Services.AddOptions<KeyManagementOptions>()
+        .Configure<NpgsqlDataSource>((o, source) => o.XmlRepository = new SessionKeyRing(source));
+    if (sessionKeys.VaultKey.Length > 0)
+    {
+        protection.ProtectKeysWithAzureKeyVault(new Uri(sessionKeys.VaultKey), azure);
+    }
+    else if (!builder.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("SessionKeys:VaultKey is not set, so the session keys would be stored unwrapped.");
+    }
+}
+else if (!builder.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException("Database:Host is not set, so the session keys could not be kept.");
+}
+
 var app = builder.Build();
+if (database.Configured)
+{
+    await Database.PrepareAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), CancellationToken.None);
+}
 app.UseForwardedHeaders();
 app.Use(async (context, next) =>
 {
@@ -25,6 +64,9 @@ app.Use(async (context, next) =>
 // src/web into wwwroot, and the API under /api.
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapSignIn();
 
 app.MapGet("/healthz", () => new { status = "ok", version });
 app.MapGet("/api", () => new { service = "escala", version });

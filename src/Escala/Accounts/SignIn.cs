@@ -1,0 +1,156 @@
+using System.Security.Claims;
+using Azure.Core;
+using Azure.Identity;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+
+namespace Escala.Accounts;
+
+public static class SignIn
+{
+    /// <summary>The claims the session keeps. Everything else the tenant sends is dropped.</summary>
+    public static class Claims
+    {
+        public const string AccountId = "oid";
+        public const string Name = "name";
+        public const string Email = "email";
+
+        /// <summary>What the tenant asks for at sign-out, to end this person's session without asking which.</summary>
+        public const string SignOutHint = "login_hint";
+    }
+
+    private sealed record Me(string Name, string Email);
+
+    public static void AddSignIn(this WebApplicationBuilder builder)
+    {
+        var options = builder.Configuration.GetSection("SignIn").Get<SignInOptions>() ?? new();
+        if (options.ClientSecret.Length == 0 && !builder.Environment.IsDevelopment())
+        {
+            throw new InvalidOperationException("SignIn:ClientSecret is not set, so nobody could sign in.");
+        }
+
+        builder.Services
+            .AddAuthentication(o =>
+            {
+                o.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+                o.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
+            })
+            .AddCookie(o =>
+            {
+                o.Cookie.Name = "escala.session";
+                o.Cookie.HttpOnly = true;
+                // Lax: the cookie comes back on the return from the sign-in
+                // page, and is not sent with a request another site makes.
+                o.Cookie.SameSite = SameSiteMode.Lax;
+                o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                o.ExpireTimeSpan = TimeSpan.FromDays(14);
+                o.SlidingExpiration = true;
+            })
+            .AddOpenIdConnect(o =>
+            {
+                o.Authority = options.Authority;
+                o.ClientId = options.ClientId;
+                o.ClientSecret = options.ClientSecret;
+                o.ResponseType = OpenIdConnectResponseType.Code;
+                o.ResponseMode = OpenIdConnectResponseMode.Query;
+                o.UsePkce = true;
+                // The tenant answers with a plain redirect, so these need not cross sites either.
+                o.CorrelationCookie.SameSite = SameSiteMode.Lax;
+                o.NonceCookie.SameSite = SameSiteMode.Lax;
+                o.CorrelationCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                o.NonceCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                o.CallbackPath = "/signin-oidc";
+                o.SignedOutCallbackPath = "/signout-callback-oidc";
+                o.SignedOutRedirectUri = "/";
+                o.MapInboundClaims = false;
+                o.GetClaimsFromUserInfoEndpoint = false;
+                o.SaveTokens = false;
+                o.Scope.Clear();
+                o.Scope.Add("openid");
+                o.Scope.Add("profile");
+                o.Scope.Add("email");
+                o.Events.OnTokenValidated = context =>
+                {
+                    var from = context.Principal!;
+                    var kept = new ClaimsIdentity(CookieAuthenticationDefaults.AuthenticationScheme, Claims.Name, null);
+                    Keep(kept, Claims.AccountId, from.FindFirstValue("oid"));
+                    Keep(kept, Claims.Name, from.FindFirstValue("name"));
+                    Keep(kept, Claims.Email, from.FindFirstValue("email") ?? from.FindFirstValue("preferred_username"));
+                    Keep(kept, Claims.SignOutHint, from.FindFirstValue("login_hint"));
+                    context.Principal = new ClaimsPrincipal(kept);
+                    return Task.CompletedTask;
+                };
+                o.Events.OnRedirectToIdentityProviderForSignOut = context =>
+                {
+                    if (context.HttpContext.User.FindFirstValue(Claims.SignOutHint) is { } hint)
+                    {
+                        context.ProtocolMessage.SetParameter("logout_hint", hint);
+                    }
+                    return Task.CompletedTask;
+                };
+            });
+        builder.Services.AddAuthorization();
+
+        builder.Services.AddHttpClient();
+        builder.Services.AddKeyedSingleton<TokenCredential>("directory",
+            (_, _) => new ClientSecretCredential(options.TenantId, options.ClientId, options.ClientSecret));
+        builder.Services.AddTransient<IAccountDirectory>(services => new GraphAccountDirectory(
+            services.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(GraphAccountDirectory)),
+            services.GetRequiredKeyedService<TokenCredential>("directory"),
+            services.GetRequiredService<ILogger<GraphAccountDirectory>>()));
+    }
+
+    private static void Keep(ClaimsIdentity identity, string type, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            identity.AddClaim(new Claim(type, value));
+        }
+    }
+
+    public static void MapSignIn(this WebApplication app)
+    {
+        // A request that changes something has to come from our own pages.
+        // The session cookie is not sent across sites; this refuses the rest.
+        app.Use(async (context, next) =>
+        {
+            if (HttpMethods.IsPost(context.Request.Method)
+                && context.Request.Headers.Origin.FirstOrDefault() is { } origin
+                && origin != $"{context.Request.Scheme}://{context.Request.Host}")
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+            await next();
+        });
+
+        app.MapGet("/signin", (HttpContext context) => context.User.Identity?.IsAuthenticated == true
+            ? Results.Redirect("/")
+            : Results.Challenge(new AuthenticationProperties { RedirectUri = "/" }, [OpenIdConnectDefaults.AuthenticationScheme]));
+
+        // Ends the session here, then at the tenant, which sends the browser back.
+        app.MapPost("/signout", (HttpContext context) => context.User.Identity?.IsAuthenticated == true
+            ? Results.SignOut(new AuthenticationProperties { RedirectUri = "/" },
+                [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme])
+            : Results.Redirect("/"));
+
+        app.MapGet("/api/me", (ClaimsPrincipal user) => user.Identity?.IsAuthenticated == true
+            ? Results.Ok(new Me(user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? ""))
+            : Results.Unauthorized());
+
+        // Deletes the account of whoever is signed in, and no other: the id
+        // comes from the session, never from the request.
+        app.MapPost("/api/me/delete", async (HttpContext context, IAccountDirectory directory, CancellationToken cancellationToken) =>
+        {
+            if (context.User.Identity?.IsAuthenticated != true || context.User.FindFirstValue(Claims.AccountId) is not { } accountId)
+            {
+                return Results.Unauthorized();
+            }
+            await directory.DeleteAsync(accountId, cancellationToken);
+            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Results.NoContent();
+        });
+    }
+}

@@ -20,8 +20,12 @@ Or as the image the deploy runs:
 
 ```sh
 docker build --platform linux/amd64 -t escala .
-docker run --rm -p 8080:8080 escala
+docker run --rm -p 8080:8080 -e ASPNETCORE_ENVIRONMENT=Development escala
 ```
+
+Run like this, the app keeps nothing between restarts and nobody can sign
+in: sign-in needs the app's secret for the tenant, which is in the vault
+([docs/azure.md](docs/azure.md)).
 
 ## Licence
 
