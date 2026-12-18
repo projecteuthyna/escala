@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Escala/Escala.csproj" />
+  <Project Path="tests/Escala.Tests/Escala.Tests.csproj" />
+</Solution>
