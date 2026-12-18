@@ -1,11 +1,27 @@
-/* Placeholder styles. The design system isn't connected yet. */
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-}
+@import "../design/fonts.css";
+@import "../design/tokens.css";
+@import "../design/roles.css";
+@import "../design/base.css";
+@import "../design/button.css";
 
-main {
-  max-width: 40rem;
-  margin: 4rem auto;
-  padding: 0 1.5rem;
+body { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* The masthead: the wordmark and the one action, laid flat on the marble. */
+.masthead { border-bottom: var(--border-hair) solid var(--border-default); }
+.masthead-in {
+  max-width: var(--width-wide); margin: 0 auto; padding: var(--space-3) var(--page-gutter);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  min-height: var(--chrome-clearance);
 }
+.masthead img { display: block; width: 150px; height: auto; }
+
+/* The welcome: the mark's own scrollwork, with a sentence where the name would be. */
+.welcome {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: var(--space-16) var(--page-gutter); text-align: center;
+}
+.welcome img { display: block; width: 260px; max-width: 70%; height: auto; }
+.welcome h1 { font: var(--font-display); margin: var(--space-8) 0 var(--space-3); max-width: 22ch; text-wrap: balance; }
+.welcome p { font: var(--font-lead); margin: 0 0 var(--space-8); max-width: 34ch; text-wrap: pretty; }
+
+.foot { padding: var(--space-6) var(--page-gutter); text-align: center; }

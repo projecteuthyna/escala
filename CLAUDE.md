@@ -43,11 +43,13 @@ decisions below are already made, and they aren't yours to change.
 
 ## Not decided
 
-- **The design.** There has been some design exploration for Escala. It is
-  exploration, not decision, and its design system isn't connected to this
-  repository; Frank will review it first. The page in `src/web` is a
-  placeholder. Don't build a look on it, and don't bring a design system in,
-  until Frank says which.
+- **The design.** The home page is decided: a masthead with the wordmark and
+  a sign-in button, and a welcome between the mark's scrollwork. It is set in
+  the Escala design system's colours, type and marks, and what it uses from
+  that system is copied into `src/web/design`. The rest of the design system
+  is still under review and isn't connected to this repository. Build a new
+  screen from what is in `src/web/design`, and ask Frank before bringing in
+  anything else or designing something the home page doesn't already show.
 - **How sign-in is built.** Which providers is decided. Microsoft Entra
   External ID is being tried for it, and nothing is set up yet; don't build
   sign-in another way meanwhile.
