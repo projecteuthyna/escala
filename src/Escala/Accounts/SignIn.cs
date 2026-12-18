@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Azure.Core;
 using Azure.Identity;
+using Escala.Surveys;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -21,7 +22,7 @@ public static class SignIn
         public const string SignOutHint = "login_hint";
     }
 
-    private sealed record Me(string Name, string Email);
+    private sealed record Me(string Name, string Email, bool Results);
 
     public static void AddSignIn(this WebApplicationBuilder builder)
     {
@@ -112,6 +113,8 @@ public static class SignIn
 
     public static void MapSignIn(this WebApplication app)
     {
+        var results = app.Configuration.GetSection("Results").Get<ResultsOptions>() ?? new();
+
         // A request that changes something has to come from our own pages.
         // The session cookie is not sent across sites; this refuses the rest.
         app.Use(async (context, next) =>
@@ -137,7 +140,7 @@ public static class SignIn
             : Results.Redirect("/"));
 
         app.MapGet("/api/me", (ClaimsPrincipal user) => user.Identity?.IsAuthenticated == true
-            ? Results.Ok(new Me(user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? ""))
+            ? Results.Ok(new Me(user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? "", results.Allows(user)))
             : Results.Unauthorized());
 
         // Deletes the account of whoever is signed in, and no other: the id
@@ -149,6 +152,10 @@ public static class SignIn
                 return Results.Unauthorized();
             }
             await directory.DeleteAsync(accountId, cancellationToken);
+            if (context.RequestServices.GetService<SurveyStore>() is { } surveys && SurveyEndpoints.AccountOf(context.User) is { } account)
+            {
+                await surveys.ForgetAccountAsync(account, cancellationToken);
+            }
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.NoContent();
         });

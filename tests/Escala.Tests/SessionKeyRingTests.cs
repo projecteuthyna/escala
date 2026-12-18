@@ -23,5 +23,10 @@ public sealed class SessionKeyRingTests
         new SessionKeyRing(database).StoreElement(new XElement("key", new XAttribute("id", name)), name);
 
         Assert.Contains(new SessionKeyRing(database).GetAllElements(), k => k.Attribute("id")?.Value == name);
+
+        // It isn't a real key, so it isn't left for an app started against this database to read.
+        await using var remove = database.CreateCommand("delete from session_keys where name = $1");
+        remove.Parameters.AddWithValue(name);
+        await remove.ExecuteNonQueryAsync(Ct);
     }
 }

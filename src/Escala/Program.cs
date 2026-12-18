@@ -2,6 +2,7 @@ using Azure.Core;
 using Azure.Identity;
 using Escala.Accounts;
 using Escala.Storage;
+using Escala.Surveys;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -31,6 +32,8 @@ if (database.Configured)
 {
     TokenCredential azure = new DefaultAzureCredential();
     builder.Services.AddSingleton(Database.Connect(database, azure));
+    builder.Services.AddSingleton<SurveyStore>();
+    builder.Services.AddSingleton<SourceNamer>();
     builder.Services.AddOptions<KeyManagementOptions>()
         .Configure<NpgsqlDataSource>((o, source) => o.XmlRepository = new SessionKeyRing(source));
     if (sessionKeys.VaultKey.Length > 0)
@@ -51,6 +54,7 @@ var app = builder.Build();
 if (database.Configured)
 {
     await Database.PrepareAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), CancellationToken.None);
+    await app.Services.GetRequiredService<SurveyStore>().TrimLogAsync(CancellationToken.None);
 }
 app.UseForwardedHeaders();
 app.Use(async (context, next) =>
@@ -67,6 +71,7 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapSignIn();
+app.MapSurvey();
 
 app.MapGet("/healthz", () => new { status = "ok", version });
 app.MapGet("/api", () => new { service = "escala", version });

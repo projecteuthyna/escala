@@ -19,7 +19,7 @@ namespace Escala.Tests;
 
 public sealed class SignInTests(SignInTests.Factory factory) : IClassFixture<SignInTests.Factory>
 {
-    private const string AccountId = "0f6c0e52-3b0a-4f0e-9a51-6f0a3f2f7c11";
+    internal const string AccountId = "0f6c0e52-3b0a-4f0e-9a51-6f0a3f2f7c11";
 
     /// <summary>Remembers what it was asked to delete, and deletes nothing.</summary>
     public sealed class RecordingDirectory : IAccountDirectory
@@ -33,21 +33,27 @@ public sealed class SignInTests(SignInTests.Factory factory) : IClassFixture<Sig
         }
     }
 
-    /// <summary>Stands in for the session cookie: a request carrying the header is signed in as a made-up person.</summary>
-    private sealed class HeaderSession(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+    /// <summary>
+    /// Stands in for the session cookie: a request carrying the header is
+    /// signed in as a made-up person, or as a second one when it says "other".
+    /// </summary>
+    internal sealed class HeaderSession(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
         : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
+        public const string OtherAccountId = "5b2f9d1e-7c44-4e0b-8a3d-2f1c6e9b0a77";
+
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
-            if (!Request.Headers.ContainsKey("X-Test-Signed-In"))
+            if (!Request.Headers.TryGetValue("X-Test-Signed-In", out var who))
             {
                 return Task.FromResult(AuthenticateResult.NoResult());
             }
+            var other = who == "other";
             var identity = new ClaimsIdentity(
             [
-                new Claim(SignIn.Claims.AccountId, AccountId),
-                new Claim(SignIn.Claims.Name, "Ada Example"),
-                new Claim(SignIn.Claims.Email, "ada@example.com"),
+                new Claim(SignIn.Claims.AccountId, other ? OtherAccountId : AccountId),
+                new Claim(SignIn.Claims.Name, other ? "Grace Example" : "Ada Example"),
+                new Claim(SignIn.Claims.Email, other ? "grace@example.com" : "ada@example.com"),
             ], Scheme.Name);
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
         }
