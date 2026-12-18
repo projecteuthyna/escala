@@ -1,6 +1,0 @@
-/* The three faces, served by the app from /assets/fonts under the SIL Open Font License. */
-@font-face { font-family: "Forum"; src: url("/assets/fonts/Forum-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "EB Garamond"; src: url("/assets/fonts/EBGaramond-Variable.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; }
-@font-face { font-family: "EB Garamond"; src: url("/assets/fonts/EBGaramond-Italic-Variable.woff2") format("woff2"); font-weight: 400 800; font-style: italic; font-display: swap; }
-@font-face { font-family: "Jost"; src: url("/assets/fonts/Jost-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
-@font-face { font-family: "Jost"; src: url("/assets/fonts/Jost-Italic-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }

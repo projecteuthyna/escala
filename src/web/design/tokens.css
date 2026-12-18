@@ -1,4 +1,9 @@
-/* Escala design system tokens, for the web app. Built by tools/build.mjs from tokens.json; do not edit. Fonts are the app's own. */
+/* Written by sync-design.mjs from the design system's tokens. Do not edit. */
+@font-face { font-family: "Forum"; src: url("/assets/fonts/Forum-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url("/assets/fonts/EBGaramond-Variable.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url("/assets/fonts/EBGaramond-Italic-Variable.woff2") format("woff2"); font-weight: 400 800; font-style: italic; font-display: swap; }
+@font-face { font-family: "Jost"; src: url("/assets/fonts/Jost-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Jost"; src: url("/assets/fonts/Jost-Italic-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
 :root {
   --font-marquee: "Forum", "EB Garamond", Georgia, "Times New Roman", serif;
   --font-serif: "EB Garamond", Garamond, Georgia, "Times New Roman", serif;
@@ -238,56 +243,4 @@
   --reservation-exclusive: var(--cobalt-300);
   --reservation-open: var(--verdigris-300);
   --scrim: rgba(0, 0, 0, 0.6);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    color-scheme: dark;
-      --surface-flat: var(--charcoal-900);
-    --surface-raised: var(--charcoal-800);
-    --surface-recessed: var(--charcoal-750);
-    --surface-paper: var(--charcoal-750);
-    --surface-ink-raised: var(--charcoal-800);
-    --surface-wood: var(--night-amber);
-    --text-strong: var(--charcoal-100);
-    --text-body: var(--charcoal-200);
-    --text-muted: var(--charcoal-300);
-    --text-faint: var(--charcoal-400);
-    --text-decorative: var(--charcoal-600);
-    --text-link: var(--cobalt-300);
-    --text-link-hover: var(--cobalt-200);
-    --text-on-ink: var(--charcoal-100);
-    --border-faint: var(--charcoal-700);
-    --border-default: var(--charcoal-650);
-    --border-strong: var(--charcoal-600);
-    --accent: var(--cobalt-500);
-    --accent-hover: var(--cobalt-400);
-    --accent-active: var(--cobalt-600);
-    --accent-strong: var(--cobalt-300);
-    --accent-tint: var(--night-cobalt);
-    --accent-tint-soft: var(--charcoal-800);
-    --accent-highlight: var(--cobalt-700);
-    --secondary: var(--verdigris-400);
-    --secondary-hover: var(--verdigris-300);
-    --secondary-strong: var(--verdigris-300);
-    --secondary-tint: var(--night-verdigris);
-    --secondary-highlight: var(--verdigris-800);
-    --highlight: var(--lime-400);
-    --highlight-text: var(--lime-400);
-    --highlight-tint: var(--night-lime);
-    --warm: var(--amber-400);
-    --warm-strong: var(--amber-300);
-    --warm-tint: var(--night-amber);
-    --success: var(--verdigris-400);
-    --success-tint: var(--night-verdigris);
-    --warning: var(--amber-400);
-    --warning-tint: var(--night-amber);
-    --critical: var(--carmine-400);
-    --critical-strong: var(--carmine-300);
-    --critical-tint: var(--night-carmine);
-    --info: var(--cobalt-300);
-    --info-tint: var(--night-cobalt);
-    --reservation-exclusive: var(--cobalt-300);
-    --reservation-open: var(--verdigris-300);
-    --scrim: rgba(0, 0, 0, 0.6);
-    }
 }
