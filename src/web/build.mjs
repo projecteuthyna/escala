@@ -1,5 +1,6 @@
 // Builds the site's pages into the service's wwwroot (or the folder given
-// with --out): one page, one script, one stylesheet.
+// with --out): one page, one script, one stylesheet, and the fonts and marks
+// the page uses from src/web/design.
 import { build } from 'esbuild';
 import { cp, mkdir, rm } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -18,7 +19,11 @@ await build({
   minify: true,
   format: 'esm',
   target: 'es2022',
+  // The fonts are served as files, not bundled: the stylesheet names them by address.
+  external: ['/assets/*'],
   legalComments: 'linked',
   logLevel: 'info',
 });
+await cp(resolve(here, 'design/fonts'), resolve(out, 'assets/fonts'), { recursive: true });
+await cp(resolve(here, 'design/brand'), resolve(out, 'assets/brand'), { recursive: true });
 await cp(resolve(here, 'index.html'), resolve(out, 'index.html'));

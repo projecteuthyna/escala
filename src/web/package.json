@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "check": "tsc --noEmit",
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "sync-design": "node sync-design.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

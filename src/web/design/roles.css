@@ -1,0 +1,45 @@
+/* Composite roles the token grammar cannot hold: font shorthands, motion, the
+   chrome clearance. Everything here is built from tokens; nothing here is a
+   value of its own. */
+:root {
+  --font-marquee-h1: var(--weight-regular) var(--text-4xl)/var(--leading-tight) var(--font-marquee);
+  --font-marquee-h2: var(--weight-regular) var(--text-2xl)/var(--leading-tight) var(--font-marquee);
+  --font-marquee-h3: var(--weight-regular) var(--text-md)/var(--leading-snug) var(--font-marquee);
+  --font-display: var(--weight-regular) var(--text-3xl)/var(--leading-snug) var(--font-serif);
+  --font-title: var(--weight-regular) var(--text-xl)/var(--leading-snug) var(--font-serif);
+  --font-lead: var(--weight-regular) var(--text-lg)/var(--leading-normal) var(--font-serif);
+  --font-body-serif: var(--weight-regular) var(--text-md)/var(--leading-body) var(--font-serif);
+  --font-note: italic var(--weight-regular) var(--text-sm)/1.45 var(--font-serif);
+  --font-body: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-sans);
+  --font-heading: var(--weight-medium) var(--text-lg)/1.25 var(--font-sans);
+  --font-row: var(--weight-regular) var(--text-row)/1.45 var(--font-sans);
+  --font-row-strong: var(--weight-medium) var(--text-row)/1.45 var(--font-sans);
+  --font-small: var(--weight-regular) var(--text-sm)/var(--leading-normal) var(--font-sans);
+  --font-eyebrow: var(--weight-medium) var(--text-xs)/1 var(--font-sans);
+  --font-label: var(--weight-medium) var(--text-2xs)/1 var(--font-sans);
+  --font-data: var(--weight-medium) var(--text-row)/var(--leading-normal) var(--font-sans);
+  --font-data-small: var(--weight-regular) var(--text-sm)/var(--leading-normal) var(--font-sans);
+
+  --page-gutter: var(--space-4);
+  /* Sticky content clears the masthead. */
+  --chrome-clearance: 72px;
+
+  --dur-instant: 80ms; --dur-fast: 120ms; --dur: 180ms; --dur-slow: 280ms; --dur-slower: 440ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1); --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --transition-colors: color var(--dur) var(--ease-standard), background-color var(--dur) var(--ease-standard), border-color var(--dur) var(--ease-standard);
+  --transition-base: all var(--dur) var(--ease-standard);
+}
+@media (min-width: 720px) { :root { --page-gutter: var(--space-8); } }
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-instant: 0ms; --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; --dur-slower: 0ms; }
+}
+/* The marquee: the building naming itself or a place. Capitals, tracked wide. */
+.es-marquee { font: var(--font-marquee-h1); letter-spacing: var(--tracking-marquee); text-transform: uppercase; color: var(--text-strong); }
+.es-marquee--h2 { font: var(--font-marquee-h2); letter-spacing: 0.1em; }
+.es-marquee--h3 { font: var(--font-marquee-h3); letter-spacing: 0.1em; }
+/* The eyebrow: interface register, uppercase, tracked. */
+.es-eyebrow { font: var(--font-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+/* A value: the interface face with tabular figures. */
+.es-value { font: var(--font-data); font-variant-numeric: tabular-nums; }
+.es-value--small { font: var(--font-data-small); font-variant-numeric: tabular-nums; color: var(--text-faint); }
