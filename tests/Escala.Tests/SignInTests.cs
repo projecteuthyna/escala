@@ -1,0 +1,177 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Escala.Accounts;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Xunit;
+
+namespace Escala.Tests;
+
+public sealed class SignInTests(SignInTests.Factory factory) : IClassFixture<SignInTests.Factory>
+{
+    private const string AccountId = "0f6c0e52-3b0a-4f0e-9a51-6f0a3f2f7c11";
+
+    /// <summary>Remembers what it was asked to delete, and deletes nothing.</summary>
+    public sealed class RecordingDirectory : IAccountDirectory
+    {
+        public List<string> Deleted { get; } = [];
+
+        public Task DeleteAsync(string accountId, CancellationToken cancellationToken)
+        {
+            Deleted.Add(accountId);
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>Stands in for the session cookie: a request carrying the header is signed in as a made-up person.</summary>
+    private sealed class HeaderSession(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+        : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        {
+            if (!Request.Headers.ContainsKey("X-Test-Signed-In"))
+            {
+                return Task.FromResult(AuthenticateResult.NoResult());
+            }
+            var identity = new ClaimsIdentity(
+            [
+                new Claim(SignIn.Claims.AccountId, AccountId),
+                new Claim(SignIn.Claims.Name, "Ada Example"),
+                new Claim(SignIn.Claims.Email, "ada@example.com"),
+            ], Scheme.Name);
+            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
+        }
+    }
+
+    public sealed class Factory : WebApplicationFactory<Program>
+    {
+        public RecordingDirectory Directory { get; } = new();
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseSetting("SignIn:ClientSecret", "not-a-secret");
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<IAccountDirectory>(Directory);
+                services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, HeaderSession>("test", null);
+                services.PostConfigure<AuthenticationOptions>(o => o.DefaultAuthenticateScheme = "test");
+                // The tenant's endpoints, given here so no test reaches the network for them.
+                services.PostConfigure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, o =>
+                    o.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(new OpenIdConnectConfiguration
+                    {
+                        Issuer = "https://signin.example/tenant/v2.0",
+                        AuthorizationEndpoint = "https://signin.example/tenant/oauth2/v2.0/authorize",
+                        EndSessionEndpoint = "https://signin.example/tenant/oauth2/v2.0/logout",
+                    }));
+            });
+        }
+    }
+
+    private sealed record Me(string Name, string Email);
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private HttpClient Client(bool signedIn)
+    {
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        if (signedIn)
+        {
+            client.DefaultRequestHeaders.Add("X-Test-Signed-In", "1");
+        }
+        return client;
+    }
+
+    [Fact]
+    public async Task Nobody_is_signed_in_until_they_sign_in()
+    {
+        var response = await Client(signedIn: false).GetAsync("/api/me", Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Signing_in_sends_the_browser_to_the_tenant_with_a_code_flow_and_pkce()
+    {
+        var response = await Client(signedIn: false).GetAsync("/signin", Ct);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var to = response.Headers.Location!;
+        Assert.StartsWith("https://signin.example/tenant/oauth2/v2.0/authorize?", to.AbsoluteUri);
+        Assert.Contains("response_type=code", to.Query);
+        Assert.Contains("code_challenge=", to.Query);
+        Assert.Contains("client_id=83276694-67aa-4150-93de-57360ee3e4f9", to.Query);
+        Assert.Contains(Uri.EscapeDataString("/signin-oidc"), to.Query);
+    }
+
+    [Fact]
+    public async Task Someone_signed_in_is_sent_home_not_to_sign_in_again()
+    {
+        var response = await Client(signedIn: true).GetAsync("/signin", Ct);
+
+        Assert.Equal("/", response.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task The_profile_is_the_name_and_email_of_whoever_is_signed_in()
+    {
+        var me = await Client(signedIn: true).GetFromJsonAsync<Me>("/api/me", Ct);
+
+        Assert.Equal(new Me("Ada Example", "ada@example.com"), me);
+    }
+
+    [Fact]
+    public async Task Signing_out_ends_the_session_at_the_tenant_too()
+    {
+        var response = await Client(signedIn: true).PostAsync("/signout", null, Ct);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.StartsWith("https://signin.example/tenant/oauth2/v2.0/logout?", response.Headers.Location!.AbsoluteUri);
+        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("escala.session=;", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Deleting_an_account_deletes_the_one_signed_in_and_ends_the_session()
+    {
+        factory.Directory.Deleted.Clear();
+
+        var response = await Client(signedIn: true).PostAsync("/api/me/delete", null, Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal([AccountId], factory.Directory.Deleted);
+        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("escala.session=;", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Nobody_signed_in_deletes_nothing()
+    {
+        factory.Directory.Deleted.Clear();
+
+        var response = await Client(signedIn: false).PostAsync("/api/me/delete", null, Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Empty(factory.Directory.Deleted);
+    }
+
+    [Fact]
+    public async Task A_request_from_another_site_changes_nothing()
+    {
+        factory.Directory.Deleted.Clear();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/me/delete");
+        request.Headers.Add("Origin", "https://elsewhere.example");
+
+        var response = await Client(signedIn: true).SendAsync(request, Ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Empty(factory.Directory.Deleted);
+    }
+}

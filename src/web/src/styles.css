@@ -24,3 +24,40 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .welcome p { font: var(--font-lead); margin: 0 0 var(--space-8); max-width: 34ch; text-wrap: pretty; }
 
 .foot { padding: var(--space-6) var(--page-gutter); text-align: center; }
+
+/* The account: Sign in, or who is signed in. Neither shows until the server has said which. */
+.account { position: relative; min-height: var(--control-md); }
+.account[data-state="unknown"] > *, .account[data-state="signed-out"] > .profile, .account[data-state="signed-in"] > #sign-in { display: none; }
+
+.profile > summary { list-style: none; }
+.profile > summary::-webkit-details-marker { display: none; }
+.profile > summary::after {
+  content: ""; width: 7px; height: 7px; margin-left: var(--space-1); margin-top: -3px;
+  border-right: var(--border-thick) solid currentColor; border-bottom: var(--border-thick) solid currentColor;
+  transform: rotate(45deg);
+}
+.profile[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+.profile-menu {
+  position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: 10;
+  width: max-content; min-width: 260px; max-width: min(340px, calc(100vw - 2 * var(--page-gutter)));
+  padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2);
+  background: var(--surface-raised); border: var(--border-hair) solid var(--border-default);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+}
+.profile-menu p { margin: 0; }
+.profile-name { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--text-strong); overflow-wrap: anywhere; }
+.profile-email { font-family: var(--font-sans); font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+.profile-menu form { margin-top: var(--space-3); }
+.profile-delete { color: var(--critical); }
+
+/* The one question that can't be taken back. */
+.confirm {
+  width: min(440px, calc(100vw - 2 * var(--page-gutter))); padding: var(--space-8);
+  background: var(--surface-raised); color: var(--text-body);
+  border: var(--border-hair) solid var(--border-default); border-radius: var(--radius-lg); box-shadow: var(--shadow-xl);
+}
+.confirm::backdrop { background: var(--scrim); }
+.confirm h2 { font: var(--font-heading); margin: 0 0 var(--space-3); color: var(--text-strong); }
+.confirm p { margin: 0 0 var(--space-4); }
+.confirm-error { color: var(--critical); }
+.confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-6); }
