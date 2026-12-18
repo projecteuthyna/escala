@@ -8,8 +8,7 @@ name: Build and deploy
 # a change to docs alone neither tests nor deploys. To deploy without a
 # change, run the workflow by hand from main.
 #
-# The deploy job runs once the repository variable DEPLOY is 'true', which is
-# set when the Azure resources in docs/azure.md exist.
+# The deploy job runs while the repository variable DEPLOY is 'true'.
 
 on:
   pull_request:

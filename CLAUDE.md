@@ -48,7 +48,8 @@ decisions below are already made, and they aren't yours to change.
   repository; Frank will review it first. The page in `src/web` is a
   placeholder. Don't build a look on it, and don't bring a design system in,
   until Frank says which.
-- **How sign-in is built.** Which providers is decided; how the app talks to
-  them isn't.
+- **How sign-in is built.** Which providers is decided. Microsoft Entra
+  External ID is being tried for it, and nothing is set up yet; don't build
+  sign-in another way meanwhile.
 - **Who may sign in, and what a signed-in user can see.**
 - **Whether there is an MCP connector, and what it offers.**
