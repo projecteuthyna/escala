@@ -1,0 +1,21 @@
+.es-input, .es-textarea, .es-select {
+  width: 100%; font-family: var(--font-sans); font-size: var(--text-row); color: var(--text-body);
+  background: var(--surface-paper); border: var(--border-hair) solid var(--border-strong);
+  border-radius: var(--radius-sm); transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard);
+}
+.es-input, .es-select { height: var(--control-md); padding: 0 var(--space-3); }
+.es-input::placeholder, .es-textarea::placeholder { color: var(--text-faint); }
+.es-input:focus, .es-textarea:focus, .es-select:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+.es-input:disabled, .es-textarea:disabled, .es-select:disabled { background: var(--surface-recessed); color: var(--text-faint); cursor: not-allowed; }
+.es-input[aria-invalid="true"], .es-textarea[aria-invalid="true"] { border-color: var(--critical); }
+.es-input[aria-invalid="true"]:focus, .es-textarea[aria-invalid="true"]:focus { box-shadow: var(--ring-critical); }
+.es-input--value, .es-inputgroup--value input { font-variant-numeric: tabular-nums; font-weight: var(--weight-medium); letter-spacing: var(--tracking-wide); }
+.es-inputgroup { display: flex; align-items: center; gap: var(--space-2);
+  background: var(--surface-paper); border: var(--border-hair) solid var(--border-strong); border-radius: var(--radius-sm);
+  height: var(--control-md); padding: 0 var(--space-3); transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard); }
+.es-inputgroup:focus-within { border-color: var(--accent); box-shadow: var(--ring); }
+.es-inputgroup__icon { color: var(--text-faint); display: inline-flex; }
+.es-inputgroup__icon svg { width: 18px; height: 18px; }
+.es-inputgroup input { flex: 1; min-width: 0; border: 0; background: transparent; font-family: var(--font-sans); font-size: var(--text-row); color: var(--text-body); }
+.es-inputgroup input:focus { outline: none; box-shadow: none; }
+.es-inputgroup input::placeholder { color: var(--text-faint); }
