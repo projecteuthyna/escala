@@ -60,17 +60,17 @@ public sealed class SurveyRulesTests
     }
 
     [Fact]
-    public void Results_are_for_the_accounts_listed_and_no_others()
+    public void Results_are_for_admins_and_no_others()
     {
-        static ClaimsPrincipal Person(string email, string id, bool signedIn = true) => new(new ClaimsIdentity(
-            [new Claim(SignIn.Claims.Email, email), new Claim(SignIn.Claims.AccountId, id)], signedIn ? "test" : null));
-        var options = new ResultsOptions { Allow = ["Ada@Example.com", "5b2f9d1e-7c44-4e0b-8a3d-2f1c6e9b0a77"] };
+        static ClaimsPrincipal Person(string[] roles, bool signedIn = true) => new(new ClaimsIdentity(
+            roles.Select(role => new Claim(SignIn.Claims.Role, role)), signedIn ? "test" : null));
 
-        Assert.True(options.Allows(Person("ada@example.com", "0f6c0e52-3b0a-4f0e-9a51-6f0a3f2f7c11")));
-        Assert.True(options.Allows(Person("grace@example.com", "5b2f9d1e-7c44-4e0b-8a3d-2f1c6e9b0a77")));
-        Assert.False(options.Allows(Person("lin@example.com", "9d3e1f00-1111-4222-8333-444455556666")));
-        Assert.False(options.Allows(Person("ada@example.com", "0f6c0e52-3b0a-4f0e-9a51-6f0a3f2f7c11", signedIn: false)));
-        Assert.False(new ResultsOptions().Allows(Person("", "")));
+        Assert.True(Access.MaySeeResults(Person(["Admin"])));
+        Assert.True(Access.MaySeeResults(Person(["Resident", "Admin"])));
+        Assert.False(Access.MaySeeResults(Person(["Resident"])));
+        Assert.False(Access.MaySeeResults(Person(["admin"])));
+        Assert.False(Access.MaySeeResults(Person([])));
+        Assert.False(Access.MaySeeResults(Person(["Admin"], signedIn: false)));
     }
 }
 
@@ -87,7 +87,6 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseSetting("SignIn:ClientSecret", "not-a-secret");
-            builder.UseSetting("Results:Allow:0", "ada@example.com");
             if (!string.IsNullOrEmpty(Postgres))
             {
                 builder.UseSetting("Database:ConnectionString", Postgres);
@@ -273,7 +272,7 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
     }
 
     [Fact]
-    public async Task The_results_are_there_only_for_the_accounts_allowed()
+    public async Task The_results_are_there_only_for_admins()
     {
         Assert.Equal(HttpStatusCode.NotFound, (await Browser().GetAsync("/api/results", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Browser("other").GetAsync("/api/results", Ct)).StatusCode);

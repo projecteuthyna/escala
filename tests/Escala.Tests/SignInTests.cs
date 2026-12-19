@@ -35,7 +35,8 @@ public sealed class SignInTests(SignInTests.Factory factory) : IClassFixture<Sig
 
     /// <summary>
     /// Stands in for the session cookie: a request carrying the header is
-    /// signed in as a made-up person, or as a second one when it says "other".
+    /// signed in as a made-up person, who is an admin, or as a second one,
+    /// who holds no role, when it says "other".
     /// </summary>
     internal sealed class HeaderSession(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
         : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
@@ -55,6 +56,10 @@ public sealed class SignInTests(SignInTests.Factory factory) : IClassFixture<Sig
                 new Claim(SignIn.Claims.Name, other ? "Grace Example" : "Ada Example"),
                 new Claim(SignIn.Claims.Email, other ? "grace@example.com" : "ada@example.com"),
             ], Scheme.Name);
+            if (!other)
+            {
+                identity.AddClaim(new Claim(SignIn.Claims.Role, Access.Roles.Admin));
+            }
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
         }
     }

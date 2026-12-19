@@ -18,6 +18,9 @@ public static class SignIn
         public const string Name = "name";
         public const string Email = "email";
 
+        /// <summary>A role the account holds on the app, one claim for each. An account with none has no such claim.</summary>
+        public const string Role = "roles";
+
         /// <summary>What the tenant asks for at sign-out, to end this person's session without asking which.</summary>
         public const string SignOutHint = "login_hint";
     }
@@ -80,6 +83,10 @@ public static class SignIn
                     Keep(kept, Claims.Name, from.FindFirstValue("name"));
                     Keep(kept, Claims.Email, from.FindFirstValue("email") ?? from.FindFirstValue("preferred_username"));
                     Keep(kept, Claims.SignOutHint, from.FindFirstValue("login_hint"));
+                    foreach (var role in from.FindAll("roles"))
+                    {
+                        Keep(kept, Claims.Role, role.Value);
+                    }
                     context.Principal = new ClaimsPrincipal(kept);
                     return Task.CompletedTask;
                 };
@@ -113,8 +120,6 @@ public static class SignIn
 
     public static void MapSignIn(this WebApplication app)
     {
-        var results = app.Configuration.GetSection("Results").Get<ResultsOptions>() ?? new();
-
         // A request that changes something has to come from our own pages.
         // The session cookie is not sent across sites; this refuses the rest.
         app.Use(async (context, next) =>
@@ -140,7 +145,7 @@ public static class SignIn
             : Results.Redirect("/"));
 
         app.MapGet("/api/me", (ClaimsPrincipal user) => user.Identity?.IsAuthenticated == true
-            ? Results.Ok(new Me(user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? "", results.Allows(user)))
+            ? Results.Ok(new Me(user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? "", Access.MaySeeResults(user)))
             : Results.Unauthorized());
 
         // Deletes the account of whoever is signed in, and no other: the id
