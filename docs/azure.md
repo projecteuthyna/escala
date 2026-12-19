@@ -80,6 +80,27 @@ doesn't sign anyone out.
 Outside the Development environment the app refuses to start without all
 three.
 
+## The survey
+
+The survey's answers and the suggestion box's notes are kept in the
+database with the day they came and nothing about who sent them. Beside
+them is a log: for each thing sent, the time, whether it was a survey or a
+note, whether it was kept or refused, and a name for the address it came
+from. The name is a keyed hash of the address, so the log can count by
+source without holding an address; the key is made by the app and kept in
+the `sealed_keys` table, sealed the same way the session cookie is. A source
+may send ten surveys and thirty notes a day, and a blocked source nothing.
+The log is kept for ninety days.
+
+The results, the log's counts and the block are at `/results`, for the
+accounts this setting lists and no others. An account is listed by its
+sign-in email or its account id, and the list is kept here in the Container
+App's settings, not in the repository.
+
+| Container App environment variable | Value |
+|---|---|
+| `Results__Allow__0`, `Results__Allow__1`, and so on | One account each that may see the survey's results. |
+
 ## GitHub
 
 Images go to `ghcr.io/projecteuthyna/escala`, which is public.

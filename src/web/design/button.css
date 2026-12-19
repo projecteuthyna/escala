@@ -37,4 +37,8 @@
 .es-btn--link { background: transparent; color: var(--text-link); padding-left: 0; padding-right: 0; height: auto; }
 .es-btn--link:hover { color: var(--text-link-hover); text-decoration: underline; text-underline-offset: 0.18em; }
 a.es-btn:not(.es-btn--link):hover { text-decoration: none; }
+/* A button that is a link keeps its own ink under the pointer, not a link's. */
+a.es-btn--primary:hover, a.es-btn--danger:hover { color: var(--on-accent); }
+a.es-btn--secondary:hover { color: var(--text-strong); }
+a.es-btn--quiet:hover { color: var(--text-body); }
 .es-btn svg, .es-btn .es-ico { width: 1.15em; height: 1.15em; flex: none; }

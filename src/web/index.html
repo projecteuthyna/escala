@@ -8,46 +8,30 @@
 <link rel="stylesheet" href="/assets/site-styles.css">
 </head>
 <body>
-<header class="masthead">
-  <div class="masthead-in">
-    <a href="/" aria-label="Escala, home"><img src="/assets/brand/wordmark-ink.png" alt="Escala" width="150" height="22"></a>
-    <div class="account" id="account" data-state="unknown">
-      <a class="es-btn es-btn--primary es-btn--md" id="sign-in" href="/signin">Sign in</a>
-      <details class="profile" id="profile">
-        <summary class="es-btn es-btn--secondary es-btn--md" aria-label="Your account"><span id="profile-short"></span></summary>
-        <div class="profile-menu">
-          <p class="es-eyebrow">Signed in as</p>
-          <p class="profile-name" id="profile-name"></p>
-          <p class="profile-email" id="profile-email"></p>
-          <form method="post" action="/signout">
-            <button type="submit" class="es-btn es-btn--secondary es-btn--md es-btn--block">Sign out</button>
-          </form>
-          <button type="button" class="es-btn es-btn--quiet es-btn--md es-btn--block profile-delete" id="delete-open">Delete my account</button>
-        </div>
-      </details>
-    </div>
-  </div>
-</header>
+<!-- part: masthead -->
 
-<main class="welcome">
+<main class="welcome" id="welcome" data-survey="unknown">
   <img src="/assets/brand/ornament-top-ink.png" alt="" width="260" height="97">
-  <h1>The residents&rsquo; desk, online.</h1>
-  <p id="welcome-line">Sign in to see what the building holds for you.</p>
+  <div class="welcome-before">
+    <h1>An app for Escala residents?</h1>
+    <p><a href="/survey">Take the three-minute survey.</a></p>
+  </div>
+  <div class="welcome-after">
+    <h1><label for="note">The suggestion box is open.</label></h1>
+    <p>Anything more to say about an app for Escala residents? Write as often as you like.</p>
+    <form class="box" id="note-form">
+      <textarea id="note" class="es-textarea" rows="4" maxlength="4000"></textarea>
+      <div class="box-foot">
+        <span class="box-note">Notes are anonymous.</span>
+        <button type="submit" class="es-btn es-btn--primary es-btn--md" id="note-send" disabled>Send</button>
+      </div>
+      <p class="box-said" id="note-said" role="status" hidden></p>
+    </form>
+  </div>
   <img src="/assets/brand/ornament-bottom-ink.png" alt="" width="260" height="97">
 </main>
 
-<footer class="foot">
-  <span class="es-value--small">1920 Fourth Avenue &middot; Seattle</span>
-</footer>
-<dialog class="confirm" id="delete-dialog" aria-labelledby="delete-title">
-  <h2 id="delete-title">Delete your account?</h2>
-  <p>This removes your Escala account for good and signs you out. You can sign up again later, as a new account.</p>
-  <p class="confirm-error" id="delete-error" role="alert" hidden>The account wasn&rsquo;t deleted. Try again in a moment.</p>
-  <div class="confirm-actions">
-    <button type="button" class="es-btn es-btn--secondary es-btn--md" id="delete-cancel">Keep my account</button>
-    <button type="button" class="es-btn es-btn--danger es-btn--md" id="delete-confirm">Delete my account</button>
-  </div>
-</dialog>
+<!-- part: foot -->
 <script type="module" src="/assets/site.js"></script>
 </body>
 </html>

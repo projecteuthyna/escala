@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Survey results · Escala</title>
+<link rel="stylesheet" href="/assets/site-styles.css">
+</head>
+<body>
+<!-- part: masthead -->
+
+<main class="results" id="results">
+  <h1 class="sv-display">Survey results</h1>
+  <p class="sv-prose" id="results-summary">Reading the results.</p>
+
+  <section>
+    <h2 class="es-eyebrow">Would use</h2>
+    <ol class="tally" id="uses"></ol>
+  </section>
+  <section>
+    <h2 class="es-eyebrow">Matters most</h2>
+    <ol class="tally" id="most"></ol>
+  </section>
+  <section>
+    <h2 class="es-eyebrow">What they want an app to do</h2>
+    <ul class="said" id="wants"></ul>
+  </section>
+  <section>
+    <h2 class="es-eyebrow">Every response</h2>
+    <ul class="said" id="answers"></ul>
+  </section>
+  <section>
+    <h2 class="es-eyebrow">The suggestion box</h2>
+    <ul class="said" id="notes"></ul>
+  </section>
+  <section>
+    <h2 class="es-eyebrow">Where it came from</h2>
+    <p class="results-note">Each source is one network address, kept only as a code. Neighbors can share one. A source may send ten surveys and thirty notes a day; a blocked source can send nothing.</p>
+    <div class="sources-wrap"><table class="sources" id="sources"></table></div>
+  </section>
+</main>
+
+<!-- part: foot -->
+<script type="module" src="/assets/results.js"></script>
+</body>
+</html>

@@ -33,6 +33,46 @@ public static class Database
             created_at timestamptz not null default now()
         );
         """,
+        // The survey and the suggestion box. An answer or a note carries the
+        // day it came and nothing about who sent it; the log carries when and
+        // from which source, and nothing that was written.
+        """
+        create table survey_responses (
+            id uuid primary key default gen_random_uuid(),
+            received_on date not null default current_date,
+            wants text not null,
+            uses text[] not null,
+            uses_other text not null,
+            matters_most text not null,
+            in_the_way text not null,
+            anything_else text not null
+        );
+        create table suggestion_notes (
+            id uuid primary key default gen_random_uuid(),
+            received_on date not null default current_date,
+            note text not null
+        );
+        create table survey_accounts (
+            account_id uuid primary key,
+            marked_at timestamptz not null default now()
+        );
+        create table submission_log (
+            id bigserial primary key,
+            at timestamptz not null default now(),
+            kind text not null,
+            source text not null,
+            outcome text not null
+        );
+        create index submission_log_source_at on submission_log (source, at);
+        create table blocked_sources (
+            source text primary key,
+            blocked_at timestamptz not null default now()
+        );
+        create table sealed_keys (
+            name text primary key,
+            value text not null
+        );
+        """,
     ];
 
     /// <summary>

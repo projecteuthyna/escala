@@ -2,6 +2,13 @@
 @import "../design/roles.css";
 @import "../design/base.css";
 @import "../design/button.css";
+@import "../design/input.css";
+@import "../design/field.css";
+@import "../design/textarea.css";
+@import "../design/choice.css";
+
+/* Hidden means hidden, whatever a class says about display. */
+[hidden] { display: none !important; }
 
 body { min-height: 100vh; display: flex; flex-direction: column; }
 
@@ -22,6 +29,49 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .welcome img { display: block; width: 260px; max-width: 70%; height: auto; }
 .welcome h1 { font: var(--font-display); margin: var(--space-8) 0 var(--space-3); max-width: 22ch; text-wrap: balance; }
 .welcome p { font: var(--font-lead); margin: 0 0 var(--space-8); max-width: 34ch; text-wrap: pretty; }
+.welcome p a { text-decoration: underline; }
+.welcome > div { display: flex; flex-direction: column; align-items: center; width: 100%; }
+/* Which welcome it is waits on the server: the way in to the survey, or the suggestion box. */
+.welcome[data-survey="unknown"] > div { visibility: hidden; }
+.welcome[data-survey="unknown"] > .welcome-after, .welcome[data-survey="open"] > .welcome-after, .welcome[data-survey="taken"] > .welcome-before { display: none; }
+.box { width: 100%; max-width: 26rem; display: flex; flex-direction: column; gap: var(--space-3); margin: 0 0 var(--space-8); text-align: left; }
+.box-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.box-note { font: var(--font-small); color: var(--text-muted); }
+.welcome p.box-said { font: var(--font-row-strong); color: var(--secondary-strong); margin: 0; max-width: none; }
+.welcome p.box-said--failed { color: var(--critical-strong); }
+
+/* The survey: one question to a screen, in the reading column. */
+.sv-bar { height: 2px; background: var(--border-faint); }
+.sv-bar span { display: block; height: 2px; background: var(--accent); transition: width var(--dur-slow) var(--ease-standard); }
+.sv-main { flex: 1; width: 100%; max-width: var(--width-read); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-10); }
+.sv-main > section:not([hidden]), .sv-stack:not([hidden]) { display: flex; flex-direction: column; gap: var(--space-5); }
+.sv-stack:not([hidden]) { gap: var(--space-3); }
+.sv-stack > p { margin-bottom: var(--space-2); }
+.sv-display { font: var(--font-display); margin: 0; text-wrap: balance; }
+.sv-display:focus, .sv-q:focus { outline: none; }
+.sv-q { font: var(--font-title); color: var(--text-strong); margin: 0; text-wrap: balance; }
+.sv-prose { font: var(--font-body-serif); color: var(--text-body); margin: 0; text-wrap: pretty; }
+.sv-hint { font: var(--font-note); color: var(--text-muted); margin: 0; }
+.sv-error { font: var(--font-small); color: var(--critical-strong); margin: 0; }
+.sv-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
+
+/* The results: counts first, then what was written, then where it came from. */
+.results { flex: 1; width: 100%; max-width: var(--width-content); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-16); display: flex; flex-direction: column; gap: var(--space-5); }
+.results section { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-6); margin-top: var(--space-5); border-top: var(--border-hair) solid var(--border-default); }
+.results h2 { margin: 0; }
+.results ol, .results ul { list-style: none; margin: 0; padding: 0; }
+.results-none, .results-note { font: var(--font-small); color: var(--text-muted); margin: 0; text-align: left; }
+.tally li { display: grid; grid-template-columns: 1fr auto; column-gap: var(--space-4); row-gap: var(--space-1); padding: var(--space-2) 0; font: var(--font-row); }
+.tally-bar { grid-column: 1 / -1; height: 3px; background: var(--accent); border-radius: var(--radius-sm); }
+.said li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-3) 0; border-bottom: var(--border-hair) solid var(--border-faint); }
+.said p { margin: 0; }
+.said-line { font: var(--font-row); color: var(--text-body); overflow-wrap: anywhere; white-space: pre-wrap; }
+.said-label { font: var(--font-small); color: var(--text-muted); margin-right: var(--space-2); }
+.sources-wrap { overflow-x: auto; }
+.sources { width: 100%; border-collapse: collapse; font: var(--font-small); }
+.sources th { font: var(--font-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-muted); }
+.sources th, .sources td { text-align: left; padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: var(--border-hair) solid var(--border-faint); white-space: nowrap; }
+.sources .is-blocked td { color: var(--text-faint); }
 
 .foot { padding: var(--space-6) var(--page-gutter); text-align: center; }
 
@@ -48,6 +98,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .profile-name { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--text-strong); overflow-wrap: anywhere; }
 .profile-email { font-family: var(--font-sans); font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
 .profile-menu form { margin-top: var(--space-3); }
+.profile-results { margin-top: var(--space-3); }
 .profile-delete { color: var(--critical); }
 
 /* The one question that can't be taken back. */
