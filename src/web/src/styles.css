@@ -12,14 +12,15 @@
 
 body { min-height: 100vh; display: flex; flex-direction: column; }
 
-/* The masthead: the wordmark and the one action, laid flat on the marble. */
+/* The masthead: the wordmark between its scrollwork and the one action, laid flat on the marble. */
 .masthead { border-bottom: var(--border-hair) solid var(--border-default); }
 .masthead-in {
   max-width: var(--width-wide); margin: 0 auto; padding: var(--space-3) var(--page-gutter);
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
   min-height: var(--chrome-clearance);
 }
-.masthead img { display: block; width: 150px; height: auto; }
+.masthead-in > a { min-width: 0; }
+.masthead img { display: block; width: 227px; max-width: 100%; height: auto; }
 
 /* The welcome: the mark's own scrollwork, with a sentence where the name would be. */
 .welcome {
