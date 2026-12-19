@@ -4,18 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Escala.Surveys;
 
-/// <summary>Who may see the survey's results.</summary>
-public sealed class ResultsOptions
-{
-    /// <summary>The accounts that may, each by its sign-in email or its account id. It comes from the app's settings, never from a file here.</summary>
-    public string[] Allow { get; set; } = [];
-
-    public bool Allows(ClaimsPrincipal user) =>
-        user.Identity?.IsAuthenticated == true
-        && new[] { user.FindFirstValue(SignIn.Claims.Email), user.FindFirstValue(SignIn.Claims.AccountId) }
-            .Any(id => !string.IsNullOrWhiteSpace(id) && Allow.Contains(id, StringComparer.OrdinalIgnoreCase));
-}
-
 public static class SurveyEndpoints
 {
     /// <summary>Set once a browser has sent the survey. It says only that, and is the same for everyone.</summary>
@@ -26,13 +14,12 @@ public static class SurveyEndpoints
 
     public static void MapSurvey(this WebApplication app)
     {
-        var results = app.Configuration.GetSection("Results").Get<ResultsOptions>() ?? new();
         var body = new RequestSizeLimitAttribute(64 * 1024);
 
         app.MapGet("/survey", (IWebHostEnvironment host) => Page(host, "survey.html"));
         app.MapGet("/results", (HttpContext context, IWebHostEnvironment host) =>
             context.User.Identity?.IsAuthenticated != true ? Results.Redirect("/signin")
-            : results.Allows(context.User) ? Page(host, "results.html")
+            : Access.MaySeeResults(context.User) ? Page(host, "results.html")
             : Results.NotFound());
 
         // Whether this visitor has taken the survey: this browser has, or the
@@ -104,9 +91,9 @@ public static class SurveyEndpoints
         }).WithMetadata(body);
 
         // The results, and what can be done about misuse, for the accounts
-        // allowed to see them. To anyone else there is nothing here.
+        // that may see them. To anyone else there is nothing here.
         var allowed = app.MapGroup("/api/results").AddEndpointFilter(async (context, next) =>
-            !results.Allows(context.HttpContext.User) ? Results.NotFound()
+            !Access.MaySeeResults(context.HttpContext.User) ? Results.NotFound()
             : context.HttpContext.RequestServices.GetService<SurveyStore>() is null ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable)
             : await next(context));
         // The filter above has seen that there is a store, so the handlers below take it as given.

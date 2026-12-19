@@ -80,6 +80,23 @@ doesn't sign anyone out.
 Outside the Development environment the app refuses to start without all
 three.
 
+## Roles
+
+What an account may do beyond signing in comes from the app roles on the
+`Escala` app registration in the sign-in tenant. A role is given to an
+account there, on the enterprise application's users and groups, and the
+tenant puts the roles an account holds in the ID token's `roles` claim.
+The app keeps them in the session, so a role given or taken away takes
+effect the next time that person signs in. `src/Escala/Accounts/Access.cs`
+says what each role allows.
+
+| Role | ID | Allows |
+|---|---|---|
+| `Admin` | `5a60e835-4084-448a-ba1c-d5af0c5ba07b` | The survey's results, and what goes with them. |
+
+An account needs no role to sign in: the enterprise application does not
+require assignment.
+
 ## The survey
 
 The survey's answers and the suggestion box's notes are kept in the
@@ -93,13 +110,7 @@ may send ten surveys and thirty notes a day, and a blocked source nothing.
 The log is kept for ninety days.
 
 The results, the log's counts and the block are at `/results`, for the
-accounts this setting lists and no others. An account is listed by its
-sign-in email or its account id, and the list is kept here in the Container
-App's settings, not in the repository.
-
-| Container App environment variable | Value |
-|---|---|
-| `Results__Allow__0`, `Results__Allow__1`, and so on | One account each that may see the survey's results. |
+accounts that hold the `Admin` role and no others. See [Roles](#roles).
 
 ## GitHub
 
