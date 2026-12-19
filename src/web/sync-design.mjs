@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 /** The components whose styles the pages use. */
 const COMPONENTS = ['Button', 'Input', 'Field', 'Textarea', 'Choice'];
 /** The marks the pages show, by name in the artifact's Brand group. */
-const MARKS = ['wordmark-ink.png', 'ornament-top-ink.png', 'ornament-bottom-ink.png'];
+const MARKS = ['wordmark-flanked-ink.png', 'ornament-top-ink.png', 'ornament-bottom-ink.png'];
 /** Where the app serves the fonts from. */
 const FONT_BASE = '/assets/fonts/';
 
