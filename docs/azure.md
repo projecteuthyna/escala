@@ -75,7 +75,18 @@ separate from the tenant the resources above are in.
 | App registration | `Escala`, client ID `83276694-67aa-4150-93de-57360ee3e4f9`. Return addresses `/signin-oidc` and `/signout-callback-oidc`, on `https://escala.projecteuthyna.com`, on the Container App's own address and on `http://localhost:5081`. Its ID tokens carry the `email` and `login_hint` optional claims. |
 | What the app may do there | Sign people in, and the Microsoft Graph permission `User.DeleteRestore.All`, which is how someone's account is deleted when they ask. That permission covers every account in the tenant; the app only ever uses it on the account that is signed in. |
 | User flow | `Escala sign-up and sign-in`. |
-| Who can sign in | Anyone with an email address, by a one-time code sent to it (the tenant's built-in `Email One Time Passcode` provider); and work accounts in the Project Euthyna tenant, through the identity provider `Project Euthyna`. An account by itself shows nothing about the building. |
+| Who can sign in | Anyone with an email address, by a one-time code sent to it (the tenant's built-in `Email One Time Passcode` provider); anyone with a Google account, through the identity provider `Google`; and work accounts in the Project Euthyna tenant, through the identity provider `Project Euthyna`. An account by itself shows nothing about the building. |
+
+Google sign-in goes through an OAuth client in the Google Cloud project
+`Escala` (project ID `escala-518215`, in the `projecteuthyna.com`
+organization, which Frank administers): client ID
+`206303770445-t4n1k3uuoruudopj91k1bfbor576hagr.apps.googleusercontent.com`,
+named `Microsoft Entra External ID`. Its return addresses are the seven on
+Microsoft's hostnames that Microsoft's instructions for Google federation
+list. Its secret is held by the tenant's `Google` provider and nowhere else;
+a new one is made in the Google console and set on the provider. The
+project's consent screen has no logo and is not brand-verified, so Google's
+page says "to continue to ciamlogin.com".
 
 The app's secret for the tenant is `escala-client-secret` in `kv-escala`,
 and ends 2027-12-18. The Container App reads it through a secret of its own,
