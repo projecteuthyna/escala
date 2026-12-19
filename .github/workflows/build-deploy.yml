@@ -109,14 +109,13 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      # Before launch the app scales to zero: no replica runs until a request
-      # arrives, and the first request after a quiet spell waits for one to start.
+      # One replica runs all the time, so no request waits for one to start.
       - name: Deploy the image
         run: |
           az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors
           az containerapp update -n "$APP" -g "$RG" \
             --image "$IMAGE:$GITHUB_SHA" \
-            --min-replicas 0 --max-replicas 1 \
+            --min-replicas 1 --max-replicas 1 \
             --output none --only-show-errors
 
       - name: Wait for the new version to serve
