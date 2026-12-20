@@ -19,3 +19,5 @@
 .es-inputgroup input { flex: 1; min-width: 0; border: 0; background: transparent; font-family: var(--font-sans); font-size: var(--text-row); color: var(--text-body); }
 .es-inputgroup input:focus { outline: none; box-shadow: none; }
 .es-inputgroup input::placeholder { color: var(--text-faint); }
+/* Under a finger a field is control-lg tall. */
+@media (pointer: coarse) { .es-input, .es-select, .es-inputgroup { height: var(--control-lg); } }

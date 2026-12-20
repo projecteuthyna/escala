@@ -1,0 +1,12 @@
+/* A hairline across the container, with two palmettes lying on it. The
+   hairlines are the element's own edges; the palmettes are drawn in the same
+   ink. Size sets the palmettes' height. */
+.es-ornament { display: flex; align-items: center; gap: 3px; width: 100%; line-height: 0; }
+.es-ornament::before, .es-ornament::after { content: ''; flex: 1; height: var(--border-hair); background: currentColor; }
+.es-ornament svg { display: block; flex: none; height: 22px; aspect-ratio: 1236 / 475; fill: currentColor; }
+.es-ornament--sm svg { height: 16px; }
+.es-ornament--lg svg { height: 32px; }
+.es-ornament--faint { color: var(--text-faint); }
+.es-ornament--warm { color: var(--warm); }
+.es-ornament--secondary { color: var(--secondary); }
+.es-ornament--inherit { color: inherit; }

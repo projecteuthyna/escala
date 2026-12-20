@@ -78,6 +78,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 
 /* The account: Sign in, or who is signed in. Neither shows until the server has said which. */
 .account { position: relative; min-height: var(--control-md); }
+@media (pointer: coarse) { .account { min-height: var(--control-lg); } }
 .account[data-state="unknown"] > *, .account[data-state="signed-out"] > .profile, .account[data-state="signed-in"] > #sign-in { display: none; }
 
 .profile > summary { list-style: none; }

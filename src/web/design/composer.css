@@ -1,0 +1,25 @@
+/* The composer: a sheet raised off the marble to write in. No drawn edge at
+   rest beyond a breath of ink; tone and shadow do the lifting. In focus the
+   edge turns cobalt and the shadow deepens. */
+.es-composer { display: flex; flex-direction: column; width: 100%; background: var(--surface-raised);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-md), 0 0 0 var(--border-hair) rgba(20, 21, 24, 0.05); cursor: text;
+  transition: box-shadow var(--dur) var(--ease-standard); }
+.es-composer:focus-within { box-shadow: var(--shadow-md-active), 0 0 0 var(--border-hair) var(--accent); }
+.es-composer textarea { display: block; width: 100%; min-height: 4.6em; max-height: 50vh; margin: 0;
+  padding: var(--space-4) var(--space-5) var(--space-1); border: 0; background: transparent; resize: none;
+  font: var(--font-body-serif); color: var(--text-body); field-sizing: content; }
+.es-composer textarea:focus, .es-composer textarea:focus-visible { outline: none; box-shadow: none; }
+.es-composer textarea::placeholder { color: var(--text-faint); font-style: italic; }
+.es-composer__foot { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5); }
+.es-composer__note { flex: 1; min-width: 0; font: var(--font-small); color: var(--text-faint); }
+.es-composer__key, .es-composer__count { font: var(--font-data-small); font-variant-numeric: tabular-nums; color: var(--text-faint); white-space: nowrap; }
+.es-composer__count--near { color: var(--critical-strong); }
+/* The shortcut is for a keyboard; it steps aside on touch and on a narrow sheet. */
+@media (pointer: coarse), (max-width: 520px) { .es-composer__key { display: none; } }
+/* Send is a small round mark, quiet until there is something to send. */
+.es-composer .es-btn--icon { border-radius: var(--radius-pill); }
+.es-composer .es-btn--icon[disabled] { background: var(--surface-recessed); color: var(--text-faint); opacity: 1; }
+/* The sheet alone, with no send mark: a little taller, and its foot only as tall as the note. */
+.es-composer--plain textarea { min-height: 6.4em; padding-bottom: var(--space-4); }
+.es-composer--plain:has(.es-composer__foot) textarea { min-height: 4.6em; padding-bottom: var(--space-1); }
+.es-composer--plain .es-composer__foot { padding: var(--space-2) var(--space-5) var(--space-3); }

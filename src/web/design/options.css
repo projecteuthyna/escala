@@ -1,0 +1,33 @@
+/* A list of options on one raised sheet, with nothing drawn between them and
+   no boxes to tick. A picked option takes the cobalt tint and a check at its end. */
+.es-options { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; }
+.es-options__list, .es-options__writein { background: var(--surface-raised); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md), 0 0 0 var(--border-hair) rgba(20, 21, 24, 0.05); }
+.es-options__list { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2); }
+.es-options__option { position: relative; display: flex; align-items: flex-start; gap: var(--space-3);
+  padding: 9px var(--space-3) 9px var(--space-4); border-radius: var(--radius-md); cursor: pointer;
+  font: var(--font-row); color: var(--text-body); transition: background-color var(--dur-fast) var(--ease-standard); }
+.es-options__option > span { flex: 1; min-width: 0; }
+.es-options__option:hover { background: var(--surface-flat); }
+.es-options__option:has(input:checked) { background: var(--accent-tint-soft); color: var(--text-strong); }
+.es-options__option:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--accent); }
+/* The real checkbox or radio stays for the keyboard and for screen readers; it is not drawn. */
+.es-options__option input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.es-options svg { flex: none; width: 18px; height: 18px; color: var(--accent); opacity: 0; transition: opacity var(--dur-fast) var(--ease-standard); }
+.es-options__option svg { margin-top: 2px; }
+.es-options__option:has(input:checked) svg { opacity: 1; }
+/* The option that stands alone ("none of these") sits a little apart, and quieter. */
+.es-options__option--apart { margin-top: var(--space-2); color: var(--text-muted); }
+@media (pointer: coarse) { .es-options__option { padding-top: 12px; padding-bottom: 12px; } }
+/* The write-in: a sheet of its own to write on. In focus it takes the composer's cobalt
+   edge; once something is written it is a pick, and shows it the way the options do. */
+.es-options__writein { display: flex; align-items: center; padding-right: calc(var(--space-2) + var(--space-3)); cursor: text;
+  transition: background-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur) var(--ease-standard); }
+.es-options__writein:focus-within { box-shadow: var(--shadow-md-active), 0 0 0 var(--border-hair) var(--accent); }
+.es-options__writein input { flex: 1; min-width: 0; height: calc(var(--control-lg) + var(--space-2)); margin: 0; padding: 0 var(--space-5);
+  border: 0; background: transparent; font: var(--font-body-serif); color: var(--text-body); }
+.es-options__writein input:focus, .es-options__writein input:focus-visible { outline: none; box-shadow: none; }
+.es-options__writein input::placeholder { color: var(--text-faint); font-style: italic; }
+.es-options__writein--picked { background: var(--accent-tint-soft); }
+.es-options__writein--picked input { color: var(--text-strong); }
+.es-options__writein--picked svg { opacity: 1; }
