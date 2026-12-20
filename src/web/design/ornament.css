@@ -1,14 +1,11 @@
-/* The ornament sits on a hairline the width of its size token; the scroll is
-   drawn in the same ink. Tone names the surface it is on. */
-.es-ornament { display: flex; justify-content: center; align-items: center; width: 100%; line-height: 0; }
-.es-ornament--start { justify-content: flex-start; }
-.es-ornament svg { display: block; height: auto; overflow: visible; }
-.es-ornament--sm svg { width: 120px; }
-.es-ornament--md svg { width: var(--ornament-w); }
-.es-ornament--lg svg { width: 240px; }
-.es-ornament__rule { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.es-ornament__scroll { fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.es-ornament__point { fill: currentColor; }
+/* A hairline across the container, with two palmettes lying on it. The
+   hairlines are the element's own edges; the palmettes are drawn in the same
+   ink. Size sets the palmettes' height. */
+.es-ornament { display: flex; align-items: center; gap: 3px; width: 100%; line-height: 0; }
+.es-ornament::before, .es-ornament::after { content: ''; flex: 1; height: var(--border-hair); background: currentColor; }
+.es-ornament svg { display: block; flex: none; height: 22px; aspect-ratio: 1236 / 475; fill: currentColor; }
+.es-ornament--sm svg { height: 16px; }
+.es-ornament--lg svg { height: 32px; }
 .es-ornament--faint { color: var(--text-faint); }
 .es-ornament--warm { color: var(--warm); }
 .es-ornament--secondary { color: var(--secondary); }

@@ -1,3 +1,3 @@
 /* The textarea shares the input's well (Input.css sets its face, edge and
    focus); this gives it room to write in. */
-.es-textarea { display: block; min-height: calc(var(--control-md) * 2); padding: var(--space-3); line-height: var(--leading-normal); resize: vertical; }
+.es-textarea { display: block; min-height: calc(var(--control-lg) * 2); padding: var(--space-3); line-height: var(--leading-normal); resize: vertical; }

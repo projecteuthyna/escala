@@ -24,15 +24,13 @@
   /* Sticky content clears the masthead. */
   --chrome-clearance: 72px;
 
-  --dur-instant: 80ms; --dur-fast: 120ms; --dur: 180ms; --dur-slow: 280ms; --dur-slower: 440ms;
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1); --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --dur-fast: 120ms; --dur: 180ms; --dur-slow: 280ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --transition-colors: color var(--dur) var(--ease-standard), background-color var(--dur) var(--ease-standard), border-color var(--dur) var(--ease-standard);
-  --transition-base: all var(--dur) var(--ease-standard);
 }
 @media (min-width: 720px) { :root { --page-gutter: var(--space-8); } }
 @media (prefers-reduced-motion: reduce) {
-  :root { --dur-instant: 0ms; --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; --dur-slower: 0ms; }
+  :root { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
 }
 /* The marquee: the building naming itself or a place. Capitals, tracked wide. */
 .es-marquee { font: var(--font-marquee-h1); letter-spacing: var(--tracking-marquee); text-transform: uppercase; color: var(--text-strong); }

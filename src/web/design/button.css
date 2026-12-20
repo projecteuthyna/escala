@@ -2,30 +2,35 @@
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   font-family: var(--font-sans); font-weight: var(--weight-medium); line-height: 1; letter-spacing: 0.01em;
   white-space: nowrap; user-select: none; cursor: pointer;
-  background: transparent; border: 0; border-radius: var(--radius-md);
+  background: transparent; border: var(--border-hair) solid transparent; border-radius: var(--radius-md);
   transition: var(--transition-colors), box-shadow var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
   text-decoration: none;
 }
 .es-btn:focus-visible { outline: none; box-shadow: var(--ring); }
 .es-btn[disabled], .es-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
 .es-btn--sm { height: var(--control-sm); padding: 0 var(--space-3); font-size: var(--text-sm); }
-.es-btn--md { height: var(--control-md); padding: 0 var(--space-5); font-size: var(--text-row); }
-.es-btn--lg { height: var(--control-lg); padding: 0 var(--space-6); font-size: var(--text-base); }
+.es-btn--md { height: var(--control-md); padding: 0 var(--space-4); font-size: var(--text-row); }
+.es-btn--lg { height: var(--control-lg); padding: 0 var(--space-5); font-size: var(--text-base); }
 .es-btn--block { width: 100%; }
 /* Icon-only: the same button made square. */
 .es-btn--icon { padding: 0; }
 .es-btn--icon.es-btn--sm { width: var(--control-sm); }
 .es-btn--icon.es-btn--md { width: var(--control-md); }
 .es-btn--icon.es-btn--lg { width: var(--control-lg); }
-.es-btn--icon svg { width: 20px; height: 20px; }
-/* Primary: the cobalt fill. One per screen. Deeper under the pointer by day, brighter by night: the tokens carry it. */
+.es-btn--icon svg { width: 18px; height: 18px; }
+/* Under a finger every button is control-lg tall, whatever its size with a mouse. */
+@media (pointer: coarse) {
+  .es-btn--sm, .es-btn--md { height: var(--control-lg); }
+  .es-btn--icon.es-btn--sm, .es-btn--icon.es-btn--md { width: var(--control-lg); }
+}
+/* Primary: the cobalt fill. One per screen. A step deeper under the pointer: the tokens carry it. */
 .es-btn--primary { background: var(--accent); color: var(--on-accent); }
 .es-btn--primary:hover { background: var(--accent-hover); }
 .es-btn--primary:active { background: var(--accent-active); transform: translateY(0.5px); }
-/* Secondary: limestone, the marble one step down. No border, no shadow: on marble the tone is the button. */
-.es-btn--secondary { background: var(--surface-recessed); color: var(--text-strong); }
-.es-btn--secondary:hover { background: var(--border-faint); }
-.es-btn--secondary:active { background: var(--border-default); transform: translateY(0.5px); }
+/* Secondary: limestone, the marble one step down, with a hairline edge. No shadow. */
+.es-btn--secondary { background: var(--surface-recessed); border-color: var(--border-default); color: var(--text-strong); }
+.es-btn--secondary:hover { background: var(--border-faint); border-color: var(--border-strong); }
+.es-btn--secondary:active { background: var(--border-default); border-color: var(--border-strong); transform: translateY(0.5px); }
 /* Quiet: no fill. Hover is the marble's next step down; the words stay in ink. */
 .es-btn--quiet { background: transparent; color: var(--text-body); }
 .es-btn--quiet:hover { background: var(--surface-recessed); }
@@ -34,7 +39,7 @@
 .es-btn--danger:hover { background: var(--critical-strong); }
 .es-btn--danger:focus-visible { box-shadow: var(--ring-critical); }
 /* Link: an action written as a sentence. */
-.es-btn--link { background: transparent; color: var(--text-link); padding-left: 0; padding-right: 0; height: auto; }
+.es-btn--link { background: transparent; border: 0; color: var(--text-link); padding-left: 0; padding-right: 0; height: auto; }
 .es-btn--link:hover { color: var(--text-link-hover); text-decoration: underline; text-underline-offset: 0.18em; }
 a.es-btn:not(.es-btn--link):hover { text-decoration: none; }
 /* A button that is a link keeps its own ink under the pointer, not a link's. */
