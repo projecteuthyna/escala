@@ -1,0 +1,67 @@
+/* A document is one column in the reading face, laid flat on the marble. The
+   head names it, the body is its own text, the ornament closes it. The body
+   styles the elements markdown yields and nothing else, so a document written
+   in markdown needs no classes. */
+.es-document { max-width: var(--width-prose); font: var(--font-body-serif); color: var(--text-body); }
+
+.es-document__head { margin: 0 0 var(--space-8); padding: 0 0 var(--space-6); border-bottom: var(--border-hair) solid var(--border-default); }
+.es-document__kind { margin: 0 0 var(--space-3); font: var(--font-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-muted); }
+.es-document__title { font: var(--font-display); letter-spacing: var(--tracking-tight); color: var(--text-strong); text-wrap: balance; }
+.es-document__meta { margin: var(--space-3) 0 0; font: var(--font-data-small); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.es-document__note { margin: var(--space-3) 0 0; font: var(--font-note); color: var(--text-muted); }
+
+.es-document__body > :first-child { margin-top: 0; }
+.es-document__body > :last-child { margin-bottom: 0; }
+
+/* The document's own headings, in the document's own face. Three levels under
+   the title: a part, a section of it, and a run-in italic for the level below. */
+.es-document__body :is(h1, h2, h3, h4, h5, h6) { color: var(--text-strong); scroll-margin-top: var(--chrome-clearance); text-wrap: balance; break-after: avoid; }
+.es-document__body h1 { margin: var(--space-12) 0 var(--space-4); font: var(--font-display); letter-spacing: var(--tracking-tight); }
+.es-document__body h2 { margin: var(--space-10) 0 var(--space-3); font: var(--font-title); }
+.es-document__body h3 { margin: var(--space-8) 0 var(--space-2); font: var(--weight-medium) var(--text-lg)/var(--leading-snug) var(--font-serif); }
+.es-document__body :is(h4, h5, h6) { margin: var(--space-6) 0 var(--space-1); font: italic var(--weight-regular) var(--text-md)/var(--leading-body) var(--font-serif); }
+.es-document__body :is(h1, h2, h3) + :is(h2, h3, h4, h5, h6) { margin-top: var(--space-4); }
+
+.es-document__body p { margin: 0 0 var(--space-4); }
+.es-document__body :is(strong, b) { font-weight: var(--weight-semibold); color: var(--text-strong); }
+.es-document__body a { text-decoration-line: underline; }
+
+/* Lists hang in the column. An ordered list numbers itself by its depth, as
+   an outline does: 1. then (a) then (i) then (A). */
+@counter-style es-paren-alpha { system: extends lower-alpha; prefix: "("; suffix: ") "; }
+@counter-style es-paren-roman { system: extends lower-roman; prefix: "("; suffix: ") "; }
+@counter-style es-paren-upper { system: extends upper-alpha; prefix: "("; suffix: ") "; }
+.es-document__body :is(ul, ol) { margin: 0 0 var(--space-4); padding-left: var(--space-8); }
+.es-document__body ul { list-style-type: disc; }
+.es-document__body ol { list-style-type: decimal; }
+.es-document__body ol ol { list-style-type: es-paren-alpha; }
+.es-document__body ol ol ol { list-style-type: es-paren-roman; }
+.es-document__body ol ol ol ol { list-style-type: es-paren-upper; }
+.es-document__body li { margin: 0 0 var(--space-2); }
+.es-document__body li::marker { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.es-document__body li > p { margin-bottom: var(--space-2); }
+.es-document__body li > :is(ul, ol) { margin: var(--space-2) 0 0; }
+
+/* Words quoted from somewhere else are set in from the column, a size down. */
+.es-document__body blockquote { margin: 0 0 var(--space-4); padding: 0 0 0 var(--space-8); font-size: var(--text-base); line-height: var(--leading-normal); }
+.es-document__body blockquote > :last-child { margin-bottom: 0; }
+
+/* A table is values: the interface face with tabular figures, rules under the
+   rows and nothing around them. */
+.es-document__body table { width: 100%; margin: var(--space-6) 0; border-collapse: collapse; font: var(--font-row); font-variant-numeric: tabular-nums; }
+.es-document__body th { padding: 0 var(--space-4) var(--space-2) 0; border-bottom: var(--border-hair) solid var(--border-default); vertical-align: bottom;
+  font: var(--font-label); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-muted); }
+.es-document__body th:not([align]) { text-align: left; }
+.es-document__body td { padding: var(--space-2) var(--space-4) var(--space-2) 0; border-bottom: var(--border-hair) solid var(--border-faint); vertical-align: top; }
+.es-document__body :is(th, td):last-child { padding-right: 0; }
+
+.es-document__body hr { margin: var(--space-10) 0; }
+.es-document__body img { display: block; max-width: 100%; height: auto; margin: var(--space-6) 0; }
+
+/* Footnotes: the mark in the text, and the notes under a rule at the foot. */
+.es-document__body sup { font-size: 0.72em; line-height: 0; font-variant-numeric: tabular-nums; }
+.es-document__body sup a { text-decoration-line: none; }
+.es-document__body :is(.footnotes, [data-footnotes]) { margin: var(--space-10) 0 0; padding: var(--space-4) 0 0; border-top: var(--border-hair) solid var(--border-default); font-size: var(--text-base); line-height: var(--leading-normal); }
+.es-document__body :is(.footnotes, [data-footnotes]) hr { display: none; }
+
+.es-document__end { margin: var(--space-12) 0 0; }
