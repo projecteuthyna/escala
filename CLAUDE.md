@@ -14,7 +14,8 @@ Ed works here from Claude cloud sessions, and Kit from Frank's Mac.
 - **The design system is the artifact** at
   https://claude.ai/artifact/D3h5Z7yQVn65HyfGBtqrDS, and it changes there
   over time. This repository holds only what is needed to serve the pages:
-  the tokens, styles, fonts and marks in `src/web/design`, written there
+  the tokens, styles, components, fonts and
+  marks in `src/web/design`, written there
   from the artifact by `src/web/sync-design.mjs` and never edited by hand.
   The design system's documentation, and everything else that goes with
   it, lives only in the artifact.

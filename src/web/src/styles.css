@@ -2,15 +2,14 @@
 @import "../design/roles.css";
 @import "../design/base.css";
 @import "../design/button.css";
-@import "../design/input.css";
-@import "../design/field.css";
-@import "../design/textarea.css";
-@import "../design/choice.css";
+@import "../design/composer.css";
+@import "../design/options.css";
 
 /* Hidden means hidden, whatever a class says about display. */
 [hidden] { display: none !important; }
 
-body { min-height: 100vh; display: flex; flex-direction: column; }
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+.no-script { padding: var(--space-8) var(--page-gutter); text-align: center; }
 
 /* The masthead: the wordmark between its scrollwork and the one action, laid flat on the marble. */
 .masthead { border-bottom: var(--border-hair) solid var(--border-default); }
@@ -31,30 +30,47 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .welcome h1 { font: var(--font-display); margin: var(--space-8) 0 var(--space-3); max-width: 22ch; text-wrap: balance; }
 .welcome p { font: var(--font-lead); margin: 0 0 var(--space-8); max-width: 34ch; text-wrap: pretty; }
 .welcome p a { text-decoration: underline; }
-.welcome > div { display: flex; flex-direction: column; align-items: center; width: 100%; }
-/* Which welcome it is waits on the server: the way in to the survey, or the suggestion box. */
-.welcome[data-survey="unknown"] > div { visibility: hidden; }
-.welcome[data-survey="unknown"] > .welcome-after, .welcome[data-survey="open"] > .welcome-after, .welcome[data-survey="taken"] > .welcome-before { display: none; }
-.box { width: 100%; max-width: 26rem; display: flex; flex-direction: column; gap: var(--space-3); margin: 0 0 var(--space-8); text-align: left; }
-.box-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.box-note { font: var(--font-small); color: var(--text-muted); }
-.welcome p.box-said { font: var(--font-row-strong); color: var(--secondary-strong); margin: 0; max-width: none; }
-.welcome p.box-said--failed { color: var(--critical-strong); }
+/* The words between the scrollwork: the way in to the survey, or the suggestion box. */
+.welcome-text { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.box { width: 100%; max-width: 32rem; margin: 0 0 var(--space-8); text-align: left; }
+.welcome p.box-failed { font: var(--font-small); color: var(--critical-strong); margin: var(--space-3) 0 0; max-width: none; }
+/* What was sent this visit: the proof that it landed. */
+.sent { margin: var(--space-8) 0 0; }
+.sent-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-2); border-bottom: var(--border-hair) solid var(--border-default); }
+.welcome .sent p { margin: 0; max-width: none; }
+.welcome p.sent-status { font: var(--font-row-strong); color: var(--secondary-strong); }
+.welcome .sent p.es-eyebrow { font: var(--font-eyebrow); }
+.sent ol { list-style: none; margin: 0; padding: 0; }
+.sent li { padding: var(--space-4) 0; border-bottom: var(--border-hair) solid var(--border-faint); animation: sent-arrive var(--dur-slow) var(--ease-standard); }
+.welcome p.sent-when { font: var(--font-data-small); margin-bottom: var(--space-1); }
+.welcome p.sent-text { font: var(--font-body-serif); color: var(--text-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+@keyframes sent-arrive { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .sent li { animation: none; } }
 
-/* The survey: one question to a screen, in the reading column. */
+/* The survey: a cover, one question to a screen, and a cover to close. */
 .sv-bar { height: 2px; background: var(--border-faint); }
 .sv-bar span { display: block; height: 2px; background: var(--accent); transition: width var(--dur-slow) var(--ease-standard); }
-.sv-main { flex: 1; width: 100%; max-width: var(--width-read); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-10); }
-.sv-main > section:not([hidden]), .sv-stack:not([hidden]) { display: flex; flex-direction: column; gap: var(--space-5); }
-.sv-stack:not([hidden]) { gap: var(--space-3); }
-.sv-stack > p { margin-bottom: var(--space-2); }
-.sv-display { font: var(--font-display); margin: 0; text-wrap: balance; }
-.sv-display:focus, .sv-q:focus { outline: none; }
+.sv-main { flex: 1; display: flex; flex-direction: column; width: 100%; }
+.sv-main h1:focus { outline: none; }
+/* The covers, centred between the scrollwork like the home page. */
+.sv-cover:not([hidden]) { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-12) var(--page-gutter); text-align: center; }
+.sv-cover > img { display: block; width: 260px; max-width: 70%; height: auto; }
+.sv-cover h1 { font: var(--font-display); margin: var(--space-8) 0 var(--space-5); max-width: 22ch; text-wrap: balance; }
+.sv-cover-text { max-width: 34rem; text-align: left; }
+.sv-cover-text p { font: var(--font-body-serif); color: var(--text-body); margin: 0 0 var(--space-4); text-wrap: pretty; }
+.sv-cover-actions:not([hidden]) { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 var(--space-8); }
+/* One question: where you are, the question, a line under it, the answer. */
+.sv-step { width: 100%; max-width: 36rem; margin: 0 auto; padding: var(--space-12) var(--page-gutter) var(--space-10); }
+.sv-step .es-eyebrow { margin: 0 0 var(--space-3); }
 .sv-q { font: var(--font-title); color: var(--text-strong); margin: 0; text-wrap: balance; }
+.sv-q--second { margin-top: var(--space-10); }
+.sv-hint { font: var(--font-body-serif); color: var(--text-muted); margin: var(--space-1) 0 0; }
+.sv-answer { margin-top: var(--space-5); }
+.sv-error { font: var(--font-small); color: var(--critical-strong); margin: var(--space-4) 0 0; }
+.sv-display { font: var(--font-display); margin: 0; text-wrap: balance; }
 .sv-prose { font: var(--font-body-serif); color: var(--text-body); margin: 0; text-wrap: pretty; }
-.sv-hint { font: var(--font-note); color: var(--text-muted); margin: 0; }
-.sv-error { font: var(--font-small); color: var(--critical-strong); margin: 0; }
-.sv-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
+/* Back and Next sit together. */
+.sv-nav { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); margin-top: var(--space-8); }
 
 /* The results: counts first, then what was written, then where it came from. */
 .results { flex: 1; width: 100%; max-width: var(--width-content); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-16); display: flex; flex-direction: column; gap: var(--space-5); }
@@ -76,10 +92,9 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 
 .foot { padding: var(--space-6) var(--page-gutter); text-align: center; }
 
-/* The account: Sign in, or who is signed in. Neither shows until the server has said which. */
+/* The account: Sign in, or who is signed in. Its height is held until the server has said which. */
 .account { position: relative; min-height: var(--control-md); }
 @media (pointer: coarse) { .account { min-height: var(--control-lg); } }
-.account[data-state="unknown"] > *, .account[data-state="signed-out"] > .profile, .account[data-state="signed-in"] > #sign-in { display: none; }
 
 .profile > summary { list-style: none; }
 .profile > summary::-webkit-details-marker { display: none; }

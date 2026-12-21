@@ -1,6 +1,7 @@
 // Writes src/web/design from the Escala design system, which is kept in a
-// private artifact. Only what the pages need to be served comes across; the
-// design system's documentation stays where it is.
+// private artifact. Only what the pages need to be served comes across: the
+// tokens, the styles, the components, the fonts and the marks. The design
+// system's documentation stays where it is.
 //
 //   node sync-design.mjs <folder>
 //
@@ -9,14 +10,16 @@
 // marks, each saved under its asset id, as design-system.json lists them.
 //
 // Everything in src/web/design is written by this script. To change it,
-// change the artifact and run this again; to use another component's styles
-// or another mark, add its name below.
+// change the artifact and run this again; to use another component or
+// another mark, add its name below.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** The components whose styles come across. A page takes one by importing it in src/styles.css. */
-const COMPONENTS = ['Button', 'Input', 'Field', 'Textarea', 'Choice', 'Ornament', 'Document', 'Composer', 'Options'];
+/** The components that come across: each one's styles, imported in src/styles.css, and its source, imported from design/components. */
+const COMPONENTS = ['Button', 'Ornament', 'Document', 'Composer', 'Options'];
+/** What the components share among themselves. */
+const SHARED = ['DSLink.jsx', 'Icons.jsx', 'devWarn.js'];
 /** The marks the pages show, by name in the artifact's Brand group. */
 const MARKS = ['wordmark-flanked-ink.png', 'ornament-top-ink.png', 'ornament-bottom-ink.png'];
 /** Where the app serves the fonts from. */
@@ -77,6 +80,17 @@ cpSync(join(project, 'components/roles.css'), join(out, 'roles.css'));
 cpSync(join(project, 'components/base.css'), join(out, 'base.css'));
 for (const name of COMPONENTS) {
   cpSync(join(project, 'components', name, `${name}.css`), join(out, `${name.toLowerCase()}.css`));
+}
+
+// The components' sources, with what they share and the types that describe them.
+// index.js names the ones that came across, in the artifact's order.
+mkdirSync(join(out, 'components'));
+const exported = (line) => /^export \{ (\w+) \} from '\.\/\1\.jsx';$/.exec(line)?.[1];
+const index = read('components/index.js').split('\n')
+  .filter((line) => !line.startsWith('//') && (!exported(line) || COMPONENTS.includes(exported(line))));
+writeFileSync(join(out, 'components/index.js'), `// Written by sync-design.mjs from the design system's components. Do not edit.\n${index.join('\n')}`);
+for (const file of [...COMPONENTS.map((name) => `${name}.jsx`), ...SHARED, 'index.d.ts']) {
+  cpSync(join(project, 'components', file), join(out, 'components', file));
 }
 
 // The fonts the tokens name, and each licence that travels with them.

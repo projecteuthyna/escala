@@ -38,7 +38,6 @@
   --surface-flat: var(--marble-100);
   --surface-raised: var(--marble-050);
   --surface-recessed: var(--marble-200);
-  --surface-paper: var(--marble-050);
   --surface-ink: var(--charcoal-900);
   --surface-ink-raised: var(--charcoal-750);
   --surface-wood: var(--amber-050);
@@ -107,7 +106,6 @@
   --leading-normal: 1.5;
   --leading-body: 1.55;
   --tracking-tight: -0.005em;
-  --tracking-wide: 0.04em;
   --tracking-caps: 0.16em;
   --tracking-label: 0.12em;
   --tracking-marquee: 0.12em;

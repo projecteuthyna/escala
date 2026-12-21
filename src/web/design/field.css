@@ -1,5 +1,0 @@
-.es-field { display: flex; flex-direction: column; gap: var(--space-2); }
-.es-field__label { font: var(--font-row-strong); color: var(--text-strong); }
-.es-field__req { color: var(--critical); margin-left: 2px; }
-.es-field__hint { font: var(--font-small); color: var(--text-muted); }
-.es-field__error { font: var(--font-small); color: var(--critical-strong); }

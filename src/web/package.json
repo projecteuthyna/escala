@@ -8,7 +8,13 @@
     "sync-design": "node sync-design.mjs"
   },
   "devDependencies": {
+    "@types/react": "18.3.33",
+    "@types/react-dom": "18.3.7",
     "esbuild": "0.28.2",
     "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   }
 }
