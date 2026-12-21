@@ -2,6 +2,7 @@
 // the suggestion box.
 
 import { account } from './account';
+import { composer } from './composer';
 import { el } from './questions';
 
 async function surveyTaken(): Promise<boolean> {
@@ -14,23 +15,52 @@ async function surveyTaken(): Promise<boolean> {
 }
 
 function wireSuggestionBox(): void {
-  const note = el<HTMLTextAreaElement>('note');
+  const form = el<HTMLFormElement>('note-form');
+  const { area: note, refresh } = composer(form);
   const send = el<HTMLButtonElement>('note-send');
-  const said = el('note-said');
-  const say = (text: string, failed: boolean): void => {
-    said.textContent = text;
-    said.classList.toggle('box-said--failed', failed);
-    said.hidden = false;
-  };
+  const key = el('note-key');
+  const failed = el('note-failed');
+  key.textContent = `${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} Enter`;
 
+  let sending = false;
+  const settle = (): void => {
+    const empty = note.value.trim() === '';
+    send.disabled = empty || sending;
+    key.hidden = empty;
+  };
   note.addEventListener('input', () => {
-    send.disabled = note.value.trim() === '';
-    said.hidden = true;
+    failed.hidden = true;
+    settle();
   });
-  el<HTMLFormElement>('note-form').addEventListener('submit', async (event) => {
+  note.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  /** A note that went in joins the list under the box: the proof that it landed. */
+  function showSent(text: string): void {
+    const item = document.createElement('li');
+    const when = document.createElement('p');
+    when.className = 'es-value--small sent-when';
+    when.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const body = document.createElement('p');
+    body.className = 'sent-text';
+    body.textContent = text;
+    item.append(when, body);
+    el('sent-list').prepend(item);
+    el('sent').hidden = false;
+    el('sent-status').textContent = 'Your note is in.';
+  }
+
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (note.value.trim() === '') return;
-    send.disabled = true;
+    const text = note.value.trim();
+    if (text === '' || sending) return;
+    sending = true;
+    settle();
+    let problem = 'Your note didn’t go through. Try again in a moment.';
     try {
       const response = await fetch('/api/notes', {
         method: 'POST',
@@ -38,15 +68,21 @@ function wireSuggestionBox(): void {
         body: JSON.stringify({ note: note.value }),
       });
       if (response.ok) {
+        problem = '';
         note.value = '';
-        say('Your note is in.', false);
-        return;
+        refresh();
+        showSent(text);
+        note.focus();
+      } else if (response.status === 429) {
+        problem = 'The box has had a lot from here today. Try again tomorrow.';
       }
-      say(response.status === 429 ? 'The box has had a lot from here today. Try again tomorrow.' : 'Your note didn’t go through. Try again in a moment.', true);
     } catch {
-      say('Your note didn’t go through. Try again in a moment.', true);
+      // The note stays in the box, to send again.
     }
-    send.disabled = false;
+    failed.textContent = problem;
+    failed.hidden = problem === '';
+    sending = false;
+    settle();
   });
 }
 

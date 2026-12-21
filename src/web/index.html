@@ -19,14 +19,27 @@
   <div class="welcome-after">
     <h1><label for="note">The suggestion box is open.</label></h1>
     <p>Anything more to say about an app for Escala residents? Write as often as you like.</p>
-    <form class="box" id="note-form">
-      <textarea id="note" class="es-textarea" rows="4" maxlength="4000"></textarea>
-      <div class="box-foot">
-        <span class="box-note">Notes are anonymous.</span>
-        <button type="submit" class="es-btn es-btn--primary es-btn--md" id="note-send" disabled>Send</button>
-      </div>
-      <p class="box-said" id="note-said" role="status" hidden></p>
-    </form>
+    <div class="box">
+      <form class="es-composer" id="note-form">
+        <textarea id="note" rows="3" maxlength="4000" placeholder="What should an app for Escala do?"></textarea>
+        <div class="es-composer__foot">
+          <span class="es-composer__note">Notes are anonymous.</span>
+          <span class="es-composer__count" hidden></span>
+          <span class="es-composer__key" id="note-key" aria-hidden="true" hidden></span>
+          <button type="submit" class="es-btn es-btn--primary es-btn--sm es-btn--icon" id="note-send" aria-label="Send" title="Send" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+          </button>
+        </div>
+      </form>
+      <p class="box-failed" id="note-failed" role="alert" hidden></p>
+      <section class="sent" id="sent" aria-labelledby="sent-title" hidden>
+        <div class="sent-head">
+          <p class="es-eyebrow" id="sent-title">Sent this visit</p>
+          <p class="sent-status" id="sent-status" role="status"></p>
+        </div>
+        <ol id="sent-list"></ol>
+      </section>
+    </div>
   </div>
   <img src="/assets/brand/ornament-bottom-ink.png" alt="" width="260" height="97">
 </main>

@@ -16,7 +16,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The components whose styles come across. A page takes one by importing it in src/styles.css. */
-const COMPONENTS = ['Button', 'Input', 'Field', 'Textarea', 'Choice', 'Ornament', 'Document', 'Composer', 'Options'];
+const COMPONENTS = ['Button', 'Ornament', 'Document', 'Composer', 'Options'];
 /** The marks the pages show, by name in the artifact's Brand group. */
 const MARKS = ['wordmark-flanked-ink.png', 'ornament-top-ink.png', 'ornament-bottom-ink.png'];
 /** Where the app serves the fonts from. */
