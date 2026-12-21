@@ -3,18 +3,29 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-design-assets.mjs",
+    "dev": "next dev --port 5081",
+    "prebuild": "node scripts/copy-design-assets.mjs",
+    "build": "next build",
+    "start": "next start",
     "check": "tsc --noEmit",
-    "build": "node build.mjs",
+    "test": "vitest run",
     "sync-design": "node sync-design.mjs"
   },
-  "devDependencies": {
-    "@types/react": "18.3.33",
-    "@types/react-dom": "18.3.7",
-    "esbuild": "0.28.2",
-    "typescript": "7.0.2"
-  },
   "dependencies": {
-    "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "next": "16.5.3",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "@testing-library/react": "16.3.2",
+    "@testing-library/user-event": "14.6.1",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.0",
+    "jsdom": "31.0.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.0"
   }
 }

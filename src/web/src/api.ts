@@ -1,4 +1,4 @@
-// What the pages ask the server, and what it answers.
+// What the pages ask the server from the browser, and what it answers.
 
 export interface Me {
   name: string;
@@ -7,12 +7,26 @@ export interface Me {
   results: boolean;
 }
 
-export async function whoIsHere(): Promise<Me | null> {
+export interface Tally { key: string; count: number }
+export interface Answers {
+  id: string; receivedOn: string; wants: string; uses: string[]; usesOther: string;
+  mattersMost: string; inTheWay: string; anythingElse: string;
+}
+export interface Note { id: string; receivedOn: string; note: string }
+export interface Source { source: string; firstAt: string; lastAt: string; surveys: number; notes: number; refused: number; blocked: boolean }
+export interface Results {
+  responses: number; accounts: number; uses: Tally[]; mattersMost: Tally[];
+  answers: Answers[]; notes: Note[]; sources: Source[];
+}
+
+/** Who is here: the account, null for someone not signed in, or undefined when the server couldn't be asked. */
+export async function whoIsHere(): Promise<Me | null | undefined> {
   try {
     const response = await fetch('/api/me', { headers: { accept: 'application/json' } });
-    return response.ok ? ((await response.json()) as Me) : null;
+    if (response.ok) return (await response.json()) as Me;
+    return response.status === 401 ? null : undefined;
   } catch {
-    return null;
+    return undefined;
   }
 }
 

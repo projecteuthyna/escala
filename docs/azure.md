@@ -7,7 +7,7 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
 
 | Resource | As created |
 |---|---|
-| Container App `escala` | In the social service's Container Apps environment, `euthyna-social-env` (which is in `rg-euthyna-social` and logs to `log-euthyna-social`). External ingress on port 8080, at `escala.projecteuthyna.com` and at its own address, `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io`; see [The address](#the-address). 0.25 vCPU, 0.5 GiB. One replica, running all the time, so no request waits for one to start; the deploy sets this each time. `mi-escala` is attached, and its client ID is in the `AZURE_CLIENT_ID` environment variable. Its other settings are under [Sign-in](#sign-in). |
+| Container App `escala` | In the social service's Container Apps environment, `euthyna-social-env` (which is in `rg-euthyna-social` and logs to `log-euthyna-social`). Two containers in each replica, set by the deploy: `web`, the site's server, on port 8080; and `escala`, the .NET service, on localhost port 8081, which only `web` can reach. `web` isn't sent requests until its `/healthz` says the service beside it is answering. External ingress on port 8080, at `escala.projecteuthyna.com` and at its own address, `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io`; see [The address](#the-address). 0.25 vCPU and 0.5 GiB for each container. One replica, running all the time, so no request waits for one to start; the deploy sets this each time. `mi-escala` is attached, and its client ID is in the `escala` container's `AZURE_CLIENT_ID` environment variable. Its other settings are under [Sign-in](#sign-in). |
 | Database `escala` | On the social service's Postgres Flexible Server, `euthyna-social-pg` (`rg-euthyna-social`; Postgres 17, Entra sign-in only, the firewall admits Azure services). A separate database from `social`. The app makes its own tables when it starts (`src/Escala/Storage/Database.cs`); so far that is `session_keys`. |
 | Storage account `escalaapp` | Standard LRS. Shared keys disabled, no public blob access. Container `documents`, empty, for documents the app may make available to signed-in users. |
 | Key Vault `kv-escala` | Role-based access. Holds the secret `escala-client-secret` and the RSA key `escala-session-keys`. |
@@ -97,14 +97,21 @@ kept in the `session_keys` table, each wrapped by the vault key
 `escala-session-keys`, so the table holds only ciphertext and a restart
 doesn't sign anyone out.
 
+The `escala` container has these; the `web` container has none.
+
 | Container App environment variable | Value |
 |---|---|
 | `SignIn__ClientSecret` | The secret `signin-client-secret`. |
 | `Database__Host` | `euthyna-social-pg.postgres.database.azure.com` |
 | `SessionKeys__VaultKey` | `https://kv-escala.vault.azure.net/keys/escala-session-keys` |
 
-Outside the Development environment the app refuses to start without all
+Outside the Development environment the service refuses to start without all
 three.
+
+The return addresses are the site's own, though it is the .NET service that
+answers them: the site's server hands `/signin`, `/signout`, `/signin-oidc`,
+`/signout-callback-oidc` and everything under `/api` on to it, with the
+site's address in the forwarded headers, so the cookies are set there.
 
 ## Roles
 
@@ -140,7 +147,7 @@ accounts that hold the `Admin` role and no others. See [Roles](#roles).
 
 ## GitHub
 
-Images go to `ghcr.io/projecteuthyna/escala`, which is public.
+Images go to `ghcr.io/projecteuthyna/escala`, which is public. Each commit on `main` has two there: the .NET service, tagged with the commit, and the site's server, tagged `web-` and the commit.
 
 The `production` environment takes deploys from `main` only. The deploy job
 runs while the repository variable `DEPLOY` is `true`, which it is.

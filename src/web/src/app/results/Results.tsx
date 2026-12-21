@@ -1,24 +1,13 @@
+'use client';
+
 // The survey's results, for the accounts allowed to see them: the counts,
 // what was written, and where it came from, with a way to block a source
 // that misuses the survey and to remove what it sent.
 
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { send } from './api';
-import { Button } from '../design/components/index.js';
-import { OTHER, USES, labelOf } from './questions';
-import { Page, show, useMe } from './site/Page';
-
-interface Tally { key: string; count: number }
-interface Answers {
-  id: string; receivedOn: string; wants: string; uses: string[]; usesOther: string;
-  mattersMost: string; inTheWay: string; anythingElse: string;
-}
-interface Note { id: string; receivedOn: string; note: string }
-interface Source { source: string; firstAt: string; lastAt: string; surveys: number; notes: number; refused: number; blocked: boolean }
-interface Results {
-  responses: number; accounts: number; uses: Tally[]; mattersMost: Tally[];
-  answers: Answers[]; notes: Note[]; sources: Source[];
-}
+import { type ReactNode, useCallback, useState } from 'react';
+import { type Results, type Tally, send } from '../../api';
+import { Button } from '../../../design/components/index.js';
+import { OTHER, USES, labelOf } from '../../questions';
 
 const day = (date: string): string =>
   new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -67,9 +56,9 @@ function Line({ label, text }: { label: string; text: string }) {
   return text ? <p className="said-line"><span className="said-label">{label}</span>{text}</p> : null;
 }
 
-function ResultsPage() {
-  const me = useMe();
-  const [results, setResults] = useState<Results | null | undefined>(undefined);
+/** The results as the page arrived with them, read again after each change. */
+export function ResultsView({ arrived }: { arrived: Results | null }) {
+  const [results, setResults] = useState<Results | null>(arrived);
 
   const read = useCallback(async (): Promise<void> => {
     try {
@@ -79,10 +68,6 @@ function ResultsPage() {
       setResults(null);
     }
   }, []);
-  useEffect(() => {
-    void read();
-  }, [read]);
-
   /** Changes something on the server, then reads the results again. */
   async function change(path: string, ask?: string): Promise<void> {
     if (ask && !window.confirm(ask)) return;
@@ -91,11 +76,10 @@ function ResultsPage() {
 
   const r = results;
   return (
-    <Page me={me}>
       <main className="results">
         <h1 className="sv-display">Survey results</h1>
         <p className="sv-prose">
-          {r === undefined ? 'Reading the results.' : r === null ? 'The results can’t be read right now.'
+          {r === null ? 'The results can’t be read right now.'
             : `${count(r.responses, 'response', 'responses')}, ${count(r.notes.length, 'note', 'notes')} in the suggestion box, and ${count(r.accounts, 'account', 'accounts')} whose owner has taken the survey.`}
         </p>
         {r ? (
@@ -175,8 +159,5 @@ function ResultsPage() {
           </>
         ) : null}
       </main>
-    </Page>
   );
 }
-
-show(<ResultsPage />);

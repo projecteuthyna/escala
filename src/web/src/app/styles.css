@@ -1,15 +1,14 @@
-@import "../design/tokens.css";
-@import "../design/roles.css";
-@import "../design/base.css";
-@import "../design/button.css";
-@import "../design/composer.css";
-@import "../design/options.css";
+@import "../../design/tokens.css";
+@import "../../design/roles.css";
+@import "../../design/base.css";
+@import "../../design/button.css";
+@import "../../design/composer.css";
+@import "../../design/options.css";
 
 /* Hidden means hidden, whatever a class says about display. */
 [hidden] { display: none !important; }
 
-#root { min-height: 100vh; display: flex; flex-direction: column; }
-.no-script { padding: var(--space-8) var(--page-gutter); text-align: center; }
+body { min-height: 100vh; display: flex; flex-direction: column; }
 
 /* The masthead: the wordmark between its scrollwork and the one action, laid flat on the marble. */
 .masthead { border-bottom: var(--border-hair) solid var(--border-default); }
