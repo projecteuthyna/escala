@@ -4,7 +4,7 @@ import { readResults, whoIsHere } from '../../server/api';
 import { Page } from '../../site/Page';
 import { ResultsView } from './Results';
 
-export const metadata: Metadata = { title: 'Survey results · Escala' };
+export const metadata: Metadata = { title: 'Survey results · Inside Escala' };
 
 // For the accounts allowed to see the results. Anyone else signed in finds
 // nothing here, and someone not signed in is asked to. The service keeps the

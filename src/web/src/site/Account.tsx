@@ -49,7 +49,7 @@ function DeleteAccount({ open, onClose }: { open: boolean; onClose: () => void }
   return (
     <dialog className="confirm" ref={dialog} aria-labelledby="delete-title" onClose={onClose}>
       <h2 id="delete-title">Delete your account?</h2>
-      <p>This removes your Escala account for good and signs you out. You can sign up again later, as a new account.</p>
+      <p>This removes your Inside Escala account for good and signs you out. You can sign up again later, as a new account.</p>
       {failed ? <p className="confirm-error" role="alert">The account wasn’t deleted. Try again in a moment.</p> : null}
       <div className="confirm-actions">
         <Button variant="secondary" onClick={onClose}>Keep my account</Button>
