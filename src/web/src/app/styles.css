@@ -10,10 +10,10 @@
 
 body { min-height: 100vh; display: flex; flex-direction: column; }
 
-/* The masthead: the word mark and the one action, laid flat on the marble. */
+/* The masthead: the word mark and the one action, a gutter in from the window's edges at any width, laid flat on the marble. */
 .masthead { border-bottom: var(--border-hair) solid var(--border-default); }
 .masthead-in {
-  max-width: var(--width-wide); margin: 0 auto; padding: var(--space-3) var(--page-gutter);
+  padding: var(--space-3) var(--page-gutter);
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
   min-height: var(--chrome-clearance);
 }
