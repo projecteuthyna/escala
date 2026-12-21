@@ -73,6 +73,33 @@ public static class Database
             value text not null
         );
         """,
+        // Surveys as data: each is a row holding what it asks, and its answers
+        // are kept against it, one entry for each question. survey_responses
+        // and survey_accounts, the first survey's own tables, are left as they
+        // were; what they hold is moved across by data/first-survey.sql.
+        """
+        create table surveys (
+            slug text primary key,
+            definition jsonb not null,
+            state text not null default 'draft' check (state in ('draft', 'open', 'closed')),
+            created_at timestamptz not null default now(),
+            opened_at timestamptz,
+            closed_at timestamptz
+        );
+        create table survey_answers (
+            id uuid primary key default gen_random_uuid(),
+            survey text not null references surveys (slug),
+            received_on date not null default current_date,
+            answers jsonb not null
+        );
+        create index survey_answers_survey on survey_answers (survey, received_on);
+        create table survey_takers (
+            survey text not null references surveys (slug),
+            account_id uuid not null,
+            marked_at timestamptz not null default now(),
+            primary key (survey, account_id)
+        );
+        """,
     ];
 
     /// <summary>

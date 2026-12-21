@@ -2,6 +2,7 @@
 
 // The masthead's one action: Sign in, or once signed in, who you are, with the ways out.
 
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { type Me, send, whoIsHere } from '../api';
 import { Button } from '../../design/components/index.js';
@@ -61,6 +62,7 @@ function DeleteAccount({ open, onClose }: { open: boolean; onClose: () => void }
 
 export function Account({ me: arrived }: { me: Me | null }) {
   const me = useMe(arrived);
+  const path = usePathname();
   const profile = useRef<HTMLDetailsElement>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -85,7 +87,8 @@ export function Account({ me: arrived }: { me: Me | null }) {
     };
   }, [deleting]);
 
-  if (me === null) return <div className="account"><Button href="/signin">Sign in</Button></div>;
+  // Signing in ends on the page it began on.
+  if (me === null) return <div className="account"><Button href={path === '/' ? '/signin' : `/signin?return=${encodeURIComponent(path)}`}>Sign in</Button></div>;
 
   const name = me.name || me.email || 'Signed in';
   return (

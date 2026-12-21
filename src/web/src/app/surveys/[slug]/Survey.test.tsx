@@ -1,9 +1,13 @@
-// The survey's rules, as someone taking it meets them. The server is made up.
+// A survey's rules, as someone taking it meets them, on the first survey's
+// own definition. The server is made up.
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import definition from '../../../../../../data/surveys/resident-app.json';
+import type { Definition } from '../../../surveys';
 import { Survey } from './Survey';
 
+const survey = definition as Definition;
 let sent: Array<{ path: string; body: unknown }>;
 let answer: number;
 
@@ -21,9 +25,12 @@ afterEach(cleanup);
 const user = userEvent.setup();
 const press = (name: string): Promise<void> => user.click(screen.getByRole('button', { name }));
 const heading = (): string => screen.getByRole('heading', { level: 1 }).textContent ?? '';
+const take = (signedIn = false, name: string | null = null): void => {
+  render(<Survey slug="resident-app" state="open" survey={survey} signedIn={signedIn} name={name} />);
+};
 
-test('with nothing to choose between, the third question is skipped and the fourth keeps its number', async () => {
-  render(<Survey signedIn={false} />);
+test('with nothing to choose between, the third screen is skipped and the fourth keeps its number', async () => {
+  take();
   await press('Start the survey');
   await press('Next');
   await press('Next');
@@ -32,8 +39,8 @@ test('with nothing to choose between, the third question is skipped and the four
   expect(heading()).toContain('anything else');
 });
 
-test('what was answered is sent once, at Finish', async () => {
-  render(<Survey signedIn={false} />);
+test('what was answered is sent once, at Finish, one entry for each question', async () => {
+  take();
   await press('Start the survey');
   await user.type(screen.getByRole('textbox'), 'A walking group.');
   await press('Next');
@@ -52,13 +59,16 @@ test('what was answered is sent once, at Finish', async () => {
 
   expect(heading()).toBe('Thank you.');
   expect(sent).toEqual([{
-    path: '/api/survey',
-    body: { wants: 'A walking group.', uses: ['events', 'board'], usesOther: 'A book swap', mattersMost: 'other', inTheWay: 'Nobody knows who to ask.', anythingElse: '' },
+    path: '/api/surveys/resident-app/answers',
+    body: {
+      wants: 'A walking group.', uses: { picked: ['events', 'board'], other: 'A book swap' },
+      most: 'other', 'in-the-way': 'Nobody knows who to ask.', else: '',
+    },
   }]);
 });
 
 test('"None of these" stands alone', async () => {
-  render(<Survey signedIn={false} />);
+  take();
   await press('Start the survey');
   await press('Next');
   await user.click(screen.getByRole('checkbox', { name: /resident events/ }));
@@ -68,12 +78,28 @@ test('"None of these" stands alone', async () => {
   await press('Next');
   await press('Finish');
 
-  expect(sent[0]?.body).toMatchObject({ uses: ['none'], usesOther: '', mattersMost: '' });
+  expect(sent[0]?.body).toMatchObject({ uses: { picked: ['none'], other: '' }, most: '' });
+});
+
+test('a choice that is no longer on offer is not sent', async () => {
+  take();
+  await press('Start the survey');
+  await press('Next');
+  await user.click(screen.getByRole('checkbox', { name: /resident events/ }));
+  await press('Next');
+  await user.click(screen.getByRole('radio', { name: /resident events/ }));
+  await user.type(screen.getByRole('textbox'), 'The lobby board.');
+  await press('Back');
+  await user.click(screen.getByRole('checkbox', { name: /resident events/ }));
+  await press('Next');
+  await press('Finish');
+
+  expect(sent[0]?.body).toMatchObject({ uses: { picked: [], other: '' }, most: '', 'in-the-way': '' });
 });
 
 test('answers that did not go through keep the person on the question, with the reason', async () => {
   answer = 429;
-  render(<Survey signedIn={false} />);
+  take();
   await press('Start the survey');
   await press('Next');
   await press('Next');
@@ -83,8 +109,9 @@ test('answers that did not go through keep the person on the question, with the 
   expect(heading()).toContain('anything else');
 });
 
-test('someone signed in is not asked, at the end, to create an account', async () => {
-  render(<Survey signedIn />);
+test('someone signed in is greeted by name and is not asked, at the end, to create an account', async () => {
+  take(true, 'Ada');
+  expect(screen.getByText('Hello, Ada.')).toBeTruthy();
   await press('Start the survey');
   await press('Next');
   await press('Next');
@@ -92,4 +119,11 @@ test('someone signed in is not asked, at the end, to create an account', async (
 
   expect(screen.getByRole('link', { name: 'Done' })).toBeTruthy();
   expect(screen.queryByText(/Create an account/)).toBeNull();
+});
+
+test('a survey that has closed says so and asks nothing', () => {
+  render(<Survey slug="resident-app" state="closed" survey={survey} signedIn={false} />);
+
+  expect(screen.getByText('This survey has closed.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Start the survey' })).toBeNull();
 });

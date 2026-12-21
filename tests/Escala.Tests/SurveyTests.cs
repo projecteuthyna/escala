@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Escala.Accounts;
 using Escala.Surveys;
 using Microsoft.AspNetCore.Authentication;
@@ -12,42 +14,89 @@ using Xunit;
 
 namespace Escala.Tests;
 
-/// <summary>What the survey accepts, and who may see the results: the rules that need no database.</summary>
+/// <summary>What a survey may ask, what it accepts, and who may see the results: the rules that need no database.</summary>
 public sealed class SurveyRulesTests
 {
-    private static Answers With(string wants = "", string[]? uses = null, string usesOther = "", string mattersMost = "") =>
-        new(wants, uses ?? [], usesOther, mattersMost, "", "");
+    /// <summary>The first survey, as the site asks it.</summary>
+    internal static readonly string FirstSurveyJson = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "surveys", "resident-app.json"));
+    internal static readonly SurveyDefinition FirstSurvey = SurveyRules.Read(FirstSurveyJson)!;
+
+    private static JsonObject? Check(object given) => SurveyRules.Check(FirstSurvey, JsonSerializer.SerializeToElement(given));
+
+    private static object With(string wants = "", string[]? picked = null, string other = "", string most = "") =>
+        new Dictionary<string, object> { ["wants"] = wants, ["uses"] = new { picked = picked ?? [], other }, ["most"] = most };
 
     [Fact]
-    public void Answers_the_page_could_send_are_kept_trimmed()
+    public void The_first_survey_is_one_the_site_can_ask()
     {
-        var kept = Questions.Check(With("  A walking group. ", ["events", "board"], " A book swap ", "board"));
+        Assert.Equal("An app for Escala residents?", FirstSurvey.Title);
+        Assert.Equal(["wants", "uses", "most", "in-the-way", "else"], FirstSurvey.Questions.Select(q => q.Id));
+        Assert.Equal(4, FirstSurvey.Steps.Length);
+        // Written out and read back, it asks the same.
+        Assert.Equal(SurveyRules.Write(FirstSurvey), SurveyRules.Write(SurveyRules.Read(SurveyRules.Write(FirstSurvey))!));
+    }
 
-        Assert.Equal("A walking group.", kept!.Wants);
-        Assert.Equal("A book swap", kept.UsesOther);
-        Assert.Equal(["events", "board"], kept.Uses);
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("""{"title":"","steps":[{"questions":[{"id":"a","kind":"written","ask":"A?"}]}]}""")]
+    [InlineData("""{"title":"T","steps":[]}""")]
+    [InlineData("""{"title":"T","steps":[{"questions":[{"id":"a","kind":"essay","ask":"A?"}]}]}""")]
+    [InlineData("""{"title":"T","steps":[{"questions":[{"id":"A b","kind":"written","ask":"A?"}]}]}""")]
+    [InlineData("""{"title":"T","steps":[{"questions":[{"id":"a","kind":"written","ask":"A?"},{"id":"a","kind":"written","ask":"B?"}]}]}""")]
+    [InlineData("""{"title":"T","steps":[{"questions":[{"id":"a","kind":"choose-any","ask":"A?"}]}]}""")]
+    [InlineData("""{"title":"T","steps":[{"questions":[{"id":"a","kind":"choose-any","ask":"A?","options":[{"id":"none","label":"N"}]}]}]}""")]
+    [InlineData("""{"title":"T","steps":[{"questions":[{"id":"a","kind":"choose-one","ask":"A?","from":"later"}]}]}""")]
+    [InlineData("""{"title":"T","steps":[{"questions":[{"id":"a","kind":"written","ask":"A?"},{"id":"b","kind":"choose-one","ask":"B?","from":"a"}]}]}""")]
+    public void A_definition_the_site_could_not_ask_is_refused(string json)
+    {
+        Assert.Null(SurveyRules.Read(json));
+    }
+
+    [Fact]
+    public void Answers_the_page_could_send_are_kept_trimmed_one_entry_for_each_question()
+    {
+        var kept = Check(With("  A walking group. ", ["events", "board"], " A book swap ", "board"))!;
+
+        Assert.Equal("A walking group.", kept["wants"]!.GetValue<string>());
+        Assert.Equal("A book swap", kept["uses"]!["other"]!.GetValue<string>());
+        Assert.Equal(["events", "board"], kept["uses"]!["picked"]!.AsArray().Select(p => p!.GetValue<string>()));
+        Assert.Equal("board", kept["most"]!.GetValue<string>());
+        Assert.Equal("", kept["in-the-way"]!.GetValue<string>());
+        Assert.Equal(5, kept.Count);
     }
 
     [Fact]
     public void Nothing_answered_is_still_a_survey_the_page_could_send()
     {
-        var kept = Questions.Check(new Answers(null!, null!, null!, null!, null!, null!));
+        var kept = Check(new { });
 
         Assert.NotNull(kept);
-        Assert.False(Questions.Any(kept));
+        Assert.False(SurveyRules.Any(kept));
+        Assert.True(SurveyRules.Any(Check(With(other: "A book swap"))!));
     }
 
     [Fact]
     public void Answers_the_page_could_not_send_are_refused()
     {
-        Assert.Null(Questions.Check(null));
-        Assert.Null(Questions.Check(With(uses: ["free-parking"])));
-        Assert.Null(Questions.Check(With(uses: ["none", "events"])));
-        Assert.Null(Questions.Check(With(uses: ["events"], mattersMost: "board")));
-        Assert.Null(Questions.Check(With(uses: ["events"], mattersMost: "written")));
-        Assert.Null(Questions.Check(With(mattersMost: "other")));
-        Assert.Null(Questions.Check(With(wants: new string('a', Questions.LongText + 1))));
-        Assert.Null(Questions.Check(With(usesOther: new string('a', Questions.ShortText + 1))));
+        Assert.Null(SurveyRules.Check(FirstSurvey, JsonSerializer.SerializeToElement("answers")));
+        Assert.Null(Check(new { parking = "free" }));
+        Assert.Null(Check(new { wants = 7 }));
+        Assert.Null(Check(With(picked: ["free-parking"])));
+        Assert.Null(Check(With(picked: ["none", "events"])));
+        Assert.Null(Check(With(picked: ["none"], other: "A book swap")));
+        Assert.Null(Check(With(picked: ["events"], most: "board")));
+        Assert.Null(Check(With(picked: ["events"], most: "written")));
+        Assert.Null(Check(With(picked: ["none"], most: "none")));
+        Assert.Null(Check(With(most: "other")));
+        Assert.Null(Check(With(wants: new string('a', SurveyRules.LongText + 1))));
+        Assert.Null(Check(With(other: new string('a', SurveyRules.ShortText + 1))));
+    }
+
+    [Fact]
+    public void What_was_written_in_and_what_was_written_first_can_matter_most()
+    {
+        Assert.NotNull(Check(With(other: "A book swap", most: "other")));
+        Assert.NotNull(Check(With(wants: "A walking group.", picked: ["events"], most: "written")));
     }
 
     [Fact]
@@ -98,9 +147,26 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
                 services.PostConfigure<AuthenticationOptions>(o => o.DefaultAuthenticateScheme = "test");
             });
         }
+
+        /// <summary>The surveys the tests take: the first one, open; one that has closed; and a draft.</summary>
+        public async Task KeepSurveysAsync(CancellationToken cancellationToken)
+        {
+            var store = Services.GetRequiredService<SurveyStore>();
+            foreach (var (slug, state) in new[] { (Open, SurveyStore.Open), (Closed, SurveyStore.Closed), (Draft, SurveyStore.Draft) })
+            {
+                await store.KeepSurveyAsync(slug, SurveyRulesTests.FirstSurvey, cancellationToken);
+                await store.SetStateAsync(slug, state, cancellationToken);
+            }
+        }
     }
 
-    private sealed record State(bool Taken);
+    private const string Open = SurveyEndpoints.FirstSurvey;
+    private const string Closed = "test-closed";
+    private const string Draft = "test-draft";
+    private const string Send = $"/api/surveys/{Open}/answers";
+
+    private sealed record Asked(string Slug, string State, bool Taken);
+    private sealed record Listed(string Slug, string Title, string State, bool Taken);
     private sealed record Me(string Name, string Email, bool Results);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -119,48 +185,63 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
         return client;
     }
 
-    private static Answers Sample(string marker) =>
-        new($"A walking group. {marker}", ["events", "board"], "A book swap", "board", "Nobody knows who to ask.", "");
+    private static object Sample(string marker) => new Dictionary<string, object>
+    {
+        ["wants"] = $"A walking group. {marker}",
+        ["uses"] = new { picked = new[] { "events", "board" }, other = "A book swap" },
+        ["most"] = "board",
+        ["in-the-way"] = "Nobody knows who to ask.",
+    };
 
-    private static void NeedsPostgres() => Assert.SkipWhen(string.IsNullOrEmpty(Factory.Postgres), "ESCALA_TEST_POSTGRES is not set.");
+    private async Task NeedsPostgres()
+    {
+        Assert.SkipWhen(string.IsNullOrEmpty(Factory.Postgres), "ESCALA_TEST_POSTGRES is not set.");
+        await factory.KeepSurveysAsync(Ct);
+    }
 
-    private async Task<SurveyResults> Results() => (await Browser("ada").GetFromJsonAsync<SurveyResults>("/api/results", Ct))!;
+    private static string Wants(KeptAnswers kept) => kept.Answers["wants"]!.GetValue<string>();
+
+    private async Task<SurveyResults> Results() => (await Browser("ada").GetFromJsonAsync<SurveyResults>($"/api/results/surveys/{Open}", Ct))!;
+    private async Task<Overview> Everything() => (await Browser("ada").GetFromJsonAsync<Overview>("/api/results", Ct))!;
 
     [Fact]
     public async Task A_survey_sent_is_kept_and_the_browser_is_remembered()
     {
-        NeedsPostgres();
+        await NeedsPostgres();
         var marker = Guid.NewGuid().ToString();
 
-        var response = await Browser().PostAsJsonAsync("/api/survey", Sample(marker), Ct);
+        var response = await Browser().PostAsJsonAsync(Send, Sample(marker), Ct);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("escala.survey=1;", StringComparison.Ordinal));
+        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith($"escala.survey.{Open}=1;", StringComparison.Ordinal));
         var results = await Results();
-        var kept = Assert.Single(results.Answers, a => a.Wants.Contains(marker));
-        Assert.Equal(["events", "board"], kept.Uses);
-        Assert.Equal("board", kept.MattersMost);
-        Assert.Contains(results.Uses, t => t.Key == "other" && t.Count >= 1);
-        Assert.Contains(results.MattersMost, t => t.Key == "board" && t.Count >= 1);
+        var kept = Assert.Single(results.Answers, a => Wants(a).Contains(marker));
+        Assert.Equal(["events", "board"], kept.Answers["uses"]!["picked"]!.AsArray().Select(p => p!.GetValue<string>()));
+        Assert.Equal("board", kept.Answers["most"]!.GetValue<string>());
+        Assert.Contains(results.Tallies.Single(t => t.Question == "uses").Counts, t => t.Key == "other" && t.Count >= 1);
+        Assert.Contains(results.Tallies.Single(t => t.Question == "most").Counts, t => t.Key == "board" && t.Count >= 1);
+        Assert.DoesNotContain(results.Tallies, t => t.Question == "wants");
     }
 
     [Fact]
     public async Task A_survey_with_nothing_answered_is_taken_and_not_kept()
     {
-        NeedsPostgres();
+        await NeedsPostgres();
         var before = (await Results()).Responses;
 
-        var response = await Browser().PostAsJsonAsync("/api/survey", new Answers("", [], "", "", "", ""), Ct);
+        var response = await Browser().PostAsJsonAsync(Send, new { }, Ct);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("escala.survey=1;", StringComparison.Ordinal));
+        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith($"escala.survey.{Open}=1;", StringComparison.Ordinal));
         Assert.Equal(before, (await Results()).Responses);
     }
 
     [Fact]
     public async Task Answers_the_page_could_not_send_are_refused()
     {
-        var response = await Browser().PostAsJsonAsync("/api/survey", new Answers("", ["free-parking"], "", "", "", ""), Ct);
+        await NeedsPostgres();
+
+        var response = await Browser().PostAsJsonAsync(Send, new { uses = new { picked = new[] { "free-parking" } } }, Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -168,107 +249,149 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
     [Fact]
     public async Task A_source_that_sends_too_much_is_refused_and_the_log_says_so()
     {
-        NeedsPostgres();
+        await NeedsPostgres();
         var address = $"203.0.113.{Random.Shared.Next(256)}";
         var marker = Guid.NewGuid().ToString();
-        var limit = SurveyStore.DailyLimit(SurveyStore.Survey);
-        var before = (await Results()).Sources;
+        var limit = SurveyStore.DailyLimit(SurveyStore.SurveyKind);
+        var before = (await Everything()).Sources;
         for (var sent = 0; sent < limit; sent++)
         {
-            Assert.Equal(HttpStatusCode.NoContent, (await Browser(address: address).PostAsJsonAsync("/api/survey", Sample(marker), Ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await Browser(address: address).PostAsJsonAsync(Send, Sample(marker), Ct)).StatusCode);
         }
 
-        var refused = await Browser(address: address).PostAsJsonAsync("/api/survey", Sample(marker), Ct);
+        var refused = await Browser(address: address).PostAsJsonAsync(Send, Sample(marker), Ct);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
         Assert.False(refused.Headers.Contains("Set-Cookie"));
-        var results = await Results();
-        Assert.Equal(limit, results.Answers.Count(a => a.Wants.Contains(marker)));
-        Assert.Contains(results.Sources, s => s.Surveys >= limit && s.Refused >= 1 && !before.Any(b => b.Source == s.Source && b.Refused == s.Refused));
+        Assert.Equal(limit, (await Results()).Answers.Count(a => Wants(a).Contains(marker)));
+        Assert.Contains((await Everything()).Sources, s => s.Surveys >= limit && s.Refused >= 1 && !before.Any(b => b.Source == s.Source && b.Refused == s.Refused));
         // Another address is not held to this one's count.
-        Assert.Equal(HttpStatusCode.NoContent, (await Browser().PostAsJsonAsync("/api/survey", Sample(marker), Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Browser().PostAsJsonAsync(Send, Sample(marker), Ct)).StatusCode);
     }
 
     [Fact]
     public async Task A_blocked_source_can_send_nothing_until_it_is_unblocked()
     {
-        NeedsPostgres();
+        await NeedsPostgres();
         var address = $"192.0.2.{Random.Shared.Next(256)}";
         var marker = Guid.NewGuid().ToString();
-        var known = (await Results()).Sources.Select(s => s.Source).ToHashSet();
+        var known = (await Everything()).Sources.Select(s => s.Source).ToHashSet();
         await Browser(address: address).PostAsJsonAsync("/api/notes", new { note = $"First. {marker}" }, Ct);
-        var source = (await Results()).Sources.First(s => !known.Contains(s.Source) && s.Notes == 1).Source;
+        var source = (await Everything()).Sources.First(s => !known.Contains(s.Source) && s.Notes == 1).Source;
 
         Assert.Equal(HttpStatusCode.NoContent, (await Browser("ada").PostAsync($"/api/results/sources/{source}/block", null, Ct)).StatusCode);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, (await Browser(address: address).PostAsJsonAsync("/api/notes", new { note = $"Second. {marker}" }, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.TooManyRequests, (await Browser(address: address).PostAsJsonAsync("/api/survey", Sample(marker), Ct)).StatusCode);
-        var blocked = (await Results()).Sources.Single(s => s.Source == source);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Browser(address: address).PostAsJsonAsync(Send, Sample(marker), Ct)).StatusCode);
+        var blocked = (await Everything()).Sources.Single(s => s.Source == source);
         Assert.True(blocked.Blocked);
         Assert.Equal(2, blocked.Refused);
 
         await Browser("ada").PostAsync($"/api/results/sources/{source}/unblock", null, Ct);
 
         Assert.Equal(HttpStatusCode.NoContent, (await Browser(address: address).PostAsJsonAsync("/api/notes", new { note = $"Third. {marker}" }, Ct)).StatusCode);
-        Assert.Equal(2, (await Results()).Notes.Count(n => n.Note.Contains(marker)));
+        Assert.Equal(2, (await Everything()).Notes.Count(n => n.Note.Contains(marker)));
     }
 
     [Fact]
     public async Task A_note_is_kept_and_an_empty_one_is_not()
     {
-        NeedsPostgres();
+        await NeedsPostgres();
         var marker = Guid.NewGuid().ToString();
         var browser = Browser();
 
         Assert.Equal(HttpStatusCode.BadRequest, (await browser.PostAsJsonAsync("/api/notes", new { note = "   " }, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await browser.PostAsJsonAsync("/api/notes", new { note = $"  A bike room map. {marker} " }, Ct)).StatusCode);
 
-        Assert.Equal($"A bike room map. {marker}", Assert.Single((await Results()).Notes, n => n.Note.Contains(marker)).Note);
+        Assert.Equal($"A bike room map. {marker}", Assert.Single((await Everything()).Notes, n => n.Note.Contains(marker)).Note);
     }
 
     [Fact]
     public async Task What_was_sent_can_be_removed()
     {
-        NeedsPostgres();
+        await NeedsPostgres();
         var marker = Guid.NewGuid().ToString();
         var browser = Browser();
-        await browser.PostAsJsonAsync("/api/survey", Sample(marker), Ct);
+        await browser.PostAsJsonAsync(Send, Sample(marker), Ct);
         await browser.PostAsJsonAsync("/api/notes", new { note = marker }, Ct);
-        var results = await Results();
-        var answers = results.Answers.Single(a => a.Wants.Contains(marker)).Id;
-        var note = results.Notes.Single(n => n.Note == marker).Id;
+        var answers = (await Results()).Answers.Single(a => Wants(a).Contains(marker)).Id;
+        var note = (await Everything()).Notes.Single(n => n.Note == marker).Id;
 
         await Browser("ada").PostAsync($"/api/results/answers/{answers}/remove", null, Ct);
         await Browser("ada").PostAsync($"/api/results/notes/{note}/remove", null, Ct);
 
-        results = await Results();
-        Assert.DoesNotContain(results.Answers, a => a.Id == answers);
-        Assert.DoesNotContain(results.Notes, n => n.Id == note);
+        Assert.DoesNotContain((await Results()).Answers, a => a.Id == answers);
+        Assert.DoesNotContain((await Everything()).Notes, n => n.Id == note);
     }
 
     [Fact]
     public async Task An_account_is_marked_from_the_browser_that_took_the_survey_and_remembered_in_another()
     {
-        NeedsPostgres();
+        await NeedsPostgres();
         var store = factory.Services.GetRequiredService<SurveyStore>();
         await store.ForgetAccountAsync(Guid.Parse(SignInTests.HeaderSession.OtherAccountId), Ct);
 
-        var fresh = await Browser("other").GetAsync("/api/survey", Ct);
-        Assert.False((await fresh.Content.ReadFromJsonAsync<State>(Ct))!.Taken);
+        var fresh = await Browser("other").GetAsync($"/api/surveys/{Open}", Ct);
+        Assert.False((await fresh.Content.ReadFromJsonAsync<Asked>(Ct))!.Taken);
 
+        // The first survey's cookie, from when it was the only one, still counts for it.
         var took = Browser("other");
         took.DefaultRequestHeaders.Add("Cookie", "escala.survey=1");
-        Assert.True((await took.GetFromJsonAsync<State>("/api/survey", Ct))!.Taken);
+        Assert.True((await took.GetFromJsonAsync<Asked>($"/api/surveys/{Open}", Ct))!.Taken);
 
-        var elsewhere = await Browser("other").GetAsync("/api/survey", Ct);
-        Assert.True((await elsewhere.Content.ReadFromJsonAsync<State>(Ct))!.Taken);
-        Assert.Contains(elsewhere.Headers.GetValues("Set-Cookie"), c => c.StartsWith("escala.survey=1;", StringComparison.Ordinal));
+        var elsewhere = await Browser("other").GetAsync($"/api/surveys/{Open}", Ct);
+        Assert.True((await elsewhere.Content.ReadFromJsonAsync<Asked>(Ct))!.Taken);
+        Assert.Contains(elsewhere.Headers.GetValues("Set-Cookie"), c => c.StartsWith($"escala.survey.{Open}=1;", StringComparison.Ordinal));
+        // Having taken one survey says nothing about another.
+        Assert.False((await Browser("other").GetFromJsonAsync<Asked>($"/api/surveys/{Closed}", Ct))!.Taken);
     }
 
     [Fact]
     public async Task A_visitor_who_has_not_taken_the_survey_is_told_so()
     {
-        Assert.False((await Browser().GetFromJsonAsync<State>("/api/survey", Ct))!.Taken);
+        await NeedsPostgres();
+
+        Assert.False((await Browser().GetFromJsonAsync<Asked>($"/api/surveys/{Open}", Ct))!.Taken);
+    }
+
+    [Fact]
+    public async Task Only_an_open_survey_takes_answers()
+    {
+        await NeedsPostgres();
+        var marker = Guid.NewGuid().ToString();
+
+        Assert.Equal(HttpStatusCode.Conflict, (await Browser().PostAsJsonAsync($"/api/surveys/{Closed}/answers", Sample(marker), Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Browser("ada").PostAsJsonAsync($"/api/surveys/{Draft}/answers", Sample(marker), Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Browser().PostAsJsonAsync("/api/surveys/no-such-survey/answers", Sample(marker), Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_draft_is_there_only_for_the_accounts_that_see_results()
+    {
+        await NeedsPostgres();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await Browser().GetAsync($"/api/surveys/{Draft}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Browser("other").GetAsync($"/api/surveys/{Draft}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Browser().PostAsJsonAsync($"/api/surveys/{Draft}/answers", Sample("x"), Ct)).StatusCode);
+        Assert.Equal("draft", (await Browser("ada").GetFromJsonAsync<Asked>($"/api/surveys/{Draft}", Ct))!.State);
+
+        var listed = (await Browser().GetFromJsonAsync<Listed[]>("/api/surveys", Ct))!;
+        Assert.Contains(listed, s => s.Slug == Open && s.State == "open" && s.Title == "An app for Escala residents?");
+        Assert.Contains(listed, s => s.Slug == Closed && s.State == "closed");
+        Assert.DoesNotContain(listed, s => s.Slug == Draft);
+        Assert.Contains((await Browser("ada").GetFromJsonAsync<Listed[]>("/api/surveys", Ct))!, s => s.Slug == Draft);
+    }
+
+    [Fact]
+    public async Task The_overview_counts_each_surveys_answers()
+    {
+        await NeedsPostgres();
+        await Browser().PostAsJsonAsync(Send, Sample(Guid.NewGuid().ToString()), Ct);
+
+        var surveys = (await Everything()).Surveys;
+
+        Assert.True(surveys.Single(s => s.Slug == Open).Responses >= 1);
+        Assert.Equal(0, surveys.Single(s => s.Slug == Closed).Responses);
     }
 
     [Fact]
@@ -276,6 +399,7 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
     {
         Assert.Equal(HttpStatusCode.NotFound, (await Browser().GetAsync("/api/results", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Browser("other").GetAsync("/api/results", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Browser("other").GetAsync($"/api/results/surveys/{Open}", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Browser("other").PostAsync($"/api/results/sources/{new string('a', 20)}/block", null, Ct)).StatusCode);
 
         Assert.True((await Browser("ada").GetFromJsonAsync<Me>("/api/me", Ct))!.Results);

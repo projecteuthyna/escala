@@ -18,6 +18,12 @@ const config: NextConfig = {
   // service, so its cookies are set on the site's own address. `fallback`
   // runs after every route this app has, so a path is handed on only when
   // nothing here answers it.
+  // The first survey's address from when it was the only one, which is the
+  // address residents were given.
+  async redirects() {
+    return [{ source: '/survey', destination: '/surveys/resident-app', permanent: false }];
+  },
+
   async rewrites() {
     return {
       beforeFiles: [],

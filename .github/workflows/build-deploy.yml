@@ -19,6 +19,7 @@ on:
     paths:
       - src/**
       - tests/**
+      - data/**
       - Dockerfile
       - .dockerignore
       - global.json
@@ -30,6 +31,7 @@ on:
     paths:
       - src/**
       - tests/**
+      - data/**
       - Dockerfile
       - .dockerignore
       - global.json

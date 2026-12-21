@@ -133,6 +133,31 @@ public sealed class SignInTests(SignInTests.Factory factory) : IClassFixture<Sig
     }
 
     [Fact]
+    public async Task Someone_signed_in_is_sent_to_the_page_they_asked_for()
+    {
+        var response = await Client(signedIn: true).GetAsync("/signin?return=%2Fresults", Ct);
+
+        Assert.Equal("/results", response.Headers.Location?.OriginalString);
+    }
+
+    [Theory]
+    [InlineData("/results", "/results")]
+    [InlineData("/surveys/parking?step=2", "/surveys/parking?step=2")]
+    [InlineData(null, "/")]
+    [InlineData("", "/")]
+    [InlineData("/", "/")]
+    [InlineData("results", "/")]
+    [InlineData("//elsewhere.example", "/")]
+    [InlineData("/\\elsewhere.example", "/")]
+    [InlineData("/a\\b", "/")]
+    [InlineData("https://elsewhere.example/", "/")]
+    [InlineData("/a\nb", "/")]
+    public void Signing_in_returns_only_to_one_of_the_sites_own_pages(string? asked, string expected)
+    {
+        Assert.Equal(expected, SignIn.PageToReturnTo(asked));
+    }
+
+    [Fact]
     public async Task The_profile_is_the_name_and_email_of_whoever_is_signed_in()
     {
         var me = await Client(signedIn: true).GetFromJsonAsync<Me>("/api/me", Ct);

@@ -1,0 +1,78 @@
+{
+  "title": "An app for Escala residents?",
+  "length": "Four questions, about three minutes.",
+  "cover": [
+    "I’m Frank Byrum, and I live at Escala. BuildingLink works well for some things, but I sometimes struggle with it, and I wish it did more and were simpler to use. I’m thinking about building an app for the people who live here that fills those gaps.",
+    "Before I decide, I’d like to know whether you’d want one and what it should do.",
+    "This is my own idea, not the Association’s. BuildingLink remains the Association’s app. This would be something separate.",
+    "The survey takes about three minutes, and your answers are anonymous."
+  ],
+  "thanks": [
+    "I appreciate the time and thought you’ve given this. Every answer helps me decide whether to build an app for Escala residents, and what it should do."
+  ],
+  "steps": [
+    {
+      "questions": [
+        {
+          "id": "wants",
+          "kind": "written",
+          "ask": "What would you want an app for Escala residents to do?",
+          "hint": "Anything at all. One idea is plenty."
+        }
+      ]
+    },
+    {
+      "questions": [
+        {
+          "id": "uses",
+          "kind": "choose-any",
+          "ask": "Which of these would you use in a separate app, outside BuildingLink?",
+          "hint": "Choose any.",
+          "options": [
+            { "id": "neighbors", "label": "Find and reach my neighbors (an opt-in directory with messaging)" },
+            { "id": "interest", "label": "Find people who share an interest: wine, walking, bridge, dogs, kids" },
+            { "id": "newcomers", "label": "Help new residents settle in, or get help settling in myself" },
+            { "id": "exchange", "label": "Buy, sell or give away things within the building" },
+            { "id": "recs", "label": "Get recommendations for contractors, cleaners, dog walkers and others who already work in the building" },
+            { "id": "away", "label": "Ask a neighbor to water plants, take in a pet or keep an eye on things while I’m away" },
+            { "id": "events", "label": "See and organize resident events and gatherings" },
+            { "id": "nearby", "label": "Keep up with the neighborhood: construction, street closures, new places" },
+            { "id": "answers", "label": "Get answers about the building and its rules in plain language" },
+            { "id": "board", "label": "Keep up with board decisions, building projects and the budget" },
+            { "id": "ideas", "label": "Suggest ideas and answer quick polls on building questions" },
+            { "id": "owners", "label": "Discuss building matters with other owners" }
+          ],
+          "none": "None of these",
+          "writeIn": { "label": "Something else", "placeholder": "Something else? Write it here." }
+        }
+      ]
+    },
+    {
+      "questions": [
+        {
+          "id": "most",
+          "kind": "choose-one",
+          "ask": "Which one matters most to you?",
+          "from": "uses",
+          "written": { "question": "wants", "label": "What I wrote in the first question" }
+        },
+        {
+          "id": "in-the-way",
+          "kind": "written",
+          "ask": "What gets in the way of that today?",
+          "note": "Optional."
+        }
+      ]
+    },
+    {
+      "questions": [
+        {
+          "id": "else",
+          "kind": "written",
+          "ask": "Is there anything else about how you get information or get things done in the building today that you’d change?",
+          "note": "Optional."
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 // What the pages ask the server from the browser, and what it answers.
 
+import type { Answers, Definition, State } from './surveys';
+
 export interface Me {
   name: string;
   email: string;
@@ -7,16 +9,27 @@ export interface Me {
   results: boolean;
 }
 
+/** A survey in the home page's list. */
+export interface Listed { slug: string; title: string; length: string; state: State; closedAt?: string; taken: boolean }
+
+/** A survey as its own page needs it. */
+export interface Asked { slug: string; state: State; definition: Definition; taken: boolean }
+
 export interface Tally { key: string; count: number }
-export interface Answers {
-  id: string; receivedOn: string; wants: string; uses: string[]; usesOther: string;
-  mattersMost: string; inTheWay: string; anythingElse: string;
-}
+export interface KeptAnswers { id: string; receivedOn: string; answers: Answers }
 export interface Note { id: string; receivedOn: string; note: string }
 export interface Source { source: string; firstAt: string; lastAt: string; surveys: number; notes: number; refused: number; blocked: boolean }
-export interface Results {
-  responses: number; accounts: number; uses: Tally[]; mattersMost: Tally[];
-  answers: Answers[]; notes: Note[]; sources: Source[];
+
+/** One survey's results. */
+export interface SurveyResults {
+  slug: string; state: State; definition: Definition; responses: number; accounts: number;
+  tallies: Array<{ question: string; counts: Tally[] }>; answers: KeptAnswers[];
+}
+
+/** Everything that isn't one survey's own. */
+export interface Overview {
+  surveys: Array<{ slug: string; title: string; state: State; responses: number }>;
+  notes: Note[]; sources: Source[];
 }
 
 /** Who is here: the account, null for someone not signed in, or undefined when the server couldn't be asked. */
@@ -30,12 +43,18 @@ export async function whoIsHere(): Promise<Me | null | undefined> {
   }
 }
 
-export async function surveyTaken(): Promise<boolean> {
+/** The surveys there are, or null when the server couldn't be asked. */
+export async function listSurveys(): Promise<Listed[] | null> {
+  return read<Listed[]>('/api/surveys');
+}
+
+/** Reads something from the server, or null when it can't be read. */
+export async function read<T>(path: string): Promise<T | null> {
   try {
-    const response = await fetch('/api/survey', { headers: { accept: 'application/json' } });
-    return response.ok && ((await response.json()) as { taken: boolean }).taken;
+    const response = await fetch(path, { headers: { accept: 'application/json' } });
+    return response.ok ? ((await response.json()) as T) : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
