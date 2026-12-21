@@ -185,4 +185,32 @@ public sealed class SignInTests(SignInTests.Factory factory) : IClassFixture<Sig
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Empty(factory.Directory.Deleted);
     }
+
+    /// <summary>The site's server hands a request on with the site's own address in the forwarded headers.</summary>
+    [Fact]
+    public async Task A_request_the_sites_server_hands_on_is_from_our_own_pages()
+    {
+        factory.Directory.Deleted.Clear();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/me/delete");
+        request.Headers.Add("Origin", "https://escala.example");
+        request.Headers.Add("X-Forwarded-Host", "escala.example");
+        request.Headers.Add("X-Forwarded-Proto", "https");
+
+        var response = await Client(signedIn: true).SendAsync(request, Ct);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal([AccountId], factory.Directory.Deleted);
+    }
+
+    [Fact]
+    public async Task Signing_in_returns_to_the_sites_own_address_not_this_services()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/signin");
+        request.Headers.Add("X-Forwarded-Host", "escala.example");
+        request.Headers.Add("X-Forwarded-Proto", "https");
+
+        var response = await Client(signedIn: false).SendAsync(request, Ct);
+
+        Assert.Contains(Uri.EscapeDataString("https://escala.example/signin-oidc"), response.Headers.Location!.Query);
+    }
 }

@@ -1,5 +1,3 @@
 bin/
 obj/
 node_modules/
-# The site's pages are built from src/web into here.
-src/Escala/wwwroot/

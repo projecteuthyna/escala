@@ -11,11 +11,13 @@ using Npgsql;
 var builder = WebApplication.CreateBuilder(args);
 var version = builder.Configuration["VERSION"] ?? "dev";
 
-// The Container App's ingress ends TLS and forwards the request, so the
-// scheme and the caller's address come from its headers.
+// Nothing reaches this service from outside. The Container App's ingress ends
+// TLS and hands the request to the site's server (src/web), which hands on
+// what is for the API and for sign-in. So the scheme, the site's own address
+// and the caller's address all come from the headers those two set.
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
-    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
     o.KnownIPNetworks.Clear();
     o.KnownProxies.Clear();
 });
@@ -59,15 +61,13 @@ if (database.Configured)
 app.UseForwardedHeaders();
 app.Use(async (context, next) =>
 {
-    // The site's script and styles may be kept, and are checked on each use; nothing else is.
-    context.Response.Headers.CacheControl = context.Request.Path.StartsWithSegments("/assets") ? "no-cache" : "no-store";
+    // Nothing this service answers may be kept.
+    context.Response.Headers.CacheControl = "no-store";
     await next();
 });
 
-// One container serves all of it: the site's pages at the root, built from
-// src/web into wwwroot, and the API under /api.
-app.UseDefaultFiles();
-app.UseStaticFiles();
+// The API under /api, and the paths sign-in goes through. The pages are the
+// site's server's, not this one's.
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapSignIn();

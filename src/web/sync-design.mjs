@@ -16,7 +16,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** The components that come across: each one's styles, imported in src/styles.css, and its source, imported from design/components. */
+/** The components that come across: each one's styles, imported in src/app/styles.css, and its source, imported from design/components. */
 const COMPONENTS = ['Button', 'Ornament', 'Document', 'Composer', 'Options'];
 /** What the components share among themselves. */
 const SHARED = ['DSLink.jsx', 'Icons.jsx', 'devWarn.js'];

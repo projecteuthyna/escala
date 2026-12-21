@@ -1,11 +1,13 @@
+'use client';
+
 // The survey: a cover, four questions a screen at a time, and a thank-you.
 // No question is required. The answers are sent once, at Finish.
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { send } from './api';
-import { Button, Composer, Options } from '../design/components/index.js';
-import { NONE, OTHER, USES, WRITTEN, labelOf } from './questions';
-import { Page, Scrollwork, show, useMe } from './site/Page';
+import { send } from '../../api';
+import { Button, Composer, Options } from '../../../design/components/index.js';
+import { NONE, OTHER, USES, WRITTEN, labelOf } from '../../questions';
+import { Scrollwork } from '../../site/Page';
 
 const QUESTIONS = ['wants', 'uses', 'most', 'else'];
 
@@ -44,8 +46,7 @@ function Cover({ title, children, actions }: { title: string; children: ReactNod
   );
 }
 
-function Survey() {
-  const me = useMe();
+export function Survey({ signedIn }: { signedIn: boolean }) {
   const [step, setStep] = useState('intro');
   const [answers, setAnswers] = useState<Answers>({ wants: '', picks: [], other: '', mattersMost: '', inTheWay: '', anythingElse: '' });
   const [problem, setProblem] = useState('');
@@ -157,11 +158,10 @@ function Survey() {
       'Finish',
     );
   } else {
-    // Someone already signed in isn't asked to create an account.
     screen = (
       <Cover
         title="Thank you."
-        actions={me ? <Button size="lg" href="/">Done</Button> : (
+        actions={signedIn ? <Button size="lg" href="/">Done</Button> : (
           <>
             <Button size="lg" href="/signin">Create an account to stay involved</Button>
             <Button variant="quiet" href="/">No, thanks</Button>
@@ -169,18 +169,16 @@ function Survey() {
         )}
       >
         <p>I appreciate the time and thought you’ve given this. Every answer helps me decide whether to build an app for Escala residents, and what it should do.</p>
-        {me ? null : <p>Create an account to stay involved. I’ll keep you updated as this takes shape and ask for your view again along the way. We’ll email you a one-time code; there’s no password to remember.</p>}
+        {signedIn ? null : <p>Create an account to stay involved. I’ll keep you updated as this takes shape and ask for your view again along the way. We’ll email you a one-time code; there’s no password to remember.</p>}
         <p>Your survey answers stay anonymous.</p>
       </Cover>
     );
   }
 
   return (
-    <Page plain>
+    <>
       {number > 0 ? <div className="sv-bar" aria-hidden="true"><span style={{ width: `${Math.round((number / QUESTIONS.length) * 100)}%` }} /></div> : null}
       <main className="sv-main" ref={main} key={step}>{screen}</main>
-    </Page>
+    </>
   );
 }
-
-show(<Survey />);

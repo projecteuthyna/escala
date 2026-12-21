@@ -16,12 +16,6 @@ public static class SurveyEndpoints
     {
         var body = new RequestSizeLimitAttribute(64 * 1024);
 
-        app.MapGet("/survey", (IWebHostEnvironment host) => Page(host, "survey.html"));
-        app.MapGet("/results", (HttpContext context, IWebHostEnvironment host) =>
-            context.User.Identity?.IsAuthenticated != true ? Results.Redirect("/signin")
-            : Access.MaySeeResults(context.User) ? Page(host, "results.html")
-            : Results.NotFound());
-
         // Whether this visitor has taken the survey: this browser has, or the
         // account signed in has from another. Each is brought in step with the other.
         app.MapGet("/api/survey", async (HttpContext context, CancellationToken cancellationToken) =>
@@ -132,10 +126,4 @@ public static class SurveyEndpoints
         {
             HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = context.Request.IsHttps, MaxAge = TimeSpan.FromDays(400), Path = "/",
         });
-
-    /// <summary>One of the site's pages, built from src/web into wwwroot.</summary>
-    private static IResult Page(IWebHostEnvironment host, string name) =>
-        host.WebRootFileProvider.GetFileInfo(name) is { Exists: true, PhysicalPath: { } path }
-            ? Results.File(path, "text/html; charset=utf-8")
-            : Results.NotFound();
 }

@@ -277,8 +277,6 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
         Assert.Equal(HttpStatusCode.NotFound, (await Browser().GetAsync("/api/results", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Browser("other").GetAsync("/api/results", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Browser("other").PostAsync($"/api/results/sources/{new string('a', 20)}/block", null, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Browser("other").GetAsync("/results", Ct)).StatusCode);
-        Assert.Equal("/signin", (await Browser().GetAsync("/results", Ct)).Headers.Location?.OriginalString);
 
         Assert.True((await Browser("ada").GetFromJsonAsync<Me>("/api/me", Ct))!.Results);
         Assert.False((await Browser("other").GetFromJsonAsync<Me>("/api/me", Ct))!.Results);
