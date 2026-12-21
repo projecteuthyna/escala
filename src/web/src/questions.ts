@@ -29,9 +29,3 @@ const FIXED: Record<string, string> = {
 export function labelOf(key: string): string {
   return USES.find(([k]) => k === key)?.[1] ?? FIXED[key] ?? key;
 }
-
-export function el<T extends HTMLElement>(id: string): T {
-  const found = document.getElementById(id);
-  if (!found) throw new Error(`#${id} is missing from the page`);
-  return found as T;
-}

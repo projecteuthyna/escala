@@ -8,7 +8,8 @@
 /* Hidden means hidden, whatever a class says about display. */
 [hidden] { display: none !important; }
 
-body { min-height: 100vh; display: flex; flex-direction: column; }
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+.no-script { padding: var(--space-8) var(--page-gutter); text-align: center; }
 
 /* The masthead: the wordmark between its scrollwork and the one action, laid flat on the marble. */
 .masthead { border-bottom: var(--border-hair) solid var(--border-default); }
@@ -29,10 +30,8 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .welcome h1 { font: var(--font-display); margin: var(--space-8) 0 var(--space-3); max-width: 22ch; text-wrap: balance; }
 .welcome p { font: var(--font-lead); margin: 0 0 var(--space-8); max-width: 34ch; text-wrap: pretty; }
 .welcome p a { text-decoration: underline; }
-.welcome > div { display: flex; flex-direction: column; align-items: center; width: 100%; }
-/* Which welcome it is waits on the server: the way in to the survey, or the suggestion box. */
-.welcome[data-survey="unknown"] > div { visibility: hidden; }
-.welcome[data-survey="unknown"] > .welcome-after, .welcome[data-survey="open"] > .welcome-after, .welcome[data-survey="taken"] > .welcome-before { display: none; }
+/* The words between the scrollwork: the way in to the survey, or the suggestion box. */
+.welcome-text { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .box { width: 100%; max-width: 32rem; margin: 0 0 var(--space-8); text-align: left; }
 .welcome p.box-failed { font: var(--font-small); color: var(--critical-strong); margin: var(--space-3) 0 0; max-width: none; }
 /* What was sent this visit: the proof that it landed. */
@@ -93,10 +92,9 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 
 .foot { padding: var(--space-6) var(--page-gutter); text-align: center; }
 
-/* The account: Sign in, or who is signed in. Neither shows until the server has said which. */
+/* The account: Sign in, or who is signed in. Its height is held until the server has said which. */
 .account { position: relative; min-height: var(--control-md); }
 @media (pointer: coarse) { .account { min-height: var(--control-lg); } }
-.account[data-state="unknown"] > *, .account[data-state="signed-out"] > .profile, .account[data-state="signed-in"] > #sign-in { display: none; }
 
 .profile > summary { list-style: none; }
 .profile > summary::-webkit-details-marker { display: none; }
