@@ -4,7 +4,7 @@ import { Links } from '../site/Links';
 import './styles.css';
 
 export const metadata: Metadata = {
-  title: 'Escala',
+  title: 'Inside Escala',
   robots: { index: false },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };

@@ -5,13 +5,13 @@ import type { ReactNode } from 'react';
 import type { Me } from '../api';
 import { Account } from './Account';
 
-/** A page: the wordmark between its scrollwork, the page's own part, and the address. `plain` leaves the account out. */
+/** A page: the word mark, the page's own part, and the address. `plain` leaves the account out. */
 export function Page({ me = null, plain = false, children }: { me?: Me | null; plain?: boolean; children: ReactNode }) {
   return (
     <>
       <header className="masthead">
         <div className="masthead-in">
-          <Link href="/" prefetch={false} aria-label="Escala, home"><img src="/assets/brand/wordmark-flanked-ink.png" alt="Escala" width={227} height={40} /></Link>
+          <Link href="/" prefetch={false} aria-label="Inside Escala, home"><img src="/assets/brand/wordmark-ink.svg" alt="Inside Escala" width={102} height={34} /></Link>
           {plain ? null : <Account me={me} />}
         </div>
       </header>
