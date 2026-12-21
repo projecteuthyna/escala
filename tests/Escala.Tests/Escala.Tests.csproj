@@ -10,4 +10,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageReference Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
+  <!-- The surveys the site asks, which the tests check and take. -->
+  <ItemGroup>
+    <Content Include="../../data/surveys/*.json" Link="surveys/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -22,6 +22,9 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
     o.KnownProxies.Clear();
 });
 
+// What the API answers leaves out what isn't there, so a survey's definition reads as it was written.
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
+
 builder.AddSignIn();
 
 // The session cookie is sealed with keys the app makes for itself. They are

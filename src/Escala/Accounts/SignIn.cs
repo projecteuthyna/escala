@@ -118,6 +118,18 @@ public static class SignIn
         }
     }
 
+    /// <summary>
+    /// Where signing in ends: the page asked for when it is one of the site's
+    /// own, and the home page otherwise. A path on this site starts with one
+    /// slash; anything else could send the browser somewhere else.
+    /// </summary>
+    public static string PageToReturnTo(string? asked) =>
+        asked is { Length: > 1 and <= 512 }
+        && asked[0] == '/' && asked[1] is not ('/' or '\\')
+        && !asked.Any(c => char.IsControl(c) || c == '\\')
+            ? asked
+            : "/";
+
     public static void MapSignIn(this WebApplication app)
     {
         // A request that changes something has to come from our own pages.
@@ -134,9 +146,10 @@ public static class SignIn
             await next();
         });
 
-        app.MapGet("/signin", (HttpContext context) => context.User.Identity?.IsAuthenticated == true
-            ? Results.Redirect("/")
-            : Results.Challenge(new AuthenticationProperties { RedirectUri = "/" }, [OpenIdConnectDefaults.AuthenticationScheme]));
+        // Signing in ends where it began: `return` names the page the person was on.
+        app.MapGet("/signin", (HttpContext context, string? @return) => context.User.Identity?.IsAuthenticated == true
+            ? Results.Redirect(PageToReturnTo(@return))
+            : Results.Challenge(new AuthenticationProperties { RedirectUri = PageToReturnTo(@return) }, [OpenIdConnectDefaults.AuthenticationScheme]));
 
         // Ends the session here, then at the tenant, which sends the browser back.
         app.MapPost("/signout", (HttpContext context) => context.User.Identity?.IsAuthenticated == true

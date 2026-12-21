@@ -2,7 +2,7 @@
 // as the person whose request it is: their cookies go along.
 import 'server-only';
 import { cookies } from 'next/headers';
-import type { Me, Results } from '../api';
+import type { Asked, Listed, Me, Overview, SurveyResults } from '../api';
 
 const api = process.env.ESCALA_API_URL ?? 'http://127.0.0.1:8081';
 
@@ -22,9 +22,15 @@ async function ask<T>(path: string): Promise<T | null> {
 /** Who is here, or null for someone not signed in. */
 export const whoIsHere = (): Promise<Me | null> => ask<Me>('/api/me');
 
-export const surveyTaken = async (): Promise<boolean> => (await ask<{ taken: boolean }>('/api/survey'))?.taken ?? false;
+/** The surveys this person may know of. */
+export const listSurveys = async (): Promise<Listed[]> => (await ask<Listed[]>('/api/surveys')) ?? [];
 
-export const readResults = (): Promise<Results | null> => ask<Results>('/api/results');
+/** One survey, or null where there is none by that name for this person. */
+export const findSurvey = (slug: string): Promise<Asked | null> => ask<Asked>(`/api/surveys/${encodeURIComponent(slug)}`);
+
+export const readOverview = (): Promise<Overview | null> => ask<Overview>('/api/results');
+
+export const readSurveyResults = (slug: string): Promise<SurveyResults | null> => ask<SurveyResults>(`/api/results/surveys/${encodeURIComponent(slug)}`);
 
 /** The version the service was built from, or null when it doesn't answer. */
 export async function apiVersion(): Promise<string | null> {

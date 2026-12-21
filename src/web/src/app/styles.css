@@ -19,6 +19,26 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 }
 .masthead-in > a { min-width: 0; }
 .masthead img { display: block; width: 102px; max-width: 100%; height: auto; }
+/* The navigation: the site's places, beside the word mark; on a narrow screen, a row of its own under it. */
+.nav { flex: 1; min-width: 0; margin-left: var(--space-6); }
+.nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); }
+.nav a { display: block; padding: var(--space-2) 0; font: var(--font-row-strong); color: var(--text-muted); text-decoration: none; border-bottom: 2px solid transparent; }
+.nav a:hover { color: var(--text-strong); }
+.nav a[aria-current="page"] { color: var(--text-strong); border-bottom-color: var(--accent); }
+@media (max-width: 40rem) {
+  .masthead-in { flex-wrap: wrap; row-gap: var(--space-2); }
+  .nav { order: 3; flex-basis: 100%; margin-left: 0; }
+}
+
+/* A list of things on a page of their own: rows on rules, no frame. */
+.listing { flex: 1; width: 100%; max-width: var(--width-read); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-16); display: flex; flex-direction: column; gap: var(--space-10); }
+.surveys h2 { margin: 0; padding-bottom: var(--space-2); border-bottom: var(--border-hair) solid var(--border-default); }
+.surveys ul { list-style: none; margin: 0; padding: 0; }
+.surveys li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) 0; border-bottom: var(--border-hair) solid var(--border-faint); }
+.surveys p { margin: 0; }
+.surveys-title { font: var(--font-body-serif); color: var(--text-strong); }
+.surveys .es-value--small { margin-top: var(--space-1); }
+.surveys a { font: var(--font-row-strong); white-space: nowrap; }
 
 /* The welcome: the mark's own scrollwork, with a sentence where the name would be. */
 .welcome {
@@ -55,6 +75,8 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .sv-cover:not([hidden]) { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-12) var(--page-gutter); text-align: center; }
 .sv-cover > img { display: block; width: 260px; max-width: 70%; height: auto; }
 .sv-cover h1 { font: var(--font-display); margin: var(--space-8) 0 var(--space-5); max-width: 22ch; text-wrap: balance; }
+.sv-hello { font: var(--font-lead); color: var(--text-muted); margin: var(--space-8) 0 calc(-1 * var(--space-5)); }
+.sv-cover-text p.sv-draft { font: var(--font-small); color: var(--text-muted); }
 .sv-cover-text { max-width: 34rem; text-align: left; }
 .sv-cover-text p { font: var(--font-body-serif); color: var(--text-body); margin: 0 0 var(--space-4); text-wrap: pretty; }
 .sv-cover-actions:not([hidden]) { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 var(--space-8); }
@@ -82,6 +104,8 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .said li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-3) 0; border-bottom: var(--border-hair) solid var(--border-faint); }
 .said p { margin: 0; }
 .said-line { font: var(--font-row); color: var(--text-body); overflow-wrap: anywhere; white-space: pre-wrap; }
+.results-q { font: var(--font-title); color: var(--text-strong); text-wrap: balance; }
+.results-back { font: var(--font-small); margin: 0; }
 .said-label { font: var(--font-small); color: var(--text-muted); margin-right: var(--space-2); }
 .sources-wrap { overflow-x: auto; }
 .sources { width: 100%; border-collapse: collapse; font: var(--font-small); }

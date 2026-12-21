@@ -125,14 +125,26 @@ says what each role allows.
 
 | Role | ID | Allows |
 |---|---|---|
-| `Admin` | `5a60e835-4084-448a-ba1c-d5af0c5ba07b` | The survey's results, and what goes with them. |
+| `Admin` | `5a60e835-4084-448a-ba1c-d5af0c5ba07b` | The surveys' results, and what goes with them. |
 
 An account needs no role to sign in: the enterprise application does not
 require assignment.
 
-## The survey
+## Surveys
 
-The survey's answers and the suggestion box's notes are kept in the
+A survey is a row in the `surveys` table: a name, which is its address under
+`/surveys/`, what it asks, and whether it is a draft, open or closed. What it
+asks is kept as one JSON document, in the shape of
+[`data/surveys/resident-app.json`](../data/surveys/resident-app.json): the
+cover's words, the questions a screen at a time, and the thank-you. A draft is
+seen only by the accounts that hold the `Admin` role, an open survey takes
+answers from anyone, and a closed one takes none.
+
+The first survey was built into the site before surveys were kept this way.
+[`data/first-survey.sql`](../data/first-survey.sql) puts it in the `surveys`
+table and copies the answers it already had.
+
+A survey's answers and the suggestion box's notes are kept in the
 database with the day they came and nothing about who sent them. Beside
 them is a log: for each thing sent, the time, whether it was a survey or a
 note, whether it was kept or refused, and a name for the address it came
@@ -142,8 +154,9 @@ the `sealed_keys` table, sealed the same way the session cookie is. A source
 may send ten surveys and thirty notes a day, and a blocked source nothing.
 The log is kept for ninety days.
 
-The results, the log's counts and the block are at `/results`, for the
-accounts that hold the `Admin` role and no others. See [Roles](#roles).
+The suggestion box, the log's counts and the block are at `/results`, and each
+survey's results at `/surveys/<name>/results`, for the accounts that hold the
+`Admin` role and no others. See [Roles](#roles).
 
 ## GitHub
 

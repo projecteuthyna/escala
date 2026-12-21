@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { readResults, whoIsHere } from '../../server/api';
+import { readOverview, whoIsHere } from '../../server/api';
 import { Page } from '../../site/Page';
 import { ResultsView } from './Results';
 
@@ -11,11 +11,11 @@ export const metadata: Metadata = { title: 'Survey results · Inside Escala' };
 // results themselves to the same accounts, whatever this page does.
 export default async function ResultsPage() {
   const me = await whoIsHere();
-  if (!me) redirect('/signin');
+  if (!me) redirect('/signin?return=%2Fresults');
   if (!me.results) notFound();
   return (
     <Page me={me}>
-      <ResultsView arrived={await readResults()} />
+      <ResultsView arrived={await readOverview()} />
     </Page>
   );
 }

@@ -10,6 +10,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY src/web/package.json src/web/package-lock.json ./
 RUN npm ci
 COPY src/web/ ./
+# The surveys the site asks: the pages' tests take the first of them.
+COPY data/surveys/ /data/surveys/
 RUN npm run check && npm test && npm run build
 
 # The standalone server carries only the modules it uses. It runs as the

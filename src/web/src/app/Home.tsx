@@ -1,11 +1,10 @@
 'use client';
 
-// The home page's welcome: the way in to the survey, or, for someone who has
-// taken it, the suggestion box.
+// The home page: the suggestion box, always, and under it the surveys.
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { send, surveyTaken } from '../api';
+import { useState } from 'react';
+import { send } from '../api';
 import { Composer } from '../../design/components/index.js';
 import { Scrollwork } from '../site/Page';
 
@@ -31,10 +30,10 @@ function SuggestionBox() {
   return (
     <div className="welcome-text">
       <h1><label htmlFor="note">The suggestion box is open.</label></h1>
-      <p>Anything more to say about an app for Escala residents? Write as often as you like.</p>
+      <p>What would make living at Escala better? Write as often as you like.</p>
       <div className="box">
         <Composer
-          id="note" maxLength={4000} placeholder="What should an app for Escala do?" note="Notes are anonymous."
+          id="note" maxLength={4000} placeholder="Write a note." note="Notes are anonymous."
           onSend={post} onChange={() => setProblem('')}
         />
         {problem ? <p className="box-failed" role="alert">{problem}</p> : null}
@@ -59,26 +58,11 @@ function SuggestionBox() {
   );
 }
 
-export function Welcome({ taken: arrived }: { taken: boolean }) {
-  // The page arrives knowing which welcome it is. The browser asks once more
-  // for itself: that is how a browser new to an account that has taken the
-  // survey comes to remember it.
-  const [taken, setTaken] = useState(arrived);
-  useEffect(() => {
-    void surveyTaken().then((now) => {
-      if (now) setTaken(true);
-    });
-  }, []);
-
+export function Welcome() {
   return (
     <main className="welcome">
       <Scrollwork at="top" />
-      {taken ? <SuggestionBox /> : (
-        <div className="welcome-text">
-          <h1>An app for Escala residents?</h1>
-          <p><Link href="/survey" prefetch={false}>Take the three-minute survey.</Link></p>
-        </div>
-      )}
+      <SuggestionBox />
       <Scrollwork at="bottom" />
     </main>
   );
