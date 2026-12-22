@@ -3,6 +3,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import type { Asked, Listed, Me, Overview, RolePage, SurveyResults } from '../api';
+import type { Listing } from '../messages';
 
 const api = process.env.ESCALA_API_URL ?? 'http://127.0.0.1:8081';
 
@@ -34,6 +35,9 @@ export const readSurveyResults = (slug: string): Promise<SurveyResults | null> =
 
 /** One of the pages under Who does what, or null where there is none for this person. */
 export const readRole = (slug: string): Promise<RolePage | null> => ask<RolePage>(`/api/governance/roles/${encodeURIComponent(slug)}`);
+
+/** This person's conversations, or null where messages are not for them. */
+export const readMessages = (): Promise<Listing | null> => ask<Listing>('/api/messages');
 
 /** The version the service was built from, or null when it doesn't answer. */
 export async function apiVersion(): Promise<string | null> {

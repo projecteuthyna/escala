@@ -3,6 +3,7 @@ using Azure.Identity;
 using Azure.Storage.Blobs;
 using Escala.Accounts;
 using Escala.Governance;
+using Escala.Messages;
 using Escala.Storage;
 using Escala.Surveys;
 using Microsoft.AspNetCore.DataProtection;
@@ -41,6 +42,9 @@ if (database.Configured)
     builder.Services.AddSingleton(Database.Connect(database, azure));
     builder.Services.AddSingleton<SurveyStore>();
     builder.Services.AddSingleton<SourceNamer>();
+    builder.Services.AddSingleton<MessageStore>();
+    builder.Services.AddSingleton<MessageHub>();
+    builder.Services.AddHostedService<MessageListener>();
     builder.Services.AddOptions<KeyManagementOptions>()
         .Configure<NpgsqlDataSource>((o, source) => o.XmlRepository = new SessionKeyRing(source));
     if (sessionKeys.VaultKey.Length > 0)
@@ -85,6 +89,7 @@ app.UseAuthorization();
 app.MapSignIn();
 app.MapSurvey();
 app.MapGovernance();
+app.MapMessages();
 
 app.MapGet("/healthz", () => new { status = "ok", version });
 app.MapGet("/api", () => new { service = "escala", version });

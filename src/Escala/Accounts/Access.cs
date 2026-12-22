@@ -20,6 +20,9 @@ public static class Access
     /// <summary>The governance section, while it is being written.</summary>
     public static bool MaySeeGovernance(ClaimsPrincipal user) => Holds(user, Roles.Admin);
 
+    /// <summary>Messages, while they are being tried out.</summary>
+    public static bool MayUseMessages(ClaimsPrincipal user) => Holds(user, Roles.Admin);
+
     private static bool Holds(ClaimsPrincipal user, string role) =>
         user.Identity?.IsAuthenticated == true && user.HasClaim(SignIn.Claims.Role, role);
 }

@@ -6,8 +6,12 @@ import type { Me } from '../api';
 import { Account } from './Account';
 import { Nav } from './Nav';
 
-/** A page: the word mark, the page's own part, and the address. `plain` leaves the navigation and the account out. */
-export function Page({ me = null, plain = false, children }: { me?: Me | null; plain?: boolean; children: ReactNode }) {
+/**
+ * A page: the word mark, the page's own part, and the address. `plain` leaves
+ * the navigation and the account out. `fill` leaves the address out, for a
+ * page that takes the whole window and scrolls inside itself.
+ */
+export function Page({ me = null, plain = false, fill = false, children }: { me?: Me | null; plain?: boolean; fill?: boolean; children: ReactNode }) {
   return (
     <>
       <header className="masthead">
@@ -17,9 +21,11 @@ export function Page({ me = null, plain = false, children }: { me?: Me | null; p
         </div>
       </header>
       {children}
-      <footer className="foot">
-        <span className="es-value--small">1920 Fourth Avenue · Seattle</span>
-      </footer>
+      {fill ? null : (
+        <footer className="foot">
+          <span className="es-value--small">1920 Fourth Avenue · Seattle</span>
+        </footer>
+      )}
     </>
   );
 }

@@ -1,0 +1,522 @@
+using Npgsql;
+
+namespace Escala.Messages;
+
+public sealed record Person(Guid Id, string Name);
+
+/// <summary>A conversation in someone's list: what it is, the last thing said in it, and how much of it is new to them.</summary>
+public sealed record Listed(
+    Guid Id, string Kind, string Name, string Purpose, bool Open, long People, Person? With,
+    string? LastText, string? LastBy, bool LastMine, DateTimeOffset LastAt, long Unread);
+
+/// <summary>A room someone has been asked into and has not yet answered.</summary>
+public sealed record Invited(Guid Id, string Name, string Purpose, long People, string InvitedBy);
+
+public sealed record Listing(Person Me, Listed[] Conversations, Invited[] Invitations);
+public sealed record Member(Guid Id, string Name, string Role);
+
+/// <summary>One entry in a conversation: something said, or a notice that someone joined.</summary>
+public sealed record Said(long Id, string Kind, Guid By, string ByName, bool Mine, string Text, DateTimeOffset At, string? InvitedBy);
+
+/// <summary>A conversation as one of the people in it reads it.</summary>
+public sealed record Conversation(
+    Guid Id, string Kind, string Name, string Purpose, bool Open, string Role, Person? With,
+    Member[] People, Said[] Messages, long ReadTo, bool More);
+
+public sealed record FoundRoom(Guid Id, string Name, string Purpose, long People);
+public sealed record Found(Person[] People, FoundRoom[] Rooms);
+
+/// <summary>What one person sees of another: their name, whether they have blocked them, and the rooms both are in.</summary>
+public sealed record Card(Guid Id, string Name, bool Blocked, FoundRoom[] Rooms);
+
+public enum Outcome { Done, NotFound, Refused }
+
+/// <summary>
+/// Rooms, direct conversations and what is said in them.
+///
+/// A room is open, or by invitation. An open room can be found and joined by
+/// anyone who may use messages, and someone who joins reads what was said
+/// before. A room by invitation is known only to the people in it and the
+/// people asked in, and someone who joins reads only what is said afterwards.
+///
+/// Blocking is one rule: what a blocked person writes is not shown to whoever
+/// blocked them, anywhere, and nothing tells the blocked person so.
+/// </summary>
+public sealed class MessageStore(NpgsqlDataSource database)
+{
+    public const string Room = "room";
+    public const string Direct = "direct";
+    public const string Owner = "owner";
+
+    public const int LongestText = 4000;
+    public const int LongestName = 60;
+    public const int LongestPurpose = 140;
+    public const int MostInvited = 50;
+    public const int PageOfMessages = 50;
+
+    /// <summary>The channel a change is announced on, to every copy of the service.</summary>
+    public const string Channel = "escala_messages";
+
+    /// <summary>What whoever blocked the author ($1) is not shown, for a message `x`.</summary>
+    private const string NotBlocked = "not exists (select 1 from blocks b where b.blocker = $1 and b.blocked = x.author)";
+
+    /// <summary>Records that an account uses messages, under the name it signed in with.</summary>
+    public async Task KnowAsync(Person person, CancellationToken cancellationToken)
+    {
+        await using var command = Command(database.CreateCommand(
+            """
+            insert into people (account_id, name) values ($1, $2)
+            on conflict (account_id) do update set name = excluded.name where people.name <> excluded.name
+            """), person.Id, person.Name);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>Someone's conversations, the one last spoken in first, and the rooms they are asked into.</summary>
+    public async Task<Listing> ListAsync(Person me, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        // A direct conversation nobody has written in yet shows only to whoever started it.
+        var conversations = await Rows(Command(new NpgsqlCommand(
+            $"""
+            select c.id, c.kind, c.name, c.purpose, c.open,
+                   (select count(*) from members n where n.conversation = c.id),
+                   o.account_id, op.name, l.body, lp.name, l.author, coalesce(l.at, c.created_at),
+                   (select count(*) from messages x
+                     where x.conversation = c.id and x.kind = 'said' and x.id > m.read_to and x.id > m.sees_from
+                       and x.author <> $1 and {NotBlocked})
+            from members m
+            join conversations c on c.id = m.conversation
+            left join members o on c.kind = 'direct' and o.conversation = c.id and o.account_id <> $1
+            left join people op on op.account_id = o.account_id
+            left join lateral (
+                select x.body, x.author, x.at from messages x
+                where x.conversation = c.id and x.kind = 'said' and x.id > m.sees_from and {NotBlocked}
+                order by x.id desc limit 1) l on true
+            left join people lp on lp.account_id = l.author
+            where m.account_id = $1
+              and not (c.kind = 'direct' and (o.account_id is null
+                   or exists (select 1 from blocks b where b.blocker = $1 and b.blocked = o.account_id)
+                   or (l.author is null and c.created_by is distinct from $1)))
+            order by 12 desc
+            """, connection), me.Id), row => new Listed(
+                row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetBoolean(4), row.GetInt64(5),
+                row.IsDBNull(6) ? null : new Person(row.GetGuid(6), row.GetString(7)),
+                row.IsDBNull(8) ? null : row.GetString(8), row.IsDBNull(9) ? null : row.GetString(9),
+                !row.IsDBNull(10) && row.GetGuid(10) == me.Id, row.GetFieldValue<DateTimeOffset>(11), row.GetInt64(12)), cancellationToken);
+        var invitations = await Rows(Command(new NpgsqlCommand(
+            """
+            select c.id, c.name, c.purpose, (select count(*) from members n where n.conversation = c.id), p.name
+            from invitations i
+            join conversations c on c.id = i.conversation
+            join people p on p.account_id = i.invited_by
+            where i.account_id = $1 and not exists (select 1 from blocks b where b.blocker = $1 and b.blocked = i.invited_by)
+            order by i.invited_at desc
+            """, connection), me.Id), row => new Invited(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetInt64(3), row.GetString(4)), cancellationToken);
+        return new Listing(me, conversations, invitations);
+    }
+
+    /// <summary>
+    /// A conversation as one of the people in it reads it: the latest page of
+    /// what was said, or the page before the message `before`. Null to anyone
+    /// who is not in it.
+    /// </summary>
+    public async Task<Conversation?> ReadAsync(Guid me, Guid conversation, long before, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        string kind, name, purpose, role;
+        bool open;
+        long readTo, seesFrom;
+        await using (var reader = await Command(new NpgsqlCommand(
+            """
+            select c.kind, c.name, c.purpose, c.open, m.role, m.read_to, m.sees_from
+            from members m join conversations c on c.id = m.conversation
+            where m.account_id = $1 and c.id = $2
+            """, connection), me, conversation).ExecuteReaderAsync(cancellationToken))
+        {
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                return null;
+            }
+            (kind, name, purpose, open, role, readTo, seesFrom) = (reader.GetString(0), reader.GetString(1), reader.GetString(2),
+                reader.GetBoolean(3), reader.GetString(4), reader.GetInt64(5), reader.GetInt64(6));
+        }
+        var people = await Rows(Command(new NpgsqlCommand(
+            """
+            select p.account_id, p.name, m.role from members m join people p on p.account_id = m.account_id
+            where m.conversation = $1 order by (m.role = 'owner') desc, lower(p.name)
+            """, connection), conversation), row => new Member(row.GetGuid(0), row.GetString(1), row.GetString(2)), cancellationToken);
+        var messages = await Rows(Command(new NpgsqlCommand(
+            $"""
+            select x.id, x.kind, x.author, p.name, x.body, x.at, ip.name
+            from messages x
+            join people p on p.account_id = x.author
+            left join people ip on ip.account_id = x.other
+            where x.conversation = $2 and x.id > $3 and ($4 = 0 or x.id < $4) and {NotBlocked}
+            order by x.id desc limit {PageOfMessages + 1}
+            """, connection), me, conversation, seesFrom, before), row => new Said(
+                row.GetInt64(0), row.GetString(1), row.GetGuid(2), row.GetString(3), row.GetGuid(2) == me, row.GetString(4),
+                row.GetFieldValue<DateTimeOffset>(5), row.IsDBNull(6) ? null : row.GetString(6)), cancellationToken);
+        var more = messages.Length > PageOfMessages;
+        var page = messages.Take(PageOfMessages).Reverse().ToArray();
+        var with = kind == Direct && people.FirstOrDefault(p => p.Id != me) is { } other ? new Person(other.Id, other.Name) : null;
+        return new Conversation(conversation, kind, name, purpose, open, role, with, people, page, readTo, more);
+    }
+
+    /// <summary>
+    /// Says something in a conversation, and queues a notice for everyone else
+    /// in it who has not blocked the author. Null to anyone who is not in it.
+    /// </summary>
+    public async Task<long?> SayAsync(Guid me, Guid conversation, string text, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (await Scalar(connection, "select 1 from members where account_id = $1 and conversation = $2", cancellationToken, me, conversation) is null)
+        {
+            return null;
+        }
+        var id = (long)(await Scalar(connection,
+            "insert into messages (conversation, kind, author, body) values ($2, 'said', $1, $3) returning id", cancellationToken, me, conversation, text))!;
+        await Run(connection, "update conversations set last_at = now() where id = $1", cancellationToken, conversation);
+        await Run(connection, "update members set read_to = $3 where account_id = $1 and conversation = $2", cancellationToken, me, conversation, id);
+        await Run(connection,
+            """
+            insert into notices (account_id, message)
+            select m.account_id, $3 from members m
+            where m.conversation = $2 and m.account_id <> $1
+              and not exists (select 1 from blocks b where b.blocker = m.account_id and b.blocked = $1)
+            """, cancellationToken, me, conversation, id);
+        await Announce(connection, conversation, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return id;
+    }
+
+    /// <summary>Records how far someone has read, and drops the notices for what they have now seen.</summary>
+    public async Task MarkReadAsync(Guid me, Guid conversation, long to, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await Run(connection,
+            """
+            update members set read_to = greatest(read_to, least($3, (select coalesce(max(id), 0) from messages where conversation = $2)))
+            where account_id = $1 and conversation = $2
+            """, cancellationToken, me, conversation, to);
+        await Run(connection,
+            "delete from notices where account_id = $1 and message in (select id from messages where conversation = $2 and id <= $3)",
+            cancellationToken, me, conversation, to);
+    }
+
+    /// <summary>Starts a room, with whoever starts it as its owner, and asks in the people named.</summary>
+    public async Task<Guid> StartRoomAsync(Guid me, string name, string purpose, bool open, Guid[] invite, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        var id = (Guid)(await Scalar(connection,
+            "insert into conversations (kind, name, purpose, open, created_by) values ('room', $2, $3, $4, $1) returning id",
+            cancellationToken, me, name, purpose, open))!;
+        await Run(connection, "insert into members (conversation, account_id, role) values ($2, $1, 'owner')", cancellationToken, me, id);
+        await Invite(connection, me, id, invite, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return id;
+    }
+
+    /// <summary>
+    /// Asks people into a room. Anyone in an open room may; in a room by
+    /// invitation, only an owner. Someone already in it, or who has blocked
+    /// the person asking, is passed over without a word.
+    /// </summary>
+    public async Task<Outcome> InviteAsync(Guid me, Guid conversation, Guid[] people, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using (var reader = await Command(new NpgsqlCommand(
+            """
+            select c.open, m.role from members m join conversations c on c.id = m.conversation
+            where m.account_id = $1 and c.id = $2 and c.kind = 'room'
+            """, connection), me, conversation).ExecuteReaderAsync(cancellationToken))
+        {
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                return Outcome.NotFound;
+            }
+            if (!reader.GetBoolean(0) && reader.GetString(1) != Owner)
+            {
+                return Outcome.Refused;
+            }
+        }
+        await Invite(connection, me, conversation, people, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Outcome.Done;
+    }
+
+    private static async Task Invite(NpgsqlConnection connection, Guid me, Guid conversation, Guid[] people, CancellationToken cancellationToken)
+    {
+        if (people.Length == 0)
+        {
+            return;
+        }
+        var invited = await Rows(Command(new NpgsqlCommand(
+            """
+            insert into invitations (conversation, account_id, invited_by)
+            select $2, p.account_id, $1 from people p
+            where p.account_id = any($3) and p.account_id <> $1
+              and not exists (select 1 from members m where m.conversation = $2 and m.account_id = p.account_id)
+              and not exists (select 1 from blocks b where b.blocker = p.account_id and b.blocked = $1)
+            on conflict do nothing
+            returning account_id
+            """, connection), me, conversation, people), row => row.GetGuid(0), cancellationToken);
+        foreach (var person in invited)
+        {
+            await Announce(connection, person, cancellationToken, toPerson: true);
+        }
+    }
+
+    /// <summary>The direct conversation between two people, started if there is none. Null when there is nobody to start it with.</summary>
+    public async Task<Guid?> DirectAsync(Guid me, Guid other, CancellationToken cancellationToken)
+    {
+        if (me == other)
+        {
+            return null;
+        }
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (await Scalar(connection, "select 1 from people where account_id = $1", cancellationToken, other) is null)
+        {
+            return null;
+        }
+        var key = me.CompareTo(other) < 0 ? $"{me}:{other}" : $"{other}:{me}";
+        await Run(connection,
+            "insert into conversations (kind, direct_key, created_by) values ('direct', $2, $1) on conflict (direct_key) do nothing", cancellationToken, me, key);
+        var id = (Guid)(await Scalar(connection, "select id from conversations where direct_key = $1", cancellationToken, key))!;
+        await Run(connection,
+            "insert into members (conversation, account_id) values ($1, $2), ($1, $3) on conflict do nothing", cancellationToken, id, me, other);
+        await transaction.CommitAsync(cancellationToken);
+        return id;
+    }
+
+    /// <summary>
+    /// Joins a room: an open one, or one the person has been asked into. The
+    /// room is told. To anyone else a room by invitation is not there.
+    /// </summary>
+    public async Task<Outcome> JoinAsync(Guid me, Guid conversation, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (await Scalar(connection, "select open from conversations where id = $1 and kind = 'room' for update", cancellationToken, conversation) is not bool open)
+        {
+            return Outcome.NotFound;
+        }
+        if (await Scalar(connection, "select 1 from members where account_id = $1 and conversation = $2", cancellationToken, me, conversation) is not null)
+        {
+            return Outcome.Done;
+        }
+        var invitedBy = await Scalar(connection,
+            "delete from invitations where account_id = $1 and conversation = $2 returning invited_by", cancellationToken, me, conversation) as Guid?;
+        if (!open && invitedBy is null)
+        {
+            return Outcome.NotFound;
+        }
+        // Someone asked into a room by invitation reads only what is said from here on.
+        await Run(connection,
+            """
+            insert into members (conversation, account_id, sees_from)
+            values ($2, $1, case when $3 then 0 else (select coalesce(max(id), 0) from messages where conversation = $2) end)
+            """, cancellationToken, me, conversation, open);
+        // A room by invitation is told who asked them in.
+        if (open)
+        {
+            await Run(connection, "insert into messages (conversation, kind, author) values ($2, 'joined', $1)", cancellationToken, me, conversation);
+        }
+        else
+        {
+            await Run(connection,
+                "insert into messages (conversation, kind, author, other) values ($2, 'joined', $1, $3)", cancellationToken, me, conversation, invitedBy!.Value);
+        }
+        await Announce(connection, conversation, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Outcome.Done;
+    }
+
+    public async Task<Outcome> DeclineAsync(Guid me, Guid conversation, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        return await Scalar(connection, "delete from invitations where account_id = $1 and conversation = $2 returning 1", cancellationToken, me, conversation) is null
+            ? Outcome.NotFound
+            : Outcome.Done;
+    }
+
+    /// <summary>Leaves a room, without a word to it. A room nobody is left in is removed; one left without an owner passes to whoever has been in it longest.</summary>
+    public async Task<Outcome> LeaveAsync(Guid me, Guid conversation, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (await Scalar(connection,
+            """
+            delete from members m using conversations c
+            where c.id = m.conversation and c.kind = 'room' and m.account_id = $1 and m.conversation = $2 returning 1
+            """, cancellationToken, me, conversation) is null)
+        {
+            return Outcome.NotFound;
+        }
+        await Run(connection,
+            "delete from notices where account_id = $1 and message in (select id from messages where conversation = $2)", cancellationToken, me, conversation);
+        await Settle(connection, conversation, cancellationToken);
+        await Announce(connection, conversation, cancellationToken);
+        await Announce(connection, me, cancellationToken, toPerson: true);
+        await transaction.CommitAsync(cancellationToken);
+        return Outcome.Done;
+    }
+
+    /// <summary>After someone has gone from a room: removes it if it is empty, and sees that it has an owner if not.</summary>
+    private static async Task Settle(NpgsqlConnection connection, Guid room, CancellationToken cancellationToken)
+    {
+        await Run(connection,
+            "delete from conversations c where c.id = $1 and c.kind = 'room' and not exists (select 1 from members m where m.conversation = c.id)",
+            cancellationToken, room);
+        await Run(connection,
+            """
+            update members set role = 'owner'
+            where conversation = $1
+              and not exists (select 1 from members o where o.conversation = $1 and o.role = 'owner')
+              and account_id = (select account_id from members where conversation = $1 order by joined_at, account_id limit 1)
+            """, cancellationToken, room);
+    }
+
+    /// <summary>
+    /// The people and the open rooms that match what was typed. With nothing
+    /// typed, the open rooms this person is not in. A room by invitation is
+    /// never found.
+    /// </summary>
+    public async Task<Found> FindAsync(Guid me, string typed, CancellationToken cancellationToken)
+    {
+        var like = $"%{typed.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        var people = typed.Length == 0 ? [] : await Rows(Command(new NpgsqlCommand(
+            "select account_id, name from people where account_id <> $1 and name ilike $2 order by lower(name) limit 20", connection), me, like),
+            row => new Person(row.GetGuid(0), row.GetString(1)), cancellationToken);
+        var rooms = await Rows(Command(new NpgsqlCommand(
+            """
+            select c.id, c.name, c.purpose, (select count(*) from members n where n.conversation = c.id)
+            from conversations c
+            where c.kind = 'room' and c.open and (c.name ilike $2 or c.purpose ilike $2)
+              and not exists (select 1 from members m where m.conversation = c.id and m.account_id = $1)
+            order by c.last_at desc limit 20
+            """, connection), me, like), AsRoom, cancellationToken);
+        return new Found(people, rooms);
+    }
+
+    /// <summary>What one person sees of another, or null when there is no such person.</summary>
+    public async Task<Card?> CardAsync(Guid me, Guid other, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        if (me == other || await Scalar(connection, "select name from people where account_id = $1", cancellationToken, other) is not string name)
+        {
+            return null;
+        }
+        var blocked = await Scalar(connection, "select 1 from blocks where blocker = $1 and blocked = $2", cancellationToken, me, other) is not null;
+        var rooms = await Rows(Command(new NpgsqlCommand(
+            """
+            select c.id, c.name, c.purpose, (select count(*) from members n where n.conversation = c.id)
+            from conversations c
+            join members a on a.conversation = c.id and a.account_id = $1
+            join members b on b.conversation = c.id and b.account_id = $2
+            where c.kind = 'room' order by lower(c.name)
+            """, connection), me, other), AsRoom, cancellationToken);
+        return new Card(other, name, blocked, rooms);
+    }
+
+    /// <summary>Blocks someone, or stops blocking them.</summary>
+    public async Task<Outcome> BlockAsync(Guid me, Guid other, bool block, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        if (me == other || await Scalar(connection, "select 1 from people where account_id = $1", cancellationToken, other) is null)
+        {
+            return Outcome.NotFound;
+        }
+        await Run(connection, block
+            ? "insert into blocks (blocker, blocked) values ($1, $2) on conflict do nothing"
+            : "delete from blocks where blocker = $1 and blocked = $2", cancellationToken, me, other);
+        if (block)
+        {
+            await Run(connection,
+                "delete from notices n using messages x where x.id = n.message and n.account_id = $1 and x.author = $2", cancellationToken, me, other);
+        }
+        return Outcome.Done;
+    }
+
+    /// <summary>Who is in a conversation: the people to tell when it changes.</summary>
+    public async Task<Guid[]> MembersOfAsync(Guid conversation, CancellationToken cancellationToken)
+    {
+        await using var command = Command(database.CreateCommand("select account_id from members where conversation = $1"), conversation);
+        return await Rows(command, row => row.GetGuid(0), cancellationToken);
+    }
+
+    /// <summary>How many notices are waiting for someone: messages they have yet to be told of.</summary>
+    public async Task<long> WaitingNoticesAsync(Guid account, CancellationToken cancellationToken)
+    {
+        await using var command = Command(database.CreateCommand("select count(*) from notices where account_id = $1 and told_at is null"), account);
+        return (long)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    /// <summary>
+    /// Forgets an account that has been deleted: what it wrote, the rooms it
+    /// was in, and the direct conversations it was one half of.
+    /// </summary>
+    public async Task ForgetAccountAsync(Guid account, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        var rooms = await Rows(Command(new NpgsqlCommand(
+            "select m.conversation from members m join conversations c on c.id = m.conversation where m.account_id = $1 and c.kind = 'room'", connection), account),
+            row => row.GetGuid(0), cancellationToken);
+        await Run(connection,
+            "delete from conversations c where c.kind = 'direct' and exists (select 1 from members m where m.conversation = c.id and m.account_id = $1)",
+            cancellationToken, account);
+        await Run(connection, "delete from people where account_id = $1", cancellationToken, account);
+        foreach (var room in rooms)
+        {
+            await Settle(connection, room, cancellationToken);
+            await Announce(connection, room, cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private static FoundRoom AsRoom(NpgsqlDataReader row) => new(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetInt64(3));
+
+    /// <summary>Says that a conversation has changed, or that one person's list has, to whoever is listening. It goes out when the transaction commits.</summary>
+    private static Task Announce(NpgsqlConnection connection, Guid about, CancellationToken cancellationToken, bool toPerson = false) =>
+        Run(connection, "select pg_notify($1, $2)", cancellationToken, Channel, $"{(toPerson ? 'p' : 'c')}:{about}");
+
+    private static NpgsqlCommand Command(NpgsqlCommand command, params object[] values)
+    {
+        foreach (var value in values)
+        {
+            command.Parameters.AddWithValue(value);
+        }
+        return command;
+    }
+
+    private static async Task Run(NpgsqlConnection connection, string sql, CancellationToken cancellationToken, params object[] values)
+    {
+        await using var command = Command(new NpgsqlCommand(sql, connection), values);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task<object?> Scalar(NpgsqlConnection connection, string sql, CancellationToken cancellationToken, params object[] values)
+    {
+        await using var command = Command(new NpgsqlCommand(sql, connection), values);
+        return await command.ExecuteScalarAsync(cancellationToken) is { } value and not DBNull ? value : null;
+    }
+
+    private static async Task<T[]> Rows<T>(NpgsqlCommand command, Func<NpgsqlDataReader, T> read, CancellationToken cancellationToken)
+    {
+        await using (command)
+        {
+            var rows = new List<T>();
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                rows.Add(read(reader));
+            }
+            return [.. rows];
+        }
+    }
+}
