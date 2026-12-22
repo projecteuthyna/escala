@@ -2,6 +2,7 @@
   <ItemGroup>
     <PackageReference Include="Azure.Extensions.AspNetCore.DataProtection.Keys" Version="1.6.5" />
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.30.2" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
     <!-- A dependency brings in an older one with a known vulnerability; this is the fixed version. -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />

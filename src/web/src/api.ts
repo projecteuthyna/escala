@@ -7,7 +7,12 @@ export interface Me {
   email: string;
   /** Whether this account may see the survey's results. */
   results: boolean;
+  /** Whether this account may see the governance section. */
+  governance: boolean;
 }
+
+/** One of the pages under Who does what, as it is kept. */
+export interface RolePage { slug: string; markdown: string }
 
 /** A survey in the home page's list. */
 export interface Listed { slug: string; title: string; length: string; state: State; closedAt?: string; taken: boolean }

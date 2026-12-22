@@ -17,7 +17,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The components that come across: each one's styles, imported in src/app/styles.css, and its source, imported from design/components. */
-const COMPONENTS = ['Button', 'Ornament', 'Document', 'Composer', 'Options'];
+const COMPONENTS = ['Button', 'Ornament', 'Document', 'Composer', 'Options', 'Contents'];
 /** What the components share among themselves. */
 const SHARED = ['DSLink.jsx', 'Icons.jsx', 'devWarn.js'];
 /** The marks the pages show, by name in the artifact's Brand group. */
@@ -85,9 +85,9 @@ for (const name of COMPONENTS) {
 // The components' sources, with what they share and the types that describe them.
 // index.js names the ones that came across, in the artifact's order.
 mkdirSync(join(out, 'components'));
-const exported = (line) => /^export \{ (\w+) \} from '\.\/\1\.jsx';$/.exec(line)?.[1];
+const exported = (line) => /^export \{ [\w, ]+ \} from '\.\/(\w+)\.jsx';$/.exec(line)?.[1];
 const index = read('components/index.js').split('\n')
-  .filter((line) => !line.startsWith('//') && (!exported(line) || COMPONENTS.includes(exported(line))));
+  .filter((line) => !line.startsWith('//') && (!exported(line) || COMPONENTS.includes(exported(line)) || SHARED.includes(`${exported(line)}.jsx`)));
 writeFileSync(join(out, 'components/index.js'), `// Written by sync-design.mjs from the design system's components. Do not edit.\n${index.join('\n')}`);
 for (const file of [...COMPONENTS.map((name) => `${name}.jsx`), ...SHARED, 'index.d.ts']) {
   cpSync(join(project, 'components', file), join(out, 'components', file));

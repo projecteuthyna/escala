@@ -17,6 +17,9 @@ public static class Access
     /// <summary>The survey's results, and what can be done about misuse.</summary>
     public static bool MaySeeResults(ClaimsPrincipal user) => Holds(user, Roles.Admin);
 
+    /// <summary>The governance section, while it is being written.</summary>
+    public static bool MaySeeGovernance(ClaimsPrincipal user) => Holds(user, Roles.Admin);
+
     private static bool Holds(ClaimsPrincipal user, string role) =>
         user.Identity?.IsAuthenticated == true && user.HasClaim(SignIn.Claims.Role, role);
 }
