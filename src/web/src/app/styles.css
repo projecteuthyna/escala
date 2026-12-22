@@ -7,6 +7,7 @@
 @import "../../design/ornament.css";
 @import "../../design/document.css";
 @import "../../design/contents.css";
+@import "../../design/brief.css";
 
 /* Hidden means hidden, whatever a class says about display. */
 [hidden] { display: none !important; }
@@ -165,11 +166,9 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .gov-part { display: flex; flex-wrap: wrap; gap: var(--space-6) var(--space-12); padding: var(--space-10) 0; border-top: var(--border-hair) solid var(--border-default); }
 .gov-part-head { flex: 1 1 220px; max-width: 260px; }
 .gov-part-head h2 { font: var(--font-title); }
-.gov-who { flex: 999 1 520px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--space-8) var(--space-10); }
-.gov-who .es-value--small { margin: 0 0 var(--space-1); }
-.gov-who h3 { font: var(--weight-medium) var(--text-lg)/var(--leading-snug) var(--font-serif); }
-.gov-about { font: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-serif); margin: var(--space-2) 0 var(--space-3); }
-.gov-go { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--font-row-strong); }
+.gov-part-head p { margin: var(--space-2) 0 0; font: var(--font-note); color: var(--text-muted); }
+.gov-law { flex: 999 1 520px; min-width: 0; }
+.gov-law p { max-width: var(--width-prose); margin: 0; font: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-serif); }
 
 /* One role's page: the three roles beside it, and above it on a narrow screen. */
 .gov-role { flex: 1; width: 100%; max-width: var(--width-wide); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-12); }
@@ -177,3 +176,34 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .gov-frame { display: flex; flex-wrap: wrap; gap: var(--space-8) var(--space-12); align-items: flex-start; }
 .gov-side { flex: 1 1 200px; max-width: 240px; }
 .gov-read { flex: 999 1 560px; min-width: 0; }
+.gov-side > * + * { margin-top: var(--space-10); }
+@media (max-width: 760px) { .gov-parts { display: none; } }
+
+/* The rules: a few lines on each, two across in the reading width. */
+.gov-rules { max-width: var(--width-prose); }
+.gov-rules .es-eyebrow { margin: 0 0 var(--space-3); }
+.gov-rules h1 { font: var(--font-display); letter-spacing: var(--tracking-tight); }
+.gov-lead { margin: var(--space-6) 0 var(--space-12); font: var(--font-body-serif); text-wrap: pretty; }
+
+/* An Association document's own text, in the form the documents are kept in:
+   articles and exhibits, provisions with their numbers, lettered items, and a
+   policy's headed parts. */
+.gov-text .es-document__body section { scroll-margin-top: var(--space-6); }
+.gov-text .es-document__body > section { margin: var(--space-12) 0 0; }
+.gov-text .es-document__body > section:first-child { margin-top: 0; }
+.gov-text .es-document__body p { margin: 0 0 var(--space-3); }
+.gov-text h2 .num { display: block; margin: 0 0 var(--space-2); font: var(--font-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-muted); }
+.gov-text .num { font-variant-numeric: tabular-nums lining-nums; color: var(--text-strong); }
+.gov-text :is(p, h3, h4) > .num { margin-right: .375em; font-weight: var(--weight-medium); font-style: normal; }
+.gov-text :is(h3, h4) > .num { font-weight: var(--weight-regular); color: var(--text-muted); }
+.gov-text section[data-kind="provision"] section[data-kind="provision"] { padding-left: var(--space-5); }
+.gov-text section[data-kind="item"] { --hang: 2.25rem; padding-left: var(--hang); }
+.gov-text section[data-kind="item"] > p:first-child { text-indent: calc(-1 * var(--hang)); }
+.gov-text section[data-kind="item"] > p:first-child > .num { display: inline-block; min-width: var(--hang); margin-right: 0; text-indent: 0; }
+.gov-text section[data-kind="item"] > h4 { margin-left: calc(-1 * var(--hang)); }
+.gov-text section[data-kind="part"] section[data-kind="item"] > p:first-child > .num { font-weight: var(--weight-regular); color: var(--text-muted); }
+.gov-text .es-document__body table { overflow-wrap: break-word; }
+/* Words of ours inside the Association's text: the interface face, on the page's own surface. */
+.gov-text p.note { margin: var(--space-1) 0 var(--space-4); padding: var(--space-2) var(--space-3); background: var(--surface-flat); border-left: var(--border-thick) solid var(--border-default); font: var(--font-small); color: var(--text-muted); }
+/* A part an amendment changed. */
+.gov-text section[data-amended] { margin-left: calc(-1 * var(--space-4)); padding-left: calc(var(--space-4) - var(--border-thick)); border-left: var(--border-thick) solid var(--border-strong); }

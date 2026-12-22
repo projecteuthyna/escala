@@ -21,6 +21,9 @@ public sealed class GovernanceTests(GovernanceTests.Factory factory) : IClassFix
         public Dictionary<string, string> Kept { get; } = new()
         {
             ["site/roles/board.md"] = "# The Board\n\nA made-up page about a board.\n",
+            ["site/bylaws.html"] = "<article data-title=\"Made-up Bylaws\"><p>One made-up provision.</p></article>",
+            ["site/policies/index.json"] = "{\"rules\":[{\"slug\":\"kites\",\"name\":\"Kites\",\"blurb\":\"A made-up rule about kites.\"}]}",
+            ["site/policies/kites.html"] = "<article data-title=\"Kite Policy\"><p>No kites in the lobby.</p></article>",
         };
         public List<string> Asked { get; } = [];
 
@@ -52,6 +55,7 @@ public sealed class GovernanceTests(GovernanceTests.Factory factory) : IClassFix
     }
 
     private sealed record RolePage(string Slug, string Markdown);
+    private sealed record Official(string Slug, string Html);
     private sealed record Me(string Name, bool Governance);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -75,17 +79,57 @@ public sealed class GovernanceTests(GovernanceTests.Factory factory) : IClassFix
         Assert.Equal(new RolePage("board", "# The Board\n\nA made-up page about a board.\n"), page);
     }
 
+    [Fact]
+    public async Task An_admin_reads_a_governing_document_and_a_rule_as_they_are_kept()
+    {
+        var bylaws = await Browser("ada").GetFromJsonAsync<Official>("/api/governance/documents/bylaws", Ct);
+        var rule = await Browser("ada").GetFromJsonAsync<Official>("/api/governance/rules/kites", Ct);
+
+        Assert.Equal(new Official("bylaws", "<article data-title=\"Made-up Bylaws\"><p>One made-up provision.</p></article>"), bylaws);
+        Assert.Equal(new Official("kites", "<article data-title=\"Kite Policy\"><p>No kites in the lobby.</p></article>"), rule);
+    }
+
+    [Fact]
+    public async Task An_admin_reads_the_list_of_rules_as_it_is_kept()
+    {
+        var response = await Browser("ada").GetAsync("/api/governance/rules", Ct);
+
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("{\"rules\":[{\"slug\":\"kites\",\"name\":\"Kites\",\"blurb\":\"A made-up rule about kites.\"}]}", await response.Content.ReadAsStringAsync(Ct));
+    }
+
     [Theory]
-    [InlineData("other")]
-    [InlineData(null)]
-    public async Task Anyone_else_finds_nothing_and_no_document_is_read(string? who)
+    [InlineData("/api/governance/roles/board", "other")]
+    [InlineData("/api/governance/roles/board", null)]
+    [InlineData("/api/governance/documents/bylaws", "other")]
+    [InlineData("/api/governance/rules", "other")]
+    [InlineData("/api/governance/rules", null)]
+    [InlineData("/api/governance/rules/kites", "other")]
+    public async Task Anyone_else_finds_nothing_and_no_document_is_read(string address, string? who)
     {
         var before = factory.Documents.Asked.Count;
 
-        var response = await Browser(who).GetAsync("/api/governance/roles/board", Ct);
+        var response = await Browser(who).GetAsync(address, Ct);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal(before, factory.Documents.Asked.Count);
+    }
+
+    [Theory]
+    [InlineData("/api/governance/documents/declaration")]
+    [InlineData("/api/governance/documents/charter")]
+    [InlineData("/api/governance/documents/policies%2Fkites")]
+    [InlineData("/api/governance/rules/hoops")]
+    [InlineData("/api/governance/rules/index.json")]
+    [InlineData("/api/governance/rules/Kites")]
+    [InlineData("/api/governance/rules/..%2Fbylaws")]
+    [InlineData("/api/governance/rules/..%2F..%2Fsource%2Fpolicies%2Fkites")]
+    public async Task A_document_that_is_not_kept_or_not_one_the_site_shows_is_not_found(string address)
+    {
+        var response = await Browser("ada").GetAsync(address, Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.DoesNotContain(factory.Documents.Asked, path => path.Contains("..", StringComparison.Ordinal) || path.Contains("source", StringComparison.Ordinal) || path.EndsWith(".json.html", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -97,7 +141,7 @@ public sealed class GovernanceTests(GovernanceTests.Factory factory) : IClassFix
         var response = await Browser("ada").GetAsync($"/api/governance/roles/{slug}", Ct);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.DoesNotContain(factory.Documents.Asked, path => !path.StartsWith("site/roles/", StringComparison.Ordinal) || path.Contains("..", StringComparison.Ordinal));
+        Assert.DoesNotContain(factory.Documents.Asked, path => path.Contains("..", StringComparison.Ordinal) || path.Contains("source", StringComparison.Ordinal) || path.Contains("treasurer", StringComparison.Ordinal));
     }
 
     [Fact]
