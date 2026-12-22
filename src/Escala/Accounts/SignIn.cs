@@ -25,7 +25,7 @@ public static class SignIn
         public const string SignOutHint = "login_hint";
     }
 
-    private sealed record Me(string Name, string Email, bool Results);
+    private sealed record Me(string Name, string Email, bool Results, bool Governance);
 
     public static void AddSignIn(this WebApplicationBuilder builder)
     {
@@ -158,7 +158,7 @@ public static class SignIn
             : Results.Redirect("/"));
 
         app.MapGet("/api/me", (ClaimsPrincipal user) => user.Identity?.IsAuthenticated == true
-            ? Results.Ok(new Me(user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? "", Access.MaySeeResults(user)))
+            ? Results.Ok(new Me(user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? "", Access.MaySeeResults(user), Access.MaySeeGovernance(user)))
             : Results.Unauthorized());
 
         // Deletes the account of whoever is signed in, and no other: the id

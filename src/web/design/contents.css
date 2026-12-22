@@ -1,0 +1,17 @@
+/* A contents list lies flat beside what it lists: an eyebrow, then the entries
+   in the interface face. Nothing is drawn around it or beside it; the part
+   being read is told apart by its ink and its weight. */
+.es-contents { font: var(--font-row); color: var(--text-muted); }
+.es-contents__title { margin: 0 0 var(--space-3); font: var(--font-eyebrow); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-muted); }
+.es-contents ul { list-style: none; margin: 0; padding: 0; }
+.es-contents ul a { display: block; padding: var(--space-1) 0; color: var(--text-muted); text-decoration: none; border-radius: var(--radius-sm); }
+.es-contents ul a:hover { color: var(--text-strong); text-decoration: none; }
+.es-contents ul a[aria-current], .es-contents ul a[data-holds] { color: var(--text-strong); font-weight: var(--weight-medium); }
+/* The entries under an entry: a step in and a size down. */
+.es-contents ul ul { margin: 0 0 var(--space-1); }
+.es-contents ul ul a { padding-left: var(--space-4); font: var(--font-small); }
+.es-contents ul ul a[aria-current] { font-weight: var(--weight-medium); }
+/* Under a finger every entry is tall enough to touch. */
+@media (pointer: coarse) { .es-contents ul a { padding-top: var(--space-3); padding-bottom: var(--space-3); } }
+/* What the reader can do with the thing, under a rule. */
+.es-contents__foot { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); margin: var(--space-6) 0 0; padding: var(--space-6) 0 0; border-top: var(--border-hair) solid var(--border-default); }

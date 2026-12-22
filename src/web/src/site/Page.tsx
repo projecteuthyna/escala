@@ -13,7 +13,7 @@ export function Page({ me = null, plain = false, children }: { me?: Me | null; p
       <header className="masthead">
         <div className="masthead-in">
           <Link href="/" prefetch={false} aria-label="Inside Escala, home"><img src="/assets/brand/wordmark-ink.svg" alt="Inside Escala" width={102} height={34} /></Link>
-          {plain ? null : <><Nav /><Account me={me} /></>}
+          {plain ? null : <><Nav me={me} /><Account me={me} /></>}
         </div>
       </header>
       {children}

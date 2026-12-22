@@ -9,7 +9,7 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
 |---|---|
 | Container App `escala` | In the social service's Container Apps environment, `euthyna-social-env` (which is in `rg-euthyna-social` and logs to `log-euthyna-social`). Two containers in each replica, set by the deploy: `web`, the site's server, on port 8080; and `escala`, the .NET service, on localhost port 8081, which only `web` can reach. `web` isn't sent requests until its `/healthz` says the service beside it is answering. External ingress on port 8080, at `escala.projecteuthyna.com` and at its own address, `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io`; see [The address](#the-address). 0.25 vCPU and 0.5 GiB for each container. One replica, running all the time, so no request waits for one to start; the deploy sets this each time. `mi-escala` is attached, and its client ID is in the `escala` container's `AZURE_CLIENT_ID` environment variable. Its other settings are under [Sign-in](#sign-in). |
 | Database `escala` | On the social service's Postgres Flexible Server, `euthyna-social-pg` (`rg-euthyna-social`; Postgres 17, Entra sign-in only, the firewall admits Azure services). A separate database from `social`. The app makes its own tables when it starts (`src/Escala/Storage/Database.cs`); so far that is `session_keys`. |
-| Storage account `escalaapp` | Standard LRS. Shared keys disabled, no public blob access. Container `documents`, empty, for documents the app may make available to signed-in users. |
+| Storage account `escalaapp` | Standard LRS. Shared keys disabled, no public blob access. Container `documents`, for documents the app may make available to signed-in users. The site reads what is under `site/`; see [Governance](#governance). |
 | Key Vault `kv-escala` | Role-based access. Holds the secret `escala-client-secret` and the RSA key `escala-session-keys`. |
 | Managed identity `mi-escala` | For the running service. Client ID `be5c78a7-9653-4cb3-8617-3d15d1808f1f`. |
 | Managed identity `mi-escala-deploy` | For deploys from GitHub Actions. Client ID `05578f41-24f6-4f79-8c03-49a5014d5e0d`. |
@@ -125,7 +125,7 @@ says what each role allows.
 
 | Role | ID | Allows |
 |---|---|---|
-| `Admin` | `5a60e835-4084-448a-ba1c-d5af0c5ba07b` | The surveys' results, and what goes with them. |
+| `Admin` | `5a60e835-4084-448a-ba1c-d5af0c5ba07b` | The surveys' results, and what goes with them. The governance section. |
 
 An account needs no role to sign in: the enterprise application does not
 require assignment.
@@ -157,6 +157,25 @@ The log is kept for ninety days.
 The suggestion box, the log's counts and the block are at `/results`, and each
 survey's results at `/surveys/<name>/results`, for the accounts that hold the
 `Admin` role and no others. See [Roles](#roles).
+
+## Governance
+
+The governance section is at `/governance`, for the accounts that hold the
+`Admin` role and no others; to anyone else there is nothing at that address,
+and the navigation doesn't show it. See [Roles](#roles).
+
+The page for each role under Who does what is a Markdown document in the
+`documents` container, which the service reads with `mi-escala` each time the
+page is asked for. The container's address is in `src/Escala/appsettings.json`.
+
+| Page | Blob |
+|---|---|
+| `/governance/association` | `site/roles/association.md` |
+| `/governance/board` | `site/roles/board.md` |
+| `/governance/management-company` | `site/roles/management-company.md` |
+
+A document's first heading is the page's title. A page whose document isn't
+in the container is not found.
 
 ## GitHub
 

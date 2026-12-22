@@ -161,3 +161,72 @@ export interface OptionsProps extends Omit<React.HTMLAttributes<HTMLDivElement>,
 }
 
 export function Options(props: OptionsProps): JSX.Element;
+
+// ---- Contents ----
+export interface ContentsItem {
+  /** Where the entry goes: a part of this page (`#s33`) or another page. */
+  href: string;
+  /** The entry's words. A document's own numbering is typed as part of them. */
+  label: React.ReactNode;
+  /** The entries under this one. One level only. */
+  items?: ContentsItem[];
+}
+
+/**
+ * A contents list: the parts of the thing beside it, each a link. A document's
+ * articles and sections, or the pages of a part of the site. The part being
+ * read is marked, and so is the entry it sits under. Lies flat.
+ */
+export interface ContentsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
+  /** The eyebrow over the list, which also names it to assistive tech. @default 'Contents' */
+  title?: React.ReactNode;
+  /** The entries, in order, each with the entries under it. */
+  items: ContentsItem[];
+  /** The `href` of the part being read. */
+  current?: string | null;
+  /** What follows the list under a rule: what the reader can do with the thing, as links or quiet buttons. */
+  children?: React.ReactNode;
+}
+
+export function Contents(props: ContentsProps): JSX.Element;
+
+// ---- Answer ----
+export interface AnswerSource {
+  /** The document and the place in it: "The Bylaws, Section 7.2, Annual budget". */
+  where: React.ReactNode;
+  /** Where that place can be read in its document. */
+  href?: string;
+}
+
+/**
+ * An answer: one turn of a conversation with the site. The reader's question
+ * sits to the right on a sheet of its own, the answer runs under it in the
+ * reading face, and the sources it rests on are listed last, each a link.
+ * A conversation is answers one under another.
+ */
+export interface AnswerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
+  /** The reader's own words, as they wrote them. */
+  question: React.ReactNode;
+  /** What the answer rests on, in the order it cites them. An answer the documents do not give may have none. */
+  sources?: AnswerSource[];
+  /** The line over the sources. @default 'Sources' */
+  sourcesTitle?: React.ReactNode;
+  /** The answer is still being written: one quiet line stands in for it, and the sources wait. */
+  pending?: boolean;
+  /** The quiet line shown while `pending`. @default 'Reading the documents.' */
+  pendingNote?: React.ReactNode;
+  /** The answer as a string of HTML that is already safe to show. Without it, the answer is `children`. */
+  html?: string;
+  /** The answer: paragraphs, with a `Cite` after each statement a source carries. */
+  children?: React.ReactNode;
+}
+
+export function Answer(props: AnswerProps): JSX.Element;
+
+/** The mark in an answer's text that points at one of its sources. Goes inside an `Answer`. */
+export interface CiteProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'children'> {
+  /** Which source, counted from 1. */
+  n: number;
+}
+
+export function Cite(props: CiteProps): JSX.Element;

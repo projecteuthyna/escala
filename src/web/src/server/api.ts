@@ -2,7 +2,7 @@
 // as the person whose request it is: their cookies go along.
 import 'server-only';
 import { cookies } from 'next/headers';
-import type { Asked, Listed, Me, Overview, SurveyResults } from '../api';
+import type { Asked, Listed, Me, Overview, RolePage, SurveyResults } from '../api';
 
 const api = process.env.ESCALA_API_URL ?? 'http://127.0.0.1:8081';
 
@@ -31,6 +31,9 @@ export const findSurvey = (slug: string): Promise<Asked | null> => ask<Asked>(`/
 export const readOverview = (): Promise<Overview | null> => ask<Overview>('/api/results');
 
 export const readSurveyResults = (slug: string): Promise<SurveyResults | null> => ask<SurveyResults>(`/api/results/surveys/${encodeURIComponent(slug)}`);
+
+/** One of the pages under Who does what, or null where there is none for this person. */
+export const readRole = (slug: string): Promise<RolePage | null> => ask<RolePage>(`/api/governance/roles/${encodeURIComponent(slug)}`);
 
 /** The version the service was built from, or null when it doesn't answer. */
 export async function apiVersion(): Promise<string | null> {

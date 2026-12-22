@@ -1,6 +1,8 @@
 using Azure.Core;
 using Azure.Identity;
+using Azure.Storage.Blobs;
 using Escala.Accounts;
+using Escala.Governance;
 using Escala.Storage;
 using Escala.Surveys;
 using Microsoft.AspNetCore.DataProtection;
@@ -33,9 +35,9 @@ builder.AddSignIn();
 var database = builder.Configuration.GetSection("Database").Get<DatabaseOptions>() ?? new();
 var sessionKeys = builder.Configuration.GetSection("SessionKeys").Get<SessionKeyOptions>() ?? new();
 var protection = builder.Services.AddDataProtection().SetApplicationName("escala");
+TokenCredential azure = new DefaultAzureCredential();
 if (database.Configured)
 {
-    TokenCredential azure = new DefaultAzureCredential();
     builder.Services.AddSingleton(Database.Connect(database, azure));
     builder.Services.AddSingleton<SurveyStore>();
     builder.Services.AddSingleton<SourceNamer>();
@@ -53,6 +55,13 @@ if (database.Configured)
 else if (!builder.Environment.IsDevelopment())
 {
     throw new InvalidOperationException("Database:Host is not set, so the session keys could not be kept.");
+}
+
+// The documents the site shows are read from the storage container.
+var documents = builder.Configuration.GetSection("Documents").Get<DocumentOptions>() ?? new();
+if (documents.Container.Length > 0)
+{
+    builder.Services.AddSingleton<IDocuments>(new BlobDocuments(new BlobContainerClient(new Uri(documents.Container), azure)));
 }
 
 var app = builder.Build();
@@ -75,6 +84,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapSignIn();
 app.MapSurvey();
+app.MapGovernance();
 
 app.MapGet("/healthz", () => new { status = "ok", version });
 app.MapGet("/api", () => new { service = "escala", version });

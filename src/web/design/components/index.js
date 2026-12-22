@@ -8,3 +8,4 @@ export { Button } from './Button.jsx';
 export { Document } from './Document.jsx';
 export { Composer } from './Composer.jsx';
 export { Options } from './Options.jsx';
+export { Contents } from './Contents.jsx';
