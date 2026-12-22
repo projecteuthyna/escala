@@ -100,6 +100,71 @@ public static class Database
             primary key (survey, account_id)
         );
         """,
+        // Messages. A person is an account that has opened them. A
+        // conversation is a room or a direct one between two people. Who is in
+        // it is a row for each, with how far they have read and, for a room
+        // joined by invitation, the message they came in after. A notice is
+        // one person still to be told of one message: the queue that whatever
+        // tells people reads from.
+        """
+        create table people (
+            account_id uuid primary key,
+            name text not null,
+            first_at timestamptz not null default now()
+        );
+        create table conversations (
+            id uuid primary key default gen_random_uuid(),
+            kind text not null check (kind in ('room', 'direct')),
+            name text not null default '',
+            purpose text not null default '',
+            open boolean not null default true,
+            direct_key text unique,
+            created_by uuid references people (account_id) on delete set null,
+            created_at timestamptz not null default now(),
+            last_at timestamptz not null default now()
+        );
+        create table members (
+            conversation uuid not null references conversations (id) on delete cascade,
+            account_id uuid not null references people (account_id) on delete cascade,
+            role text not null default 'member' check (role in ('owner', 'member')),
+            joined_at timestamptz not null default now(),
+            read_to bigint not null default 0,
+            sees_from bigint not null default 0,
+            primary key (conversation, account_id)
+        );
+        create index members_account on members (account_id);
+        create table invitations (
+            conversation uuid not null references conversations (id) on delete cascade,
+            account_id uuid not null references people (account_id) on delete cascade,
+            invited_by uuid not null references people (account_id) on delete cascade,
+            invited_at timestamptz not null default now(),
+            primary key (conversation, account_id)
+        );
+        create table messages (
+            id bigserial primary key,
+            conversation uuid not null references conversations (id) on delete cascade,
+            kind text not null check (kind in ('said', 'joined')),
+            author uuid not null references people (account_id) on delete cascade,
+            other uuid references people (account_id) on delete set null,
+            body text not null default '',
+            at timestamptz not null default now()
+        );
+        create index messages_conversation on messages (conversation, id);
+        create table blocks (
+            blocker uuid not null references people (account_id) on delete cascade,
+            blocked uuid not null references people (account_id) on delete cascade,
+            at timestamptz not null default now(),
+            primary key (blocker, blocked)
+        );
+        create table notices (
+            id bigserial primary key,
+            account_id uuid not null references people (account_id) on delete cascade,
+            message bigint not null references messages (id) on delete cascade,
+            at timestamptz not null default now(),
+            told_at timestamptz
+        );
+        create index notices_account on notices (account_id, message);
+        """,
     ];
 
     /// <summary>

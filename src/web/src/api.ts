@@ -9,6 +9,8 @@ export interface Me {
   results: boolean;
   /** Whether this account may see the governance section. */
   governance: boolean;
+  /** Whether this account may use messages. */
+  messages: boolean;
 }
 
 /** One of the pages under Who does what, as it is kept. */

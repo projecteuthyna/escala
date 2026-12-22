@@ -1,0 +1,92 @@
+// Messages as someone uses them: the list, opening a conversation, and
+// saying something. The server and the people are made up.
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Conversation, Listing } from '../../messages';
+import { Nav } from '../../site/Nav';
+import { Messages } from './Messages';
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
+vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
+
+const ada = { id: 'a1', name: 'Ada Example' };
+const room = 'r1';
+const listing: Listing = {
+  me: ada,
+  conversations: [{ id: room, kind: 'room', name: 'Dog owners', purpose: 'Walks and sitters', open: true, people: 2, lastText: 'Anyone walking at six?', lastBy: 'Grace Example', lastMine: false, lastAt: '2026-06-10T17:00:00Z', unread: 2 }],
+  invitations: [{ id: 'r2', name: 'Book club', purpose: '', people: 4, invitedBy: 'Linus Example' }],
+};
+let conversation: Conversation;
+let sent: Array<{ path: string; body: unknown }>;
+
+beforeEach(() => {
+  sent = [];
+  conversation = {
+    id: room, kind: 'room', name: 'Dog owners', purpose: 'Walks and sitters', open: true, role: 'member', readTo: 1, more: false,
+    people: [{ id: 'g1', name: 'Grace Example', role: 'owner' }, { ...ada, role: 'member' }],
+    messages: [
+      { id: 1, kind: 'joined', by: ada.id, byName: ada.name, mine: true, text: '', at: '2026-06-10T16:00:00Z' },
+      { id: 2, kind: 'said', by: 'g1', byName: 'Grace Example', mine: false, text: 'Anyone walking at six?', at: '2026-06-10T17:00:00Z' },
+    ],
+  };
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    const json = (value: unknown): Response => new Response(JSON.stringify(value), { status: 200, headers: { 'content-type': 'application/json' } });
+    if (init?.method === 'POST') {
+      const body = init.body ? JSON.parse(String(init.body)) : undefined;
+      sent.push({ path, body });
+      if (path.endsWith('/messages')) {
+        conversation.messages.push({ id: 3, kind: 'said', by: ada.id, byName: ada.name, mine: true, text: body.text, at: '2026-06-10T17:01:00Z' });
+        return json({ id: 3 });
+      }
+      return new Response(null, { status: 204 });
+    }
+    if (path.startsWith('/api/messages/conversations/')) return json(conversation);
+    if (path.startsWith('/api/messages/find')) return json({ people: [], rooms: [] });
+    return json(listing);
+  });
+});
+afterEach(cleanup);
+
+const user = userEvent.setup();
+
+test('the list shows what is new and who has asked you in', () => {
+  render(<Messages arrived={listing} first={null} />);
+
+  expect(screen.getByText('Dog owners')).toBeTruthy();
+  expect(screen.getByText('Grace: Anyone walking at six?')).toBeTruthy();
+  expect(screen.getByLabelText('2 new')).toBeTruthy();
+  expect(screen.getByText('Linus Example invited you')).toBeTruthy();
+});
+
+test('opening a conversation reads it, marks it read, and what is written is sent', async () => {
+  render(<Messages arrived={listing} first={null} />);
+
+  await user.click(screen.getByRole('button', { name: /Dog owners/ }));
+  await screen.findByText('Ada Example joined');
+  expect(screen.getByText('New')).toBeTruthy();
+  await waitFor(() => expect(sent).toContainEqual({ path: `/api/messages/conversations/${room}/read`, body: { to: 2 } }));
+
+  await user.type(screen.getByLabelText('Message Dog owners'), 'I am.{Enter}');
+
+  await screen.findByText('I am.');
+  expect(sent).toContainEqual({ path: `/api/messages/conversations/${room}/messages`, body: { text: 'I am.' } });
+  expect((screen.getByLabelText('Message Dog owners') as HTMLTextAreaElement).value).toBe('');
+});
+
+test('accepting an invitation joins the room', async () => {
+  render(<Messages arrived={listing} first={null} />);
+
+  await user.click(screen.getByRole('button', { name: 'Join' }));
+
+  await waitFor(() => expect(sent.map((s) => s.path)).toContain('/api/messages/conversations/r2/join'));
+});
+
+test('Messages is in the navigation only for the accounts that may use them', () => {
+  const me = { name: 'Ada Example', email: 'ada@example.com', results: false, governance: false };
+  const { rerender } = render(<Nav me={{ ...me, messages: false }} />);
+  expect(screen.queryByText('Messages')).toBeNull();
+
+  rerender(<Nav me={{ ...me, messages: true }} />);
+  expect(screen.getByText('Messages')).toBeTruthy();
+});

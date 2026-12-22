@@ -207,3 +207,156 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .gov-text p.note { margin: var(--space-1) 0 var(--space-4); padding: var(--space-2) var(--space-3); background: var(--surface-flat); border-left: var(--border-thick) solid var(--border-default); font: var(--font-small); color: var(--text-muted); }
 /* A part an amendment changed. */
 .gov-text section[data-amended] { margin-left: calc(-1 * var(--space-4)); padding-left: calc(var(--space-4) - var(--border-thick)); border-left: var(--border-thick) solid var(--border-strong); }
+
+/* ---- Messages ---------------------------------------------------------------
+   The conversations beside the one being read, filling the window under the
+   masthead; each side scrolls in itself. The interface face throughout: the
+   serif is for the page's name and a person's or a room's. */
+body:has(.msg) { height: 100dvh; }
+.msg { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(18rem, 22.5rem) minmax(0, 1fr); }
+:where(.msg) ul { list-style: none; margin: 0; padding: 0; }
+:where(.msg) :is(p, h1, h2, h3) { margin: 0; }
+:where(.msg) button:not(.es-btn) { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.msg button:disabled { cursor: default; }
+.msg-list, .msg-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.msg-list { padding: var(--space-5) var(--space-4) 0; border-right: var(--border-hair) solid var(--border-default); }
+.msg-pane { background: var(--surface-raised); }
+.msg-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.msg-list .msg-scroll { margin: 0 calc(-1 * var(--space-4)); padding: var(--space-2) var(--space-4) var(--space-6); }
+.msg-scroll--thread { padding: 0 var(--space-5) var(--space-2); }
+
+/* People are round and take a hue from the building; rooms are a stone tile. */
+.msg-av { flex: none; width: 40px; height: 40px; border-radius: var(--radius-pill); display: grid; place-items: center; font: 500 14px/1 var(--font-sans); letter-spacing: 0.02em; color: var(--on-accent); }
+.msg-av--sm { width: 28px; height: 28px; font-size: 11px; }
+.msg-av--lg { width: 76px; height: 76px; font-size: 26px; }
+.msg-av--room { border-radius: 12px; background: var(--marble-300); color: var(--text-strong); }
+.msg-av--room.msg-av--sm { border-radius: 8px; }
+.msg-av--room.msg-av--lg { border-radius: 20px; }
+.msg-av-a { background: var(--verdigris-800); }
+.msg-av-b { background: var(--cobalt-800); }
+.msg-av-c { background: var(--charcoal-500); }
+.msg-av-d { background: var(--amber-600); color: var(--charcoal-900); }
+
+/* The list's head: its name, the one way to start something, and the search. */
+.msg-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.msg-title { font: 400 28px/1.15 var(--font-serif); color: var(--text-strong); }
+.msg-plus { position: relative; }
+.msg .msg-round { flex: none; width: 40px; height: 40px; border-radius: var(--radius-pill); display: grid; place-items: center; color: var(--text-body); }
+.msg .msg-round:hover { background: var(--surface-recessed); }
+.msg .msg-round--accent { background: var(--accent); color: var(--on-accent); }
+.msg .msg-round--accent:hover { background: var(--accent-hover); }
+.msg-menu { position: absolute; right: 0; top: 48px; z-index: 5; width: 290px; padding: 6px; background: var(--surface-raised); border-radius: 14px; box-shadow: var(--shadow-lg); }
+.msg-menu button { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: 10px 12px; border-radius: 10px; }
+.msg-menu button:hover { background: var(--surface-recessed); }
+.msg-ico { flex: none; width: 40px; height: 40px; border-radius: var(--radius-pill); display: grid; place-items: center; background: var(--accent-tint-soft); color: var(--accent-hover); }
+.msg b { display: block; font: 500 15px/1.3 var(--font-sans); color: var(--text-strong); }
+.msg small { display: block; font: 400 13px/1.35 var(--font-sans); color: var(--text-muted); }
+.msg-search { display: flex; align-items: center; gap: var(--space-2); height: 40px; margin: var(--space-4) 0 var(--space-2); padding: 0 14px; border-radius: 20px; background: var(--surface-recessed); color: var(--text-muted); }
+.msg-search:focus-within { box-shadow: var(--ring); }
+.msg-search input { flex: 1; min-width: 0; border: 0; background: none; font: 400 15px/1 var(--font-sans); color: var(--text-strong); outline: none; box-shadow: none; }
+.msg-search input::placeholder { color: var(--text-muted); }
+
+/* A conversation in the list. What is new is a cobalt count, so it can't be taken for "here now". */
+.msg .msg-conv { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: 10px 12px; border-radius: 14px; }
+.msg button.msg-conv:hover { background: var(--surface-recessed); }
+.msg .msg-conv[aria-current="true"] { background: var(--accent-tint-soft); }
+.msg-main { flex: 1; min-width: 0; display: block; }
+.msg-name { display: block; font: 400 15px/1.3 var(--font-sans); color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msg-last { display: block; margin-top: 2px; font: 400 13px/1.35 var(--font-sans); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msg-conv--new .msg-name { font-weight: 500; }
+.msg-conv--new .msg-last { color: var(--text-body); }
+.msg-meta { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; padding: 2px 0; }
+.msg-when { font: 400 12px/1.3 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-faint); }
+.msg-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font: 500 12px/20px var(--font-sans); font-variant-numeric: tabular-nums; text-align: center; }
+.msg-answers { flex: none; display: flex; gap: var(--space-1); }
+.msg-answers .es-btn { padding: 0 var(--space-3); border-radius: var(--radius-pill); }
+.msg-conv--asked .msg-last { white-space: normal; }
+.msg-cap { margin: var(--space-5) 12px var(--space-2); font: 500 11px/1 var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.msg-quiet { padding: var(--space-6) 12px; font: 400 14px/1.45 var(--font-sans); color: var(--text-muted); text-align: center; }
+.msg-rest { margin: auto; }
+.msg-failed { padding: var(--space-2) 12px; font: 400 13px/1.4 var(--font-sans); color: var(--critical-strong); }
+.msg-fine { margin: var(--space-2) 14px 0; font: 400 12px/1.45 var(--font-sans); color: var(--text-muted); }
+
+/* The head of the pane. */
+.msg-bar { flex: none; display: flex; align-items: center; gap: var(--space-2); min-height: 60px; padding: var(--space-2) var(--space-4); border-bottom: var(--border-hair) solid var(--border-faint); }
+.msg .msg-head { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); padding: 4px 8px; margin-left: -8px; border-radius: 12px; }
+.msg .msg-head:hover { background: var(--surface-recessed); }
+.msg-barname { display: block; font: 500 16px/1.25 var(--font-sans); color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msg-barsub { display: block; font: 400 12px/1.3 var(--font-sans); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msg-narrow { display: none !important; }
+
+/* What is said: the others' on stone at the left, one's own on cobalt at the right. */
+.msg-thread { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: var(--space-4) 0 var(--space-2); max-width: 46rem; margin: 0 auto; }
+.msg-grp { display: flex; gap: var(--space-2); align-items: flex-end; margin-top: 12px; }
+.msg-grp--me { justify-content: flex-end; }
+.msg-grp > .msg-av { margin-bottom: 19px; }
+.msg-col { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; max-width: 78%; min-width: 0; }
+.msg-grp--me .msg-col { align-items: flex-end; }
+.msg-from { font: 500 12px/1.3 var(--font-sans); color: var(--text-muted); margin: 0 0 2px 12px; }
+.msg-b { padding: 8px 13px; border-radius: 18px; background: var(--surface-recessed); color: var(--text-strong); font: 400 15px/1.4 var(--font-sans); overflow-wrap: anywhere; white-space: pre-wrap; }
+.msg-grp:not(.msg-grp--me) .msg-b:not(:nth-last-child(2)) { border-bottom-left-radius: 6px; }
+.msg-grp:not(.msg-grp--me) .msg-b + .msg-b { border-top-left-radius: 6px; }
+.msg-grp--me .msg-b { background: var(--cobalt-700); color: var(--on-accent); }
+.msg-grp--me .msg-b:not(:nth-last-child(2)) { border-bottom-right-radius: 6px; }
+.msg-grp--me .msg-b + .msg-b { border-top-right-radius: 6px; }
+.msg-at { font: 400 11px/1 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-faint); margin: 4px 12px 0; }
+.msg-day { align-self: center; margin: 18px 0 2px; font: 500 11px/1 var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.msg-new { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-4) 0 0; font: 500 11px/1 var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.msg-new::before, .msg-new::after { content: ''; flex: 1; height: 1px; background: var(--accent-highlight); }
+.msg-joined { align-self: center; margin: 14px 0 2px; font: 400 12px/1.4 var(--font-sans); color: var(--text-muted); text-align: center; }
+.msg .msg-earlier { align-self: center; padding: 6px 14px; border-radius: var(--radius-pill); background: var(--surface-recessed); font: 500 13px/1.3 var(--font-sans); color: var(--text-body); }
+
+/* Writing: one line that grows, and a round send. */
+.msg-write { flex: none; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); width: 100%; max-width: calc(46rem + 2 * var(--space-5)); margin: 0 auto; padding: 10px var(--space-5) 14px; }
+.msg-write .msg-failed { flex-basis: 100%; padding: 0 12px; }
+.msg-write textarea { flex: 1; min-width: 0; min-height: 44px; padding: 10px 16px; border: var(--border-hair) solid var(--border-default); border-radius: 22px; background: var(--surface-flat); font: 400 15px/1.4 var(--font-sans); color: var(--text-strong); resize: none; }
+.msg-write textarea::placeholder { color: var(--text-faint); }
+.msg-write textarea:focus-visible { outline: none; border-color: var(--accent); box-shadow: none; }
+.msg .msg-send { flex: none; width: 44px; height: 44px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
+.msg .msg-send:hover { background: var(--accent-hover); }
+.msg .msg-send:disabled { background: var(--border-default); }
+
+/* A room's or a neighbour's own page, and the two things + starts: grouped rows on raised cards. */
+.msg-form { width: 100%; max-width: 32.5rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-10); display: flex; flex-direction: column; gap: var(--space-5); }
+.msg-form .msg-cap { margin-top: 0; }
+.msg-face { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
+.msg-face h2 { margin-top: var(--space-2); font: 400 26px/1.2 var(--font-serif); color: var(--text-strong); }
+.msg-face > p:not(.msg-fine) { font: 400 15px/1.45 var(--font-sans); color: var(--text-body); }
+.msg-face .es-btn { margin-top: var(--space-2); }
+.msg-pane .msg-card { background: var(--surface-flat); border: var(--border-hair) solid var(--border-faint); border-radius: 14px; overflow: hidden; }
+.msg-card li + li { border-top: var(--border-hair) solid var(--border-faint); }
+.msg .msg-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 48px; padding: 8px 14px; font: 400 15px/1.3 var(--font-sans); color: var(--text-strong); }
+.msg button.msg-row:hover, .msg label.msg-row:hover { background: var(--surface-recessed); }
+.msg-row > span:not(.msg-av) { flex: 1; min-width: 0; }
+.msg-row > svg { flex: none; color: var(--text-faint); }
+.msg-row em { flex: none; font: 400 12px/1 var(--font-sans); color: var(--text-muted); }
+.msg-row input[type="radio"] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.msg label.msg-row { cursor: pointer; align-items: flex-start; padding: 12px 14px; }
+.msg .msg-danger { color: var(--critical-strong); }
+.msg-act { margin: var(--space-3) 0 0; }
+.msg-kind { margin: 0; padding: 0; border: 0; min-width: 0; }
+.msg-label { display: block; padding: 0; margin: 0 0 6px; font: 500 13px/1.3 var(--font-sans); color: var(--text-body); }
+.msg-label > span:first-of-type:not(.msg-field) { font-weight: 400; color: var(--text-muted); }
+.msg-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 6px; padding: 7px 14px; border: var(--border-hair) solid var(--border-default); border-radius: 12px; background: var(--surface-flat); font: 400 15px/1.4 var(--font-sans); color: var(--text-strong); }
+input.msg-field:focus-visible, .msg-field:focus-within { outline: none; border-color: var(--accent); box-shadow: none; }
+.msg-field input { flex: 1; min-width: 8rem; border: 0; background: none; font: inherit; color: inherit; outline: none; box-shadow: none; }
+.msg-field::placeholder, .msg-field input::placeholder { color: var(--text-faint); }
+.msg-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 3px; border-radius: var(--radius-pill); background: var(--surface-recessed); font: 400 13px/1 var(--font-sans); color: var(--text-strong); }
+.msg-chip .msg-av { width: 22px; height: 22px; font-size: 9px; }
+.msg .msg-chip button { width: 20px; height: 20px; border-radius: var(--radius-pill); display: grid; place-items: center; color: var(--text-muted); }
+.msg .msg-chip button:hover { background: var(--border-default); }
+.msg-picks { margin-top: var(--space-2); }
+.msg .msg-pick { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: 8px 12px; border-radius: 12px; font: 400 15px/1.3 var(--font-sans); color: var(--text-strong); }
+.msg .msg-pick:hover { background: var(--accent-tint-soft); }
+
+/* On a narrow screen, the list or the pane, never both. */
+@media (max-width: 47.99rem) {
+  .msg { grid-template-columns: minmax(0, 1fr); }
+  .msg-list { border-right: 0; }
+  .msg[data-show="pane"] .msg-list, .msg[data-show="list"] .msg-pane { display: none; }
+  .msg-narrow { display: grid !important; }
+  .msg-bar { padding: var(--space-2); }
+  .msg-scroll--thread { padding: 0 var(--space-3) var(--space-2); }
+  .msg-write { padding: 10px var(--space-3) 14px; }
+  .msg-col { max-width: 84%; }
+}

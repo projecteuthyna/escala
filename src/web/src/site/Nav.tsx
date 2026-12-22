@@ -8,9 +8,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Me } from '../api';
 
-const PLACES: ReadonlyArray<{ href: string; name: string; for?: 'governance' }> = [
+const PLACES: ReadonlyArray<{ href: string; name: string; for?: 'governance' | 'messages' }> = [
   { href: '/', name: 'Suggestion box' },
   { href: '/surveys', name: 'Surveys' },
+  { href: '/messages', name: 'Messages', for: 'messages' },
   { href: '/governance', name: 'Governance', for: 'governance' },
 ];
 
