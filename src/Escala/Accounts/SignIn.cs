@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Azure.Core;
 using Azure.Identity;
+using Escala.Messages;
 using Escala.Surveys;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -25,7 +26,7 @@ public static class SignIn
         public const string SignOutHint = "login_hint";
     }
 
-    private sealed record Me(string Name, string Email, bool Results, bool Governance);
+    private sealed record Me(string Name, string Email, bool Results, bool Governance, bool Messages);
 
     public static void AddSignIn(this WebApplicationBuilder builder)
     {
@@ -158,7 +159,7 @@ public static class SignIn
             : Results.Redirect("/"));
 
         app.MapGet("/api/me", (ClaimsPrincipal user) => user.Identity?.IsAuthenticated == true
-            ? Results.Ok(new Me(user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? "", Access.MaySeeResults(user), Access.MaySeeGovernance(user)))
+            ? Results.Ok(new Me(user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? "", Access.MaySeeResults(user), Access.MaySeeGovernance(user), Access.MayUseMessages(user)))
             : Results.Unauthorized());
 
         // Deletes the account of whoever is signed in, and no other: the id
@@ -173,6 +174,10 @@ public static class SignIn
             if (context.RequestServices.GetService<SurveyStore>() is { } surveys && SurveyEndpoints.AccountOf(context.User) is { } account)
             {
                 await surveys.ForgetAccountAsync(account, cancellationToken);
+            }
+            if (context.RequestServices.GetService<MessageStore>() is { } messages && SurveyEndpoints.AccountOf(context.User) is { } person)
+            {
+                await messages.ForgetAccountAsync(person, cancellationToken);
             }
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.NoContent();
