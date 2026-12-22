@@ -2,7 +2,7 @@
 // as the person whose request it is: their cookies go along.
 import 'server-only';
 import { cookies } from 'next/headers';
-import type { Asked, Listed, Me, Overview, RolePage, SurveyResults } from '../api';
+import type { Asked, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
 import type { Listing } from '../messages';
 
 const api = process.env.ESCALA_API_URL ?? 'http://127.0.0.1:8081';
@@ -35,6 +35,15 @@ export const readSurveyResults = (slug: string): Promise<SurveyResults | null> =
 
 /** One of the pages under Who does what, or null where there is none for this person. */
 export const readRole = (slug: string): Promise<RolePage | null> => ask<RolePage>(`/api/governance/roles/${encodeURIComponent(slug)}`);
+
+/** The Declaration or the Bylaws, or null where there is none for this person. */
+export const readGoverningDocument = (slug: string): Promise<OfficialPage | null> => ask<OfficialPage>(`/api/governance/documents/${encodeURIComponent(slug)}`);
+
+/** The list of rules as it is kept, or null where there is none for this person. */
+export const readRuleList = (): Promise<unknown> => ask<unknown>('/api/governance/rules');
+
+/** One rule, or null where there is none by that name for this person. */
+export const readRule = (slug: string): Promise<OfficialPage | null> => ask<OfficialPage>(`/api/governance/rules/${encodeURIComponent(slug)}`);
 
 /** This person's conversations, or null where messages are not for them. */
 export const readMessages = (): Promise<Listing | null> => ask<Listing>('/api/messages');

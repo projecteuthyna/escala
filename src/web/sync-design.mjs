@@ -17,11 +17,11 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The components that come across: each one's styles, imported in src/app/styles.css, and its source, imported from design/components. */
-const COMPONENTS = ['Button', 'Ornament', 'Document', 'Composer', 'Options', 'Contents'];
+const COMPONENTS = ['Button', 'Ornament', 'Document', 'Composer', 'Options', 'Contents', 'Brief'];
 /** What the components share among themselves. */
 const SHARED = ['DSLink.jsx', 'Icons.jsx', 'devWarn.js'];
 /** The marks the pages show, by name in the artifact's Brand group. */
-const MARKS = ['wordmark-ink.svg', 'ornament-top-ink.png', 'ornament-bottom-ink.png'];
+const MARKS = ['wordmark-ink.svg', 'ornament-top-ink.png', 'ornament-bottom-ink.png', 'mark-cobalt.png'];
 /** Where the app serves the fonts from. */
 const FONT_BASE = '/assets/fonts/';
 

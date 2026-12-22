@@ -75,6 +75,12 @@ export interface DocumentProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   note?: React.ReactNode;
   /** The body as a string of HTML that is already safe to show, such as rendered markdown. Without it, the body is `children`. */
   html?: string;
+  /**
+   * An official document of the Association: the address of the Association's
+   * mark in cobalt (`mark-cobalt.png`). The document is then a sheet under a
+   * cobalt edge with the mark beside its title. Never for our own writing.
+   */
+  official?: string | null;
   /** Close the document with the ornament. @default true */
   end?: boolean;
   /** The element rendered. @default 'article' */
@@ -189,6 +195,41 @@ export interface ContentsProps extends Omit<React.HTMLAttributes<HTMLElement>, '
 }
 
 export function Contents(props: ContentsProps): JSX.Element;
+
+// ---- Brief ----
+/**
+ * A brief: one thing in a few lines, with the way to its page. An optional
+ * small label, the name, a short blurb and a link. Lies flat.
+ */
+export interface BriefProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
+  /** The small line over the name: who, or how it changes. Optional. */
+  label?: React.ReactNode;
+  /** The name. */
+  title: React.ReactNode;
+  /** The thing's page. */
+  href?: string | null;
+  /** The link's words under the blurb, which get an arrow. */
+  link?: React.ReactNode;
+  /** The blurb: two or three sentences. */
+  children?: React.ReactNode;
+}
+
+export function Brief(props: BriefProps): JSX.Element;
+
+/**
+ * Briefs side by side, in as many columns as fit. With a `title` it is a
+ * section of a hub: the heading and a note in a column on the left, under a rule.
+ */
+export interface BriefsProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
+  /** The section's heading, in a column to the left. */
+  title?: React.ReactNode;
+  /** A line under the heading on how the briefs relate. */
+  note?: React.ReactNode;
+  /** The `Brief` elements. */
+  children?: React.ReactNode;
+}
+
+export function Briefs(props: BriefsProps): JSX.Element;
 
 // ---- Answer ----
 export interface AnswerSource {

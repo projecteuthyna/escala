@@ -164,18 +164,36 @@ The governance section is at `/governance`, for the accounts that hold the
 `Admin` role and no others; to anyone else there is nothing at that address,
 and the navigation doesn't show it. See [Roles](#roles).
 
-The page for each role under Who does what is a Markdown document in the
-`documents` container, which the service reads with `mi-escala` each time the
-page is asked for. The container's address is in `src/Escala/appsettings.json`.
+What the section shows is kept in the `documents` container, which the
+service reads with `mi-escala` each time a page is asked for. The container's
+address is in `src/Escala/appsettings.json`.
 
 | Page | Blob |
 |---|---|
 | `/governance/association` | `site/roles/association.md` |
 | `/governance/board` | `site/roles/board.md` |
 | `/governance/management-company` | `site/roles/management-company.md` |
+| `/governance/declaration` | `site/declaration.html` |
+| `/governance/bylaws` | `site/bylaws.html` |
+| `/governance/rules` | `site/policies/index.json` |
+| `/governance/rules/<name>` | `site/policies/<name>.html` |
 
-A document's first heading is the page's title. A page whose document isn't
-in the container is not found.
+A page whose document isn't in the container is not found.
+
+The pages under Who does what are Markdown, and a document's first heading is
+the page's title.
+
+The Declaration, the Bylaws and each rule are the Association's own documents,
+kept as HTML in a small form: an `article` that carries the document's title
+(`data-title`), the day it took effect (`data-effective`) and its revision
+(`data-revision`), holding sections, headings, paragraphs, lists and tables.
+The site shows that form as a sheet under the Association's mark, and shows
+anything else written into a document as text.
+
+`site/policies/index.json` is the list of rules: `{"rules": [{"slug", "name",
+"blurb"}]}`, where `slug` is the rule's name in its address and its blob, and
+`blurb` is a few lines on what the rule covers. A rule is on the page once it
+is in the list.
 
 ## Messages
 

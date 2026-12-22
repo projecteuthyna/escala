@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { type RoleSlug, roleHref } from '../../governance';
+import { Brief, Briefs } from '../../../design/components/index.js';
+import { RULES_HREF, type RoleSlug, documentHref, roleHref } from '../../governance';
 import { whoIsHere } from '../../server/api';
 import { Page } from '../../site/Page';
 
@@ -23,6 +23,22 @@ const WHO: ReadonlyArray<{ slug: RoleSlug; who: string; name: string; about: str
   },
 ];
 
+/** The governing documents: how each is changed, what it is, and the words on the way to it. */
+const DOCUMENTS: ReadonlyArray<{ href: string; how: string; name: string; about: string; link: string }> = [
+  {
+    href: documentHref('declaration'), how: 'Changed by 67% of the owners’ votes', name: 'The Declaration', link: 'Read the Declaration',
+    about: 'What you own and what you owe, often called the CC&Rs. It draws the line between your unit and the shared parts of the building, and fixes your share of the costs and of the votes. It comes with the unit and binds every owner.',
+  },
+  {
+    href: documentHref('bylaws'), how: 'Changed by a majority vote of the owners', name: 'The Bylaws', link: 'Read the Bylaws',
+    about: 'How the owners and the Board make decisions: meetings, elections, how votes are counted, and what the Board may do.',
+  },
+  {
+    href: RULES_HREF, how: 'Changed by a vote of the Board', name: 'The rules', link: 'See the rules',
+    about: 'Daily life in the building: pets, parking, noise, moving in, remodeling. The Board can change them without a vote of the owners, and breaking one can bring a fine.',
+  },
+];
+
 // For the accounts allowed to see the governance section while it is being
 // written. Anyone else signed in finds nothing here, and someone not signed
 // in is asked to.
@@ -38,22 +54,25 @@ export default async function GovernancePage() {
           <h1>How Escala is governed.</h1>
           <p>The owners govern Escala through their association. They elect a Board, and the Board hires a company to run the building.</p>
         </div>
-        <section className="gov-part" aria-labelledby="who">
+        <Briefs id="who" title="Who does what" note="Each answers to the one before it.">
+          {WHO.map((role) => (
+            <Brief key={role.slug} label={role.who} title={role.name} href={roleHref(role.slug)} link={role.name}>{role.about}</Brief>
+          ))}
+        </Briefs>
+        <Briefs id="documents" title="The governing documents" note="Each has to fit within the one before it, and all of them within the law.">
+          {DOCUMENTS.map((each) => (
+            <Brief key={each.href} label={each.how} title={each.name} href={each.href} link={each.link}>{each.about}</Brief>
+          ))}
+        </Briefs>
+        <section className="gov-part" aria-labelledby="laws">
           <div className="gov-part-head">
-            <h2 id="who">Who does what</h2>
+            <h2 id="laws">The laws</h2>
+            <p>The same for every condominium in Washington.</p>
           </div>
-          <div className="gov-who">
-            {WHO.map((role) => (
-              <div key={role.slug}>
-                <p className="es-value--small">{role.who}</p>
-                <h3>{role.name}</h3>
-                <p className="gov-about">{role.about}</p>
-                <Link className="gov-go" href={roleHref(role.slug)} prefetch={false}>
-                  {role.name}
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
-                </Link>
-              </div>
-            ))}
+          <div className="gov-law">
+          <p>
+            Washington has statutes for condominiums, and they come before all three documents: nothing in the documents can take away what the law gives an owner. Among other things they set how meetings are held, how a budget is approved and which records an owner may see. Until 2028 Escala is under the <a href="https://app.leg.wa.gov/RCW/default.aspx?cite=64.34">Washington Condominium Act</a>, with parts of the newer <a href="https://app.leg.wa.gov/RCW/default.aspx?cite=64.90">Common Interest Ownership Act</a>. From 2028 the newer act applies in full. Both links go to the Legislature’s own site.
+          </p>
           </div>
         </section>
       </main>

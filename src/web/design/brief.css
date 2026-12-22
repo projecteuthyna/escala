@@ -1,0 +1,14 @@
+/* A brief lies flat: a small label, the name, a short blurb, a link. Briefs
+   sit side by side in as many columns as fit, told apart by space alone. */
+.es-brief { min-width: 0; }
+.es-brief__label { margin: 0 0 var(--space-1); font: var(--font-data-small); font-variant-numeric: tabular-nums; color: var(--text-faint); }
+.es-brief__title { margin: 0; font: var(--weight-medium) var(--text-lg)/var(--leading-snug) var(--font-serif); color: var(--text-strong); text-wrap: balance; }
+.es-brief__about { margin: var(--space-2) 0 0; font: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-serif); color: var(--text-body); text-wrap: pretty; }
+.es-brief__go { display: inline-flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font: var(--font-row-strong); }
+
+.es-briefs__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: var(--space-10) var(--space-10); }
+.es-briefs--section { display: flex; flex-wrap: wrap; gap: var(--space-6) var(--space-12); padding: var(--space-10) 0; border-top: var(--border-hair) solid var(--border-default); }
+.es-briefs__head { flex: 1 1 220px; max-width: 260px; }
+.es-briefs--section > .es-briefs__grid { flex: 999 1 520px; min-width: 0; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); row-gap: var(--space-8); }
+.es-briefs__title { margin: 0; font: var(--font-title); color: var(--text-strong); }
+.es-briefs__note { margin: var(--space-2) 0 0; font: var(--font-note); color: var(--text-muted); }
