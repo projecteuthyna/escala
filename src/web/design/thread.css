@@ -1,0 +1,28 @@
+/* A conversation as it is read. It rests at its end, in one column no wider
+   than a letter, on the marble. */
+.es-thread { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100%; width: 100%; max-width: 46rem; margin: 0 auto; padding: var(--space-4) 0 var(--space-2); }
+:where(.es-thread) p { margin: 0; }
+.es-turn { display: flex; align-items: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.es-turn--mine { justify-content: flex-end; }
+/* The avatar sits beside the last bubble, above the time where there is one. */
+.es-turn__avatar { flex: none; display: block; margin-bottom: 2px; line-height: 0; }
+.es-turn:has(.es-turn__at) .es-turn__avatar { margin-bottom: 19px; }
+.es-turn__col { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; max-width: 78%; }
+.es-turn--mine .es-turn__col { align-items: flex-end; }
+.es-turn__from { margin: 0 0 2px 12px; font: var(--weight-medium) var(--text-row)/1.3 var(--font-serif); color: var(--text-body); }
+.es-turn__at { margin: 4px 12px 0; font: var(--weight-regular) var(--text-2xs)/1 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-faint); }
+/* What is said is in the interface face, so a chat reads as a chat. Others' words
+   are a white sheet with a hairline edge; the reader's own are the carpet's blue. */
+.es-bubble { padding: 8px 13px; border-radius: var(--radius-2xl); background: var(--surface-raised); box-shadow: 0 0 0 var(--border-hair) var(--border-default);
+  font: var(--font-row); line-height: 1.4; color: var(--text-strong); overflow-wrap: anywhere; white-space: pre-wrap; }
+.es-turn--mine .es-bubble { background: var(--surface-own); box-shadow: none; color: var(--on-accent); }
+/* Inside a run the corners toward the speaker tighten. */
+.es-turn:not(.es-turn--mine) .es-bubble:has(+ .es-bubble) { border-bottom-left-radius: var(--radius-md); }
+.es-turn:not(.es-turn--mine) .es-bubble + .es-bubble { border-top-left-radius: var(--radius-md); }
+.es-turn--mine .es-bubble:has(+ .es-bubble) { border-bottom-right-radius: var(--radius-md); }
+.es-turn--mine .es-bubble + .es-bubble { border-top-right-radius: var(--radius-md); }
+.es-marker--day, .es-marker--new { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin: 22px 0 2px; }
+.es-marker--day p, .es-marker--new p { font: var(--font-label); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-muted); }
+.es-marker--new p { color: var(--text-link); }
+.es-marker--note { margin: 14px 0 2px; font: var(--font-meta); line-height: 1.4; color: var(--text-muted); text-align: center; }
+@media (max-width: 47.99rem) { .es-turn__col { max-width: 84%; } }

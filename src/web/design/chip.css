@@ -1,0 +1,10 @@
+/* Something chosen, shown small. */
+.es-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 28px; padding: 0 10px 0 3px; border-radius: var(--radius-pill);
+  background: var(--surface-recessed); font: var(--weight-regular) var(--text-sm)/1 var(--font-sans); color: var(--text-strong); }
+.es-chip:not(:has(.es-avatar)) { padding-left: 10px; }
+.es-chip:has(button) { padding-right: 4px; }
+.es-chip__words { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.es-chip button { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-pill);
+  background: none; color: var(--text-muted); cursor: pointer; }
+.es-chip button:hover { background: var(--border-default); color: var(--text-strong); }
+.es-chip button:focus-visible { border-radius: var(--radius-pill); }

@@ -1,0 +1,10 @@
+/* A round field to search a list with, cut into the surface it sits on. */
+.es-search { display: flex; align-items: center; gap: var(--space-2); height: var(--control-round); padding: 0 14px; border-radius: var(--radius-pill);
+  background: var(--surface-recessed); color: var(--text-muted); cursor: text; }
+.es-search:focus-within { box-shadow: var(--ring); }
+.es-search svg { flex: none; }
+.es-search input { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: none; font: var(--weight-regular) var(--text-row)/1 var(--font-sans); color: var(--text-strong); }
+.es-search input:focus, .es-search input:focus-visible { outline: none; box-shadow: none; }
+.es-search input::placeholder { color: var(--text-muted); }
+.es-search input::-webkit-search-cancel-button { filter: grayscale(1); }
+@media (pointer: coarse) { .es-search { height: var(--control-lg); } .es-search input { font-size: var(--text-base); } }

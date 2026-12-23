@@ -1,0 +1,7 @@
+/* A count, or a dot. Lime says new, and its figures are ink. */
+.es-badge { flex: none; display: inline-block; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill);
+  font: var(--weight-medium) var(--text-xs)/20px var(--font-sans); font-variant-numeric: tabular-nums; text-align: center;
+  background: var(--highlight); color: var(--highlight-on); }
+.es-badge--accent { background: var(--accent); color: var(--on-accent); }
+.es-badge--quiet { background: var(--surface-recessed); color: var(--text-body); }
+.es-badge--dot { min-width: 0; width: 8px; height: 8px; padding: 0; }

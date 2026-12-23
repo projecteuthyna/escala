@@ -6,14 +6,14 @@ import * as React from 'react';
 // ---- Ornament ----
 /**
  * The one ornament: a hairline across its container with two palmettes lying
- * on it, traced from the logo's scrollwork, in currentColor. A divider between
- * two parts of a page. Never a border, never a pattern; use it sparingly.
+ * on it, traced from the building's scrollwork, in currentColor. A divider
+ * between two parts of a page, or between two days of a conversation.
  */
 export interface OrnamentProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'children'> {
   /** The palmettes' height: sm 16px, md 22px, lg 32px. The hairline always spans the container. @default 'md' */
   size?: 'sm' | 'md' | 'lg';
-  /** The ink: faint, warm, secondary, or inherit to take the parent's colour. @default 'faint' */
-  tone?: 'faint' | 'warm' | 'secondary' | 'inherit';
+  /** The ink: faint, quiet, accent, warm, secondary, or inherit to take the parent's colour. Quiet and accent draw the hairline a step lighter than the palmettes. @default 'faint' */
+  tone?: 'faint' | 'quiet' | 'accent' | 'warm' | 'secondary' | 'inherit';
   /** An accessible name when the ornament stands for something. Without one it is decorative and hidden from assistive tech. */
   label?: string;
 }
@@ -96,12 +96,16 @@ export function Document(props: DocumentProps): JSX.Element;
  * One raised sheet to write in: the writing area, a quiet line of note and the
  * send mark share it. It grows with the text, sends on Ctrl or Cmd + Enter,
  * and clears once the text is sent. With `send={false}` it is the sheet alone,
- * for an answer that a button elsewhere on the page carries on. Takes every
+ * for an answer that a button elsewhere on the page carries on. With `line`
+ * it is the line a conversation is written on: one round line that grows, a
+ * round send beside it, and Enter sends. Takes every
  * textarea attribute but `value`; the composer holds its own text.
  */
 export interface ComposerProps extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange' | 'defaultValue'> {
   /** False leaves out the send mark and the shortcut, and renders a plain sheet, not a form. @default true */
   send?: boolean;
+  /** One round line for a conversation, with a round send beside it. Enter sends; Shift and Enter starts a new line. */
+  line?: boolean;
   /** Called with the text as it changes. */
   onChange?: (text: string) => void;
   /** Called with the trimmed text. The box clears unless this answers false or its promise rejects. */
@@ -335,6 +339,8 @@ export interface FieldProps extends React.InputHTMLAttributes<HTMLInputElement> 
   hint?: React.ReactNode;
   /** A code read off a letter or an email: centered capitals, spaced wide, with the keyboard's one-time-code help. */
   code?: boolean;
+  /** Things already chosen, inside the field ahead of the line being typed: Chips. */
+  before?: React.ReactNode;
 }
 
 export function Field(props: FieldProps): JSX.Element;
@@ -410,3 +416,274 @@ export interface PersonProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export function Person(props: PersonProps): JSX.Element;
+
+// ---- Avatar ----
+/**
+ * Who or what a row is about, where there is no picture. A person is round,
+ * in one of four inks, with their initials. A room or any other place is a
+ * stone tile with one marquee capital.
+ */
+export interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'children'> {
+  /** The person's or the place's name. The mark is made from it. */
+  name?: string;
+  /** The letters shown. A person's initials, or a place's first letter, when not given. */
+  mark?: string;
+  /** A person's ink. The page gives a person the same one everywhere. @default 'a' */
+  hue?: 'a' | 'b' | 'c' | 'd';
+  /** Round for a person; a tile for a room or a place. @default 'round' */
+  shape?: 'round' | 'tile';
+  /** xs 22px, sm 28px, md 40px, lg 76px. @default 'md' */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+}
+
+export function Avatar(props: AvatarProps): JSX.Element;
+
+// ---- Badge ----
+/** A count, or a dot when there is nothing to count. Lime says new; the figures on it are ink. */
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
+  /** Lime for what is new, cobalt for a count that is the reader's own, stone for a plain number. @default 'new' */
+  tone?: 'new' | 'accent' | 'quiet';
+  /** What the count means, for a screen reader: "4 new". */
+  label?: string;
+  /** The figures. Without them the badge is a dot. */
+  children?: React.ReactNode;
+}
+
+export function Badge(props: BadgeProps): JSX.Element;
+
+// ---- IconButton ----
+/** A round control that is only a glyph: the way back, the one thing a list starts, a close. */
+export interface IconButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
+  /** The glyph, from the system's icons. */
+  icon: React.ReactNode;
+  /** The accessible name and tooltip. Always given. */
+  label: string;
+  /** Quiet has no fill; accent is the primary. @default 'quiet' */
+  tone?: 'quiet' | 'accent';
+  /** sm 32px, md 40px, lg 44px. Under a finger every size is 44px. @default 'md' */
+  size?: 'sm' | 'md' | 'lg';
+}
+
+export function IconButton(props: IconButtonProps): JSX.Element;
+
+// ---- Search ----
+/** A round field to search a list with: a glyph and one line. */
+export interface SearchProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
+  /** The field's accessible name: say what it searches. @default 'Search' */
+  label?: string;
+  /** @default 'Search' */
+  placeholder?: string;
+}
+
+export function Search(props: SearchProps): JSX.Element;
+
+// ---- Chip ----
+/** Something chosen, shown small: a neighbor picked for an invitation. */
+export interface ChipProps extends React.HTMLAttributes<HTMLSpanElement> {
+  /** An Avatar at size xs, or a glyph, before the words. */
+  leading?: React.ReactNode;
+  /** Gives the chip a close, and is called when it is pressed. */
+  onRemove?: () => void;
+  /** The close's accessible name: "Remove Ada Example". @default 'Remove' */
+  removeLabel?: string;
+  children?: React.ReactNode;
+}
+
+export function Chip(props: ChipProps): JSX.Element;
+
+// ---- Row ----
+/** A list of rows, with an optional label over it. */
+export interface ListProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The small capitals over the list. */
+  label?: React.ReactNode;
+  /** The label's heading level. @default 2 */
+  level?: 2 | 3 | 4;
+  /** Group the rows on one sheet with hairlines between them. */
+  card?: boolean;
+  /** The rows. Each child becomes one list item. */
+  children?: React.ReactNode;
+}
+
+/**
+ * One row: something at its start, a name or a title with a line under it,
+ * and at its end a time, a count, a note or controls. With `onClick` or
+ * `href` the whole row is the control.
+ */
+export interface RowProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
+  /** An Avatar, or a glyph, at the start. */
+  leading?: React.ReactNode;
+  /** A person's or a place's name, in the reading face. */
+  name?: React.ReactNode;
+  /** Any other first line, in the interface face. */
+  title?: React.ReactNode;
+  /** The quiet second line. */
+  line?: React.ReactNode;
+  /** A time or a date, at the top of the row's end. */
+  meta?: React.ReactNode;
+  /** A Badge, under the meta. */
+  badge?: React.ReactNode;
+  /** A quiet word at the end: "Owner". */
+  note?: React.ReactNode;
+  /** A chevron at the end: the row leads somewhere. */
+  go?: boolean;
+  /** Something here is new: the name and the line darken. */
+  strong?: boolean;
+  /** The row whose thing is open beside the list. */
+  current?: boolean;
+  /** Let the second line run on, where the row holds controls. */
+  wrap?: boolean;
+  /** A row that takes something away. */
+  tone?: 'critical';
+  /** Makes the whole row a link. */
+  href?: string;
+  /** Makes the whole row a button. */
+  onClick?: React.MouseEventHandler<HTMLElement>;
+  /** Controls at the end of a row that is not itself one. */
+  children?: React.ReactNode;
+}
+
+export function List(props: ListProps): JSX.Element;
+export function Row(props: RowProps): JSX.Element;
+
+// ---- Menu ----
+/**
+ * A short menu that opens from a button: the few things a list can start. It
+ * closes when something is chosen, on Escape, and on a press outside it.
+ */
+export interface MenuProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The control that opens it: an IconButton or a Button. */
+  button: React.ReactElement;
+  /** The menu's accessible name, when the button's is not enough. */
+  label?: string;
+  /** Which edge of the button the sheet lines up with. @default 'end' */
+  align?: 'start' | 'end';
+  /** MenuItems. */
+  children?: React.ReactNode;
+}
+
+export interface MenuItemProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'title' | 'onSelect'> {
+  /** A glyph, on a round tint. */
+  icon?: React.ReactNode;
+  title: React.ReactNode;
+  /** A quiet line under the title. */
+  line?: React.ReactNode;
+  onSelect?: () => void;
+}
+
+export function Menu(props: MenuProps): JSX.Element;
+export function MenuItem(props: MenuItemProps): JSX.Element;
+
+// ---- Thread ----
+/** A conversation as it is read: turns of bubbles, with marks between them. */
+export interface ThreadProps extends React.HTMLAttributes<HTMLDivElement> {
+  children?: React.ReactNode;
+}
+
+/** What one person said in a run. */
+export interface TurnProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The reader's own: at the right, in deep cobalt, with no name and no avatar. */
+  mine?: boolean;
+  /** Who said it, over the bubbles. For a group, and never shown for the reader's own. */
+  from?: React.ReactNode;
+  /** An Avatar at size sm, beside the last bubble. */
+  avatar?: React.ReactNode;
+  /** The time, under the last bubble. */
+  at?: React.ReactNode;
+  /** Bubbles. */
+  children?: React.ReactNode;
+}
+
+export interface BubbleProps extends React.HTMLAttributes<HTMLParagraphElement> {
+  children?: React.ReactNode;
+}
+
+/** A mark between turns. */
+export interface MarkerProps extends React.HTMLAttributes<HTMLElement> {
+  /** A day and what is new are a palmette rule with a label under it; a note is one quiet line. @default 'day' */
+  kind?: 'day' | 'new' | 'note';
+  children?: React.ReactNode;
+}
+
+export function Thread(props: ThreadProps): JSX.Element;
+export function Turn(props: TurnProps): JSX.Element;
+export function Bubble(props: BubbleProps): JSX.Element;
+export function Marker(props: MarkerProps): JSX.Element;
+
+// ---- Scrollwork ----
+/**
+ * The building's scrollwork at a threshold: where a page is arrived at, where
+ * something begins or ends, where there is nothing yet. The upper and lower
+ * pieces frame a few words of our own.
+ */
+export interface ScrollworkProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
+  /** Both pieces around the words, or one alone. @default 'both' */
+  part?: 'both' | 'top' | 'bottom';
+  /** The scrollwork's ink. Reverse is for a charcoal surface. @default 'ink' */
+  tone?: 'ink' | 'faint' | 'reverse' | 'cobalt';
+  /** The scrollwork's width in px. 160 or more: below that it fills in. @default 168 */
+  width?: number;
+  /** A place's name, in marquee capitals. Never the building's own name: the pair around ESCALA is the Association's logo. */
+  title?: React.ReactNode;
+  /** A line in the reading face's italic. */
+  line?: React.ReactNode;
+  /** A quiet line in the interface face. */
+  note?: React.ReactNode;
+  /** Anything else between the two pieces. */
+  children?: React.ReactNode;
+}
+
+export function Scrollwork(props: ScrollworkProps): JSX.Element;
+
+// ---- Split ----
+/**
+ * A list beside what is chosen from it, filling the space it is given. Each
+ * side scrolls in itself. On a narrow screen it is one side or the other.
+ */
+export interface SplitProps extends React.HTMLAttributes<HTMLElement> {
+  /** The element it is: 'main' when it is the page. @default 'div' */
+  as?: keyof JSX.IntrinsicElements;
+  /** On a narrow screen, which side is in front. @default 'side' */
+  show?: 'side' | 'main';
+  /** The side's ground. Charcoal is the default; a page may put its list on marble for a reason. @default 'ink' */
+  tone?: 'ink' | 'marble';
+  /** The list. */
+  side: React.ReactNode;
+  /** The side's accessible name. */
+  sideLabel?: string;
+  /** The main pane's accessible name. */
+  mainLabel?: string;
+  /** The main pane. */
+  children?: React.ReactNode;
+}
+
+/** A part of a side that scrolls in itself, taking the room that is left. Takes a ref. */
+export interface ScrollProps extends React.HTMLAttributes<HTMLDivElement> {
+  children?: React.ReactNode;
+}
+
+/** The head of the main pane: the way back, what the pane is about, and anything at its end. */
+export interface BarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
+  /** Gives the bar a way back, and is called when it is pressed. */
+  onBack?: () => void;
+  /** The way back's accessible name: where it goes. @default 'Back' */
+  backLabel?: string;
+  /** When the way back shows: on narrow screens only, where the list is behind the pane, or always. @default 'narrow' */
+  backOn?: 'narrow' | 'always';
+  /** An Avatar. */
+  leading?: React.ReactNode;
+  title?: React.ReactNode;
+  /** How the title is set: a label in the interface face, a person's name in the reading face, a room's name in marquee capitals. @default 'label' */
+  kind?: 'label' | 'name' | 'place';
+  /** A quiet line under the title. */
+  line?: React.ReactNode;
+  /** Makes what the bar is about a button, leading to its own page. */
+  onOpen?: () => void;
+  /** That button's accessible name. */
+  openLabel?: string;
+  /** Controls at the end. */
+  children?: React.ReactNode;
+}
+
+export function Split(props: SplitProps): JSX.Element;
+export const Scroll: React.ForwardRefExoticComponent<ScrollProps & React.RefAttributes<HTMLDivElement>>;
+export function Bar(props: BarProps): JSX.Element;

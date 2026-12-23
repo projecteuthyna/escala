@@ -47,6 +47,11 @@ export function initials(name: string): string {
   return words.length > 1 ? first(words[0]) + first(words[words.length - 1]) : first(words[0]) || '?';
 }
 
+/** What stands on a room's tile: its floor or other number where it has one, or else its first letter. */
+export function tileMark(name: string): string {
+  return /(?:^|\s)(\d{1,2})(?:\s|$)/.exec(name)?.[1] ?? initials(name)[0] ?? '?';
+}
+
 /** One of four hues, always the same for the same person. */
 export function hueOf(id: string): 'a' | 'b' | 'c' | 'd' {
   let sum = 0;

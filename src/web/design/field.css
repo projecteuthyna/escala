@@ -9,6 +9,12 @@
 .es-field input::placeholder { color: var(--text-faint); }
 .es-field input[disabled] { background: var(--surface-recessed); color: var(--text-muted); box-shadow: none; }
 .es-field__hint { margin: 0; font: var(--font-small); color: var(--text-muted); }
+/* With things already chosen inside it, the box is the field and the line is bare. */
+.es-field__box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; min-height: var(--control-lg); padding: 7px var(--space-3); border-radius: var(--radius-md);
+  background: var(--surface-raised); box-shadow: var(--shadow-sm), 0 0 0 var(--border-hair) rgba(20, 21, 24, 0.12); cursor: text; transition: box-shadow var(--dur) var(--ease-standard); }
+.es-field__box:focus-within { box-shadow: var(--shadow-sm), 0 0 0 var(--border-thick) var(--accent); }
+.es-field .es-field__box input { flex: 1; width: auto; min-width: 8rem; height: 28px; padding: 0 var(--space-1); border-radius: 0; background: none; box-shadow: none; }
+.es-field .es-field__box input:focus, .es-field .es-field__box input:focus-visible { box-shadow: none; }
 /* A code read off a letter or an email: centered capitals, spaced wide. */
 .es-field--code input { height: 56px; text-align: center; font: var(--weight-medium) var(--text-xl)/1 var(--font-sans);
   letter-spacing: 0.2em; text-transform: uppercase; font-variant-numeric: tabular-nums; }

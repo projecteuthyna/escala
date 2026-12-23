@@ -19,6 +19,12 @@
   --font-label: var(--weight-medium) var(--text-2xs)/1 var(--font-sans);
   --font-data: var(--weight-medium) var(--text-row)/var(--leading-normal) var(--font-sans);
   --font-data-small: var(--weight-regular) var(--text-sm)/var(--leading-normal) var(--font-sans);
+  /* The App register: names in the reading face, a room's name in the marquee, the rest in the interface face. */
+  --font-app-title: var(--weight-regular) var(--text-2xl)/1.15 var(--font-serif);
+  --font-name: var(--weight-medium) var(--text-name)/1.25 var(--font-serif);
+  --font-name-strong: var(--weight-semibold) var(--text-name)/1.25 var(--font-serif);
+  --font-place: var(--weight-regular) var(--text-name)/1.25 var(--font-marquee);
+  --font-meta: var(--weight-regular) var(--text-xs)/1.3 var(--font-sans);
 
   --page-gutter: var(--space-4);
   /* Sticky content clears the masthead. */
@@ -41,3 +47,29 @@
 /* A value: the interface face with tabular figures. */
 .es-value { font: var(--font-data); font-variant-numeric: tabular-nums; }
 .es-value--small { font: var(--font-data-small); font-variant-numeric: tabular-nums; color: var(--text-faint); }
+/* A charcoal surface. Inside it the semantic tokens take their charcoal values,
+   so anything built from them reads there as it does on marble. The primary
+   action is cobalt 700; what is new stays lime. */
+.es-ink {
+  background-color: var(--surface-ink); color: var(--text-on-ink);
+  --text-strong: var(--marble-100); --text-body: var(--marble-300); --text-muted: var(--charcoal-300); --text-faint: var(--charcoal-300);
+  --text-link: var(--cobalt-200); --text-link-hover: var(--marble-050);
+  --surface-flat: var(--charcoal-900); --surface-recessed: var(--charcoal-750); --surface-raised: var(--charcoal-750);
+  --border-faint: var(--border-on-ink); --border-default: var(--border-on-ink); --border-strong: var(--charcoal-500);
+  --accent: var(--accent-on-ink); --accent-hover: var(--cobalt-800); --accent-active: var(--cobalt-900);
+  --accent-tint-soft: var(--charcoal-750); --accent-highlight: var(--cobalt-200);
+  --critical-strong: var(--critical-on-ink);
+  --ring: var(--ring-on-ink);
+}
+/* Marble again, for a sheet that opens over a charcoal surface. */
+.es-marble {
+  color: var(--text-body);
+  --text-strong: var(--charcoal-900); --text-body: var(--charcoal-700); --text-muted: var(--charcoal-500); --text-faint: var(--charcoal-450);
+  --text-link: var(--cobalt-700); --text-link-hover: var(--cobalt-900);
+  --surface-flat: var(--marble-100); --surface-recessed: var(--marble-200); --surface-raised: var(--marble-050);
+  --border-faint: var(--marble-300); --border-default: var(--marble-400); --border-strong: var(--marble-500);
+  --accent: var(--cobalt-600); --accent-hover: var(--cobalt-800); --accent-active: var(--cobalt-900);
+  --accent-tint-soft: var(--cobalt-050); --accent-highlight: var(--cobalt-200);
+  --critical-strong: var(--carmine-700);
+  --ring: 0 0 0 3px rgba(37, 80, 192, 0.32); /* the ring token's own value, which this scope cannot name once es-ink has replaced it */
+}

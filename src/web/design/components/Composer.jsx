@@ -5,9 +5,12 @@ import { IconArrowUp } from './Icons.jsx';
 // One raised sheet to write in. The writing area, a quiet line of note and the
 // send mark share it; it grows with the text and sends on Ctrl or Cmd + Enter.
 // With `send={false}` it is the sheet alone, for an answer that a button
-// elsewhere on the page carries on.
+// elsewhere on the page carries on. With `line` it is the line a conversation
+// is written on: one round line that grows, a round send beside it, and Enter
+// sends.
 export function Composer({
   send: sends = true,      // false: no send mark and no shortcut; the page reads the text through onChange
+  line = false,            // one round line for a conversation: Enter sends, Shift and Enter starts a new line
   onSend = null,           // (text) => void | false | Promise. The box clears unless this answers false or rejects.
   onChange = null,         // (text) => void, as the text changes
   note = null,             // the quiet line at the foot of the sheet
@@ -31,7 +34,7 @@ export function Composer({
     const el = area.current;
     if (!el || (typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content'))) return;
     el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+    el.style.height = `${el.scrollHeight + (line ? 2 : 0)}px`;
   }, [text]);
 
   async function send(event) {
@@ -49,7 +52,8 @@ export function Composer({
     }
   }
   function onKeyDown(event) {
-    if (sends && event.key === 'Enter' && (event.metaKey || event.ctrlKey)) send(event);
+    if (!sends || event.key !== 'Enter') return;
+    if (line ? !event.shiftKey && !event.nativeEvent.isComposing : event.metaKey || event.ctrlKey) send(event);
   }
   // The whole sheet is the target, not only the lines already written.
   function onPointerDown(event) {
@@ -67,10 +71,19 @@ export function Composer({
     ? <span className={['es-composer__count', left <= 50 ? 'es-composer__count--near' : ''].filter(Boolean).join(' ')}>{left} left</span>
     : null;
   const writing = (
-    <textarea {...rest} ref={area} rows={rows} maxLength={maxLength} disabled={disabled}
+    <textarea {...rest} ref={area} rows={line ? 1 : rows} maxLength={maxLength} disabled={disabled}
       value={text} onChange={onType} onKeyDown={onKeyDown} />
   );
 
+  if (line && sends) {
+    return (
+      <form className={['es-composer', 'es-composer--line', className].filter(Boolean).join(' ')} onSubmit={send}>
+        {note != null ? <p className="es-composer__note">{note}</p> : null}
+        {writing}
+        <Button type="submit" variant="primary" size="lg" icon={<IconArrowUp />} label={sendLabel} disabled={empty || sending || disabled} />
+      </form>
+    );
+  }
   // The sheet alone is not a form of its own: it sits inside the page's.
   if (!sends) {
     return (

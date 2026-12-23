@@ -1,0 +1,35 @@
+/* A list of rows. Rows are separated by space and tone, not by rules; a card
+   groups them on one sheet with hairlines between. */
+.es-list { min-width: 0; }
+.es-list > ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.es-list__label { margin: var(--space-5) 12px var(--space-2); font: var(--font-label); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--text-muted); }
+.es-list--card > .es-list__label { margin-top: 0; }
+.es-list--card > ul { gap: 0; overflow: hidden; background: var(--surface-raised); border: var(--border-hair) solid var(--border-default); border-radius: var(--radius-xl); }
+.es-list--card > ul > li + li { border-top: var(--border-hair) solid var(--border-faint); }
+
+.es-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-width: 0; margin: 0; padding: 10px 12px; border: 0; border-radius: var(--radius-xl);
+  background: none; font: inherit; text-align: left; text-decoration: none; color: var(--text-strong); }
+button.es-row, a.es-row { cursor: pointer; transition: background-color var(--dur-fast) var(--ease-standard); }
+button.es-row:hover, a.es-row:hover { background: var(--surface-recessed); color: var(--text-strong); }
+.es-row:focus-visible { outline: none; border-radius: var(--radius-xl); box-shadow: var(--ring); }
+.es-row[aria-current="true"] { background: var(--accent-tint-soft); }
+.es-row__main { flex: 1; min-width: 0; display: block; }
+.es-row__name, .es-row__title, .es-row__line { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.es-row__name { font: var(--font-name); color: var(--text-strong); }
+.es-row__title { font: var(--font-row); line-height: 1.3; color: var(--text-strong); }
+.es-row__line { margin-top: 2px; font: var(--font-small); line-height: 1.35; color: var(--text-muted); }
+.es-row--strong .es-row__name { font: var(--font-name-strong); }
+.es-row--strong .es-row__title { font-weight: var(--weight-medium); }
+.es-row--strong .es-row__line { color: var(--text-body); }
+.es-row--wrap .es-row__line { white-space: normal; }
+.es-row--critical .es-row__title { color: var(--critical-strong); }
+.es-row__meta { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; padding: 2px 0;
+  font: var(--font-meta); font-variant-numeric: tabular-nums; color: var(--text-faint); }
+.es-row__note { flex: none; font: var(--font-meta); color: var(--text-muted); }
+.es-row__end { flex: none; display: flex; align-items: center; gap: var(--space-1); }
+.es-row__go { flex: none; color: var(--text-faint); }
+/* A control at a row's end is round, like everything else the App register presses. */
+.es-row__end .es-btn { border-radius: var(--radius-pill); padding: 0 14px; }
+/* In a card a row is square, a little taller, and edge to edge. */
+.es-list--card .es-row { min-height: 48px; padding: 8px 14px; border-radius: 0; }
+.es-list--card .es-row:focus-visible { border-radius: 0; box-shadow: inset 0 0 0 var(--border-thick) var(--accent); }

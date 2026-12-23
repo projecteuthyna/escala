@@ -1,0 +1,14 @@
+/* A round control that is only a glyph. */
+.es-iconbtn { flex: none; display: inline-grid; place-items: center; width: var(--control-round); height: var(--control-round); margin: 0; padding: 0;
+  border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-body); cursor: pointer; transition: var(--transition-colors); }
+.es-iconbtn svg { width: 20px; height: 20px; }
+.es-iconbtn:hover { background: var(--surface-recessed); }
+.es-iconbtn:focus-visible { outline: none; border-radius: var(--radius-pill); box-shadow: var(--ring); }
+.es-iconbtn[disabled] { opacity: 0.45; cursor: default; pointer-events: none; }
+.es-iconbtn--accent { background: var(--accent); color: var(--on-accent); }
+.es-iconbtn--accent:hover { background: var(--accent-hover); }
+.es-iconbtn--accent:active { background: var(--accent-active); }
+.es-iconbtn--sm { width: var(--control-sm); height: var(--control-sm); }
+.es-iconbtn--sm svg { width: 16px; height: 16px; }
+.es-iconbtn--lg { width: var(--control-lg); height: var(--control-lg); }
+@media (pointer: coarse) { .es-iconbtn--sm, .es-iconbtn--md { width: var(--control-lg); height: var(--control-lg); } }
