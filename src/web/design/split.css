@@ -1,0 +1,37 @@
+/* A list beside what is chosen from it. It fills the space it is given, and
+   each side scrolls in itself. The side is charcoal unless the page says
+   otherwise; the main pane is the marble. */
+.es-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(18rem, 22.5rem) minmax(0, 1fr); }
+.es-split__side, .es-split__main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.es-split__side { padding: var(--space-5) var(--space-4) 0; }
+.es-split__side--marble { border-right: var(--border-hair) solid var(--border-default); }
+.es-split__main { background: var(--surface-flat); }
+.es-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+.es-scroll > * { flex: none; }
+/* In the side, the scroller runs to the side's edges so its bar sits at the edge. */
+.es-split__side > .es-scroll { margin: 0 calc(-1 * var(--space-4)); padding: var(--space-2) var(--space-4) var(--space-6); }
+.es-ink { scrollbar-color: var(--charcoal-500) transparent; }
+
+.es-bar { flex: none; display: flex; align-items: center; gap: var(--space-2); min-height: 64px; padding: var(--space-2) var(--space-5);
+  background: var(--surface-raised); border-bottom: var(--border-hair) solid var(--border-faint); }
+.es-bar__head { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: 4px 8px 4px 0; border: 0; border-radius: var(--radius-lg);
+  background: none; font: inherit; text-align: left; color: inherit; }
+button.es-bar__head { margin-left: -8px; padding-left: 8px; cursor: pointer; }
+button.es-bar__head:hover { background: var(--surface-recessed); }
+button.es-bar__head:focus-visible { outline: none; border-radius: var(--radius-lg); box-shadow: var(--ring); }
+.es-bar__words { flex: 1; min-width: 0; display: block; }
+.es-bar__title, .es-bar__line { display: block; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.es-bar__title { font: var(--weight-medium) var(--text-base)/1.25 var(--font-sans); color: var(--text-strong); }
+.es-bar__title--name { font: var(--weight-medium) var(--text-lg)/1.2 var(--font-serif); }
+.es-bar__title--place { font: var(--font-place); letter-spacing: var(--tracking-marquee); text-transform: uppercase; }
+.es-bar__line { margin-top: 1px; font: var(--font-meta); color: var(--text-muted); }
+.es-bar__back--narrow { display: none; }
+
+/* On a narrow screen, the list or the pane, never both. */
+@media (max-width: 47.99rem) {
+  .es-split { grid-template-columns: minmax(0, 1fr); }
+  .es-split__side--marble { border-right: 0; }
+  .es-split[data-show="main"] > .es-split__side, .es-split[data-show="side"] > .es-split__main { display: none; }
+  .es-bar { padding: var(--space-2); }
+  .es-bar__back--narrow { display: inline-grid; }
+}

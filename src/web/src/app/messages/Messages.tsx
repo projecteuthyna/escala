@@ -3,53 +3,41 @@
 // Messages: the conversations someone is in beside the one they are reading.
 // On a narrow screen it is one or the other.
 
-import { type FormEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { IconPlus, IconUser, IconUsers } from '../../../design/components/Icons.jsx';
+import {
+  Avatar, Badge, Bar, Bubble, Button, Chip, Composer, Field, IconButton, List, Marker, Menu, MenuItem, Options, Row,
+  Scroll, Scrollwork, Search, Split, Thread, Turn,
+} from '../../../design/components/index.js';
 import { read, send } from '../../api';
 import {
   type Card, type Conversation, type Found, type FoundRoom, type Invited, type Listed, type Listing, type Person,
-  ask, clock, hueOf, initials, layOut, listWhen, titleOf,
+  ask, clock, hueOf, initials, layOut, listWhen, tileMark, titleOf,
 } from '../../messages';
 
 const API = '/api/messages';
 
 type Panel = 'thread' | 'details' | 'person' | 'new-message' | 'new-room';
 
-const PATHS = {
-  plus: <><path d="M5 12h14" /><path d="M12 5v14" /></>,
-  search: <><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>,
-  send: <><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></>,
-  back: <path d="m15 18-6-6 6-6" />,
-  go: <path d="m9 18 6-6-6-6" />,
-  close: <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>,
-  person: <><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></>,
-  people: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>,
-} as const;
-
-function Icon({ name, size = 20 }: { name: keyof typeof PATHS; size?: number }) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      {PATHS[name]}
-    </svg>
-  );
-}
-
 /** A person is round and takes a hue; a room is a stone tile. */
-function Av({ id, name, room = false, size }: { id: string; name: string; room?: boolean; size?: 'sm' | 'lg' }) {
-  return <span aria-hidden="true" className={`msg-av${size ? ` msg-av--${size}` : ''}${room ? ' msg-av--room' : ` msg-av-${hueOf(id)}`}`}>{initials(name)}</span>;
+function Av({ id, name, room = false, size }: { id: string; name: string; room?: boolean; size?: 'xs' | 'sm' | 'lg' }) {
+  return room
+    ? <Avatar name={name} shape="tile" mark={tileMark(name)} size={size} />
+    : <Avatar name={name} mark={initials(name)} hue={hueOf(id)} size={size} />;
 }
 
 /** A time, written once the page is in the browser, whose clock and language it is told in. */
 function When({ at }: { at: string }) {
   const [text, setText] = useState('');
   useEffect(() => setText(listWhen(at)), [at]);
-  return <span className="msg-when">{text}</span>;
+  return <>{text}</>;
 }
 
 const peopleCount = (n: number): string => (n === 1 ? '1 person' : `${n} people`);
 
 /** Finds neighbors by name, and keeps the ones chosen. With `one`, choosing is the whole act. */
 function PeoplePicker({ chosen, onChange, one = false, label, without = [] }: {
-  chosen: Person[]; onChange: (people: Person[]) => void; one?: boolean; label: string; without?: string[];
+  chosen: Person[]; onChange: (people: Person[]) => void; one?: boolean; label: ReactNode; without?: string[];
 }) {
   const [typed, setTyped] = useState('');
   const [found, setFound] = useState<Person[]>([]);
@@ -73,105 +61,62 @@ function PeoplePicker({ chosen, onChange, one = false, label, without = [] }: {
   const offered = found.filter((p) => !without.includes(p.id) && !chosen.some((c) => c.id === p.id));
   return (
     <div>
-      <label className="msg-label">
-        {label}
-        <span className="msg-field">
-          {chosen.map((p) => (
-            <span className="msg-chip" key={p.id}>
-              <Av id={p.id} name={p.name} size="sm" />{p.name}
-              <button type="button" aria-label={`Remove ${p.name}`} onClick={() => onChange(chosen.filter((c) => c.id !== p.id))}><Icon name="close" size={14} /></button>
-            </span>
-          ))}
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={chosen.length ? '' : 'Type a name'} autoComplete="off" />
-        </span>
-      </label>
+      <Field
+        label={label} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={chosen.length ? '' : 'Type a name'} autoComplete="off"
+        before={chosen.map((p) => (
+          <Chip key={p.id} leading={<Av id={p.id} name={p.name} size="xs" />} removeLabel={`Remove ${p.name}`} onRemove={() => onChange(chosen.filter((c) => c.id !== p.id))}>{p.name}</Chip>
+        ))}
+      />
       {typed.trim() ? (
-        <ul className="msg-picks">
+        <List className="msg-picks">
           {offered.map((p) => (
-            <li key={p.id}>
-              <button type="button" className="msg-pick" onClick={() => { onChange(one ? [p] : [...chosen, p]); setTyped(''); }}>
-                <Av id={p.id} name={p.name} /><span>{p.name}</span>
-              </button>
-            </li>
+            <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} onClick={() => { onChange(one ? [p] : [...chosen, p]); setTyped(''); }} />
           ))}
-          {offered.length === 0 ? <li className="msg-fine">Nobody by that name has opened Messages yet.</li> : null}
-        </ul>
+        </List>
       ) : null}
+      {typed.trim() && offered.length === 0 ? <p className="msg-fine">Nobody by that name has opened Messages yet.</p> : null}
     </div>
   );
 }
 
-/** The head of whatever is in the pane, with the way back to the list on a narrow screen. */
-function Bar({ onBack, back = 'Conversations', narrowOnly = true, children }: { onBack: () => void; back?: string; narrowOnly?: boolean; children: ReactNode }) {
-  return (
-    <header className="msg-bar">
-      <button type="button" className={`msg-round${narrowOnly ? ' msg-narrow' : ''}`} aria-label={back} onClick={onBack}><Icon name="back" /></button>
-      {children}
-    </header>
-  );
-}
-
-function Thread({ conversation, newAfter, onEarlier }: { conversation: Conversation; newAfter: number | null; onEarlier: () => void }) {
+function Said({ conversation, newAfter, onEarlier }: { conversation: Conversation; newAfter: number | null; onEarlier: () => void }) {
   const laid = useMemo(() => layOut(conversation.messages, newAfter), [conversation.messages, newAfter]);
   const room = conversation.kind === 'room';
   return (
-    <div className="msg-thread">
-      {conversation.more ? <button type="button" className="msg-earlier" onClick={onEarlier}>Earlier messages</button> : null}
+    <Thread>
+      {conversation.more ? <Button className="msg-earlier" variant="secondary" size="sm" onClick={onEarlier}>Earlier messages</Button> : null}
+      {room && !conversation.more ? (
+        <Scrollwork className="msg-start" title={conversation.name} line={conversation.purpose || null}
+          note={`${peopleCount(conversation.people.length)} · ${conversation.open ? 'Open to any resident' : 'By invitation'}`} />
+      ) : null}
       {laid.length === 0 ? <p className="msg-quiet">{room ? 'Nothing has been said here yet.' : `This is the start of your conversation with ${titleOf(conversation)}.`}</p> : null}
       {laid.map((item) => {
-        if (item.kind === 'day') return <p className="msg-day" key={item.key}>{item.label}</p>;
-        if (item.kind === 'new') return <p className="msg-new" key={item.key} data-new>New</p>;
-        if (item.kind === 'joined') return <p className="msg-joined" key={item.key}>{item.text}</p>;
+        if (item.kind === 'day') return <Marker key={item.key}>{item.label}</Marker>;
+        if (item.kind === 'new') return <Marker kind="new" key={item.key} data-new>New</Marker>;
+        if (item.kind === 'joined') return <Marker kind="note" key={item.key}>{item.text}</Marker>;
         return (
-          <div className={`msg-grp${item.mine ? ' msg-grp--me' : ''}`} key={item.key}>
-            {room && !item.mine ? <Av id={item.by} name={item.byName} size="sm" /> : null}
-            <div className="msg-col">
-              {room && !item.mine ? <p className="msg-from">{item.byName}</p> : null}
-              {item.said.map((m) => <p className="msg-b" key={m.id}>{m.text}</p>)}
-              <p className="msg-at">{clock(item.at)}</p>
-            </div>
-          </div>
+          <Turn key={item.key} mine={item.mine} from={room ? item.byName : null} avatar={room ? <Av id={item.by} name={item.byName} size="sm" /> : null} at={clock(item.at)}>
+            {item.said.map((m) => <Bubble key={m.id}>{m.text}</Bubble>)}
+          </Turn>
         );
       })}
-    </div>
+    </Thread>
   );
 }
 
 /** One line that grows as it is written in. Return sends; Shift and Return starts a new line. */
 function Write({ to, onSend }: { to: string; onSend: (text: string) => Promise<boolean> }) {
-  const [text, setText] = useState('');
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const box = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight + 2, 160)}px`;
-  }, [text]);
-
-  async function submit(event?: FormEvent): Promise<void> {
-    event?.preventDefault();
-    const saying = text.trim();
-    if (!saying || busy) return;
-    setBusy(true);
-    setFailed(false);
-    const went = await onSend(saying);
-    setBusy(false);
-    if (went) setText('');
-    else setFailed(true);
-    box.current?.focus();
-  }
-  function key(event: KeyboardEvent<HTMLTextAreaElement>): void {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) void submit(event);
-  }
-
   return (
-    <form className="msg-write" onSubmit={submit}>
-      {failed ? <p className="msg-failed" role="alert">That didn’t send. Try again.</p> : null}
-      <textarea ref={box} rows={1} value={text} maxLength={4000} aria-label={`Message ${to}`} placeholder={`Message ${to}`} onChange={(e) => setText(e.target.value)} onKeyDown={key} />
-      <button type="submit" className="msg-send" aria-label="Send" disabled={!text.trim() || busy}><Icon name="send" /></button>
-    </form>
+    <div className="msg-write">
+      <Composer line maxLength={4000} aria-label={`Message ${to}`} placeholder={`Message ${to}`}
+        note={failed ? <span className="msg-failed" role="alert">That didn’t send. Try again.</span> : null}
+        onSend={async (text: string) => {
+          const went = await onSend(text);
+          setFailed(!went);
+          return went;
+        }} />
+    </div>
   );
 }
 
@@ -199,37 +144,30 @@ function Details({ conversation, me, onPerson, onChanged, onLeft }: {
     <div className="msg-form">
       <div className="msg-face">
         <Av id={conversation.id} name={conversation.name} room size="lg" />
-        <h2>{conversation.name}</h2>
+        <h2 className="msg-place">{conversation.name}</h2>
         {conversation.purpose ? <p>{conversation.purpose}</p> : null}
         <p className="msg-fine">{conversation.open ? 'Open to any resident. Anyone who joins can read what was said before.' : 'By invitation. People who join read only what is said after they come in.'}</p>
       </div>
-      <section>
-        <h3 className="msg-cap">{peopleCount(conversation.people.length)}</h3>
-        <ul className="msg-card">
-          {conversation.people.map((p) => (
-            <li key={p.id}>
-              {p.id === me
-                ? <span className="msg-row"><Av id={p.id} name={p.name} size="sm" /><span>{p.name} (you)</span>{p.role === 'owner' ? <em>Owner</em> : null}</span>
-                : <button type="button" className="msg-row" onClick={() => onPerson(p.id)}><Av id={p.id} name={p.name} size="sm" /><span>{p.name}</span>{p.role === 'owner' ? <em>Owner</em> : null}<Icon name="go" size={16} /></button>}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <List card label={peopleCount(conversation.people.length)} level={3}>
+        {conversation.people.map((p) => (
+          p.id === me
+            ? <Row key={p.id} leading={<Av id={p.id} name={p.name} size="sm" />} title={`${p.name} (you)`} note={p.role === 'owner' ? 'Owner' : null} />
+            : <Row key={p.id} leading={<Av id={p.id} name={p.name} size="sm" />} title={p.name} note={p.role === 'owner' ? 'Owner' : null} go onClick={() => onPerson(p.id)} />
+        ))}
+      </List>
       {mayInvite ? (
         <section>
           <PeoplePicker label="Invite neighbors" chosen={asking} onChange={(people) => { setAsking(people); setAsked(false); }} without={conversation.people.map((p) => p.id)} />
-          {asking.length ? <button type="button" className="es-btn es-btn--primary es-btn--md msg-act" onClick={invite}>Send {asking.length === 1 ? 'the invitation' : `${asking.length} invitations`}</button> : null}
+          {asking.length ? <Button className="msg-act" onClick={invite}>Send {asking.length === 1 ? 'the invitation' : `${asking.length} invitations`}</Button> : null}
           {asked ? <p className="msg-fine" role="status">Invited. They join if they accept.</p> : <p className="msg-fine">An invitation is theirs to accept or decline.</p>}
         </section>
       ) : null}
       <section>
-        <ul className="msg-card">
-          <li>
-            {leaving
-              ? <span className="msg-row"><span>Leave {conversation.name}?</span><button type="button" className="es-btn es-btn--quiet es-btn--sm" onClick={() => setLeaving(false)}>Stay</button><button type="button" className="es-btn es-btn--danger es-btn--sm" onClick={leave}>Leave</button></span>
-              : <button type="button" className="msg-row msg-danger" onClick={() => setLeaving(true)}><span>Leave this room</span></button>}
-          </li>
-        </ul>
+        <List card>
+          {leaving
+            ? <Row title={`Leave ${conversation.name}?`}><Button variant="quiet" size="sm" onClick={() => setLeaving(false)}>Stay</Button><Button variant="danger" size="sm" onClick={leave}>Leave</Button></Row>
+            : <Row title="Leave this room" tone="critical" onClick={() => setLeaving(true)} />}
+        </List>
         <p className="msg-fine">The room isn’t told when someone leaves.</p>
       </section>
     </div>
@@ -252,22 +190,17 @@ function PersonCard({ id, onMessage, onRoom }: { id: string; onMessage: (person:
       <div className="msg-face">
         <Av id={card.id} name={card.name} size="lg" />
         <h2>{card.name}</h2>
-        <button type="button" className="es-btn es-btn--primary es-btn--md" onClick={() => onMessage(card.id)}>Message</button>
+        <Button onClick={() => onMessage(card.id)}>Message</Button>
       </div>
       {card.rooms.length ? (
-        <section>
-          <h3 className="msg-cap">Rooms you’re both in</h3>
-          <ul className="msg-card">
-            {card.rooms.map((r) => (
-              <li key={r.id}><button type="button" className="msg-row" onClick={() => onRoom(r.id)}><Av id={r.id} name={r.name} room size="sm" /><span>{r.name}</span><Icon name="go" size={16} /></button></li>
-            ))}
-          </ul>
-        </section>
+        <List card label="Rooms you’re both in" level={3}>
+          {card.rooms.map((r) => <Row key={r.id} leading={<Av id={r.id} name={r.name} room size="sm" />} title={r.name} go onClick={() => onRoom(r.id)} />)}
+        </List>
       ) : null}
       <section>
-        <ul className="msg-card">
-          <li><button type="button" className={`msg-row${card.blocked ? '' : ' msg-danger'}`} onClick={() => block(!card.blocked)}><span>{card.blocked ? `Stop blocking ${card.name}` : `Block ${card.name}`}</span></button></li>
-        </ul>
+        <List card>
+          <Row title={card.blocked ? `Stop blocking ${card.name}` : `Block ${card.name}`} tone={card.blocked ? undefined : 'critical'} onClick={() => block(!card.blocked)} />
+        </List>
         <p className="msg-fine">{card.blocked ? 'You don’t see what they write, in rooms or to you. They aren’t told.' : 'You won’t see what they write, in rooms or to you. They aren’t told.'}</p>
       </section>
     </div>
@@ -294,24 +227,24 @@ function NewRoom({ onStarted }: { onStarted: (id: string) => void }) {
   }
   return (
     <form className="msg-form" onSubmit={start}>
-      <label className="msg-label">Name<input className="msg-field" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Dog owners" autoFocus /></label>
-      <label className="msg-label">What it’s for <span>(optional)</span><input className="msg-field" value={purpose} maxLength={140} onChange={(e) => setPurpose(e.target.value)} placeholder="Walks, sitters and the dog run" /></label>
-      <fieldset className="msg-kind">
-        <legend className="msg-label">Who can join</legend>
-        <ul className="msg-card">
-          <li><label className="msg-row"><input type="radio" name="kind" checked={open} onChange={() => setOpen(true)} /><span><b>Any resident</b><small>It can be found by name, and anyone who joins reads what was said before.</small></span></label></li>
-          <li><label className="msg-row"><input type="radio" name="kind" checked={!open} onChange={() => setOpen(false)} /><span><b>By invitation</b><small>Only the people in it know it’s there. You invite them, and they read only what is said after they join.</small></span></label></li>
-        </ul>
-      </fieldset>
-      <PeoplePicker label="Invite neighbors (optional)" chosen={invite} onChange={setInvite} />
+      <Field label="Name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Dog owners" autoFocus />
+      <Field label={<>What it’s for <span className="msg-optional">(optional)</span></>} value={purpose} maxLength={140} onChange={(e) => setPurpose(e.target.value)} placeholder="Walks, sitters and the dog run" />
+      <div>
+        <p className="msg-label" id="msg-kind">Who can join</p>
+        <Options aria-labelledby="msg-kind" defaultValue="open" onChange={(value) => setOpen(value === 'open')} options={[
+          { value: 'open', label: 'Any resident', line: 'It can be found by name, and anyone who joins reads what was said before.' },
+          { value: 'invited', label: 'By invitation', line: 'Only the people in it know it’s there. You invite them, and they read only what is said after they join.' },
+        ]} />
+      </div>
+      <PeoplePicker label={<>Invite neighbors <span className="msg-optional">(optional)</span></>} chosen={invite} onChange={setInvite} />
       {failed ? <p className="msg-failed" role="alert">The room wasn’t started. Try again.</p> : null}
-      <div><button type="submit" className="es-btn es-btn--primary es-btn--md" disabled={!name.trim() || busy}>Start the room</button></div>
+      <div><Button type="submit" disabled={!name.trim() || busy}>Start the room</Button></div>
     </form>
   );
 }
 
 /** The conversations, the invitations waiting, and what a search turns up. */
-function List({ listing, current, typed, found, onOpen, onJoin, onDecline, onPerson }: {
+function Conversations({ listing, current, typed, found, onOpen, onJoin, onDecline, onPerson }: {
   listing: Listing; current: string | null; typed: string; found: Found | null;
   onOpen: (id: string) => void; onJoin: (id: string) => void; onDecline: (id: string) => void; onPerson: (id: string) => void;
 }) {
@@ -321,68 +254,45 @@ function List({ listing, current, typed, found, onOpen, onJoin, onDecline, onPer
   const rooms: FoundRoom[] = (found?.rooms ?? []).filter((r) => !listing.conversations.some((c) => c.id === r.id));
   const people = (found?.people ?? []).filter((p) => !listing.conversations.some((c) => c.with?.id === p.id));
   return (
-    <div className="msg-scroll">
+    <Scroll>
       {!q && listing.invitations.length ? (
-        <section>
-          <h2 className="msg-cap">Invitations</h2>
-          <ul>
-            {listing.invitations.map((i: Invited) => (
-              <li className="msg-conv msg-conv--asked" key={i.id}>
-                <Av id={i.id} name={i.name} room />
-                <span className="msg-main"><span className="msg-name">{i.name}</span><span className="msg-last">{i.invitedBy} invited you</span></span>
-                <span className="msg-answers">
-                  <button type="button" className="es-btn es-btn--primary es-btn--sm" onClick={() => onJoin(i.id)}>Join</button>
-                  <button type="button" className="es-btn es-btn--quiet es-btn--sm" onClick={() => onDecline(i.id)}>Decline</button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <List label="Invitations">
+          {listing.invitations.map((i: Invited) => (
+            <Row key={i.id} wrap leading={<Av id={i.id} name={i.name} room />} name={i.name} line={`${i.invitedBy} invited you`}>
+              <Button size="sm" onClick={() => onJoin(i.id)}>Join</Button>
+              <Button variant="quiet" size="sm" onClick={() => onDecline(i.id)}>Decline</Button>
+            </Row>
+          ))}
+        </List>
       ) : null}
-      <ul>
-        {mine.map((c: Listed) => (
-          <li key={c.id}>
-            <button type="button" className={`msg-conv${c.unread ? ' msg-conv--new' : ''}`} aria-current={c.id === current ? 'true' : undefined} onClick={() => onOpen(c.id)}>
-              <Av id={c.with?.id ?? c.id} name={titleOf(c)} room={c.kind === 'room'} />
-              <span className="msg-main">
-                <span className="msg-name">{titleOf(c)}</span>
-                <span className="msg-last">{c.lastText ? `${c.lastMine ? 'You: ' : c.kind === 'room' && c.lastBy ? `${c.lastBy.split(' ')[0]}: ` : ''}${c.lastText}` : c.kind === 'room' ? c.purpose || peopleCount(c.people) : 'Not started yet'}</span>
-              </span>
-              <span className="msg-meta">
-                <When at={c.lastAt} />
-                {c.unread ? <span className="msg-badge" aria-label={`${c.unread} new`}>{c.unread > 99 ? '99+' : c.unread}</span> : null}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {mine.length ? (
+        <List>
+          {mine.map((c: Listed) => (
+            <Row key={c.id} leading={<Av id={c.with?.id ?? c.id} name={titleOf(c)} room={c.kind === 'room'} />} name={titleOf(c)}
+              line={c.lastText ? `${c.lastMine ? 'You: ' : c.kind === 'room' && c.lastBy ? `${c.lastBy.split(' ')[0]}: ` : ''}${c.lastText}` : c.kind === 'room' ? c.purpose || peopleCount(c.people) : 'Not started yet'}
+              meta={<When at={c.lastAt} />} badge={c.unread ? <Badge label={`${c.unread} new`}>{c.unread > 99 ? '99+' : c.unread}</Badge> : null}
+              strong={c.unread > 0} current={c.id === current} onClick={() => onOpen(c.id)} />
+          ))}
+        </List>
+      ) : null}
       {!q && mine.length === 0 && listing.invitations.length === 0 ? <p className="msg-quiet">No conversations yet. Use + to message a neighbor or start a room.</p> : null}
       {q && people.length ? (
-        <section>
-          <h2 className="msg-cap">Neighbors</h2>
-          <ul>
-            {people.map((p) => (
-              <li key={p.id}><button type="button" className="msg-conv" onClick={() => onPerson(p.id)}><Av id={p.id} name={p.name} /><span className="msg-main"><span className="msg-name">{p.name}</span></span></button></li>
-            ))}
-          </ul>
-        </section>
+        <List label="Neighbors">
+          {people.map((p) => <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} onClick={() => onPerson(p.id)} />)}
+        </List>
       ) : null}
       {rooms.length ? (
-        <section>
-          <h2 className="msg-cap">{q ? 'Open rooms' : 'Open rooms you could join'}</h2>
-          <ul>
-            {rooms.map((r) => (
-              <li className="msg-conv msg-conv--asked" key={r.id}>
-                <Av id={r.id} name={r.name} room />
-                <span className="msg-main"><span className="msg-name">{r.name}</span><span className="msg-last">{r.purpose || peopleCount(r.people)}</span></span>
-                <span className="msg-answers"><button type="button" className="es-btn es-btn--secondary es-btn--sm" onClick={() => onJoin(r.id)}>Join</button></span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <List label={q ? 'Open rooms' : 'Open rooms you could join'}>
+          {rooms.map((r) => (
+            <Row key={r.id} wrap leading={<Av id={r.id} name={r.name} room />} name={r.name} line={r.purpose || peopleCount(r.people)}>
+              <Button variant="secondary" size="sm" onClick={() => onJoin(r.id)}>Join</Button>
+            </Row>
+          ))}
+        </List>
       ) : null}
       {q && mine.length === 0 && people.length === 0 && rooms.length === 0 && found ? <p className="msg-quiet">Nothing by that name.</p> : null}
-    </div>
+      <Scrollwork className="msg-foot" part="bottom" tone="reverse" width={160} />
+    </Scroll>
   );
 }
 
@@ -396,7 +306,6 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
   const [person, setPerson] = useState<string | null>(null);
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [newAfter, setNewAfter] = useState<number | null>(null);
-  const [menu, setMenu] = useState(false);
   const [typed, setTyped] = useState('');
   const [found, setFound] = useState<Found | null>(null);
   // On a narrow screen, whether the pane is in front of the list.
@@ -507,14 +416,12 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
   function open(id: string): void {
     setPanel('thread');
     setInPane(true);
-    setMenu(false);
     if (id === current) void refreshConversation(id);
     else setCurrent(id);
   }
   function show(next: Panel): void {
     setPanel(next);
     setInPane(true);
-    setMenu(false);
   }
   async function say(text: string): Promise<boolean> {
     if (!current || !(await ask<{ id: number }>(`${API}/conversations/${current}/messages`, { text }))) return false;
@@ -560,36 +467,37 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
   }
 
   const room = conversation?.kind === 'room';
+  const toList = (): void => setInPane(false);
   let pane: ReactNode;
   if (panel === 'new-message') {
     pane = (
       <>
-        <Bar onBack={() => setInPane(false)}><h1 className="msg-barname">New message</h1></Bar>
-        <div className="msg-scroll" key="s2"><div className="msg-form"><PeoplePicker one label="To" chosen={[]} onChange={(people) => people[0] && void message(people[0].id)} /><p className="msg-fine">You can write to any neighbor who has opened Messages.</p></div></div>
+        <Bar onBack={toList} backLabel="Conversations" title="New message" />
+        <Scroll key="s2"><div className="msg-form"><PeoplePicker one label="To" chosen={[]} onChange={(people) => people[0] && void message(people[0].id)} /><p className="msg-fine">You can write to any neighbor who has opened Messages.</p></div></Scroll>
       </>
     );
   } else if (panel === 'new-room') {
     pane = (
       <>
-        <Bar onBack={() => setInPane(false)}><h1 className="msg-barname">New room</h1></Bar>
-        <div className="msg-scroll" key="s3"><NewRoom onStarted={(id) => { void refreshList(); open(id); }} /></div>
+        <Bar onBack={toList} backLabel="Conversations" title="New room" />
+        <Scroll key="s3"><NewRoom onStarted={(id) => { void refreshList(); open(id); }} /></Scroll>
       </>
     );
   } else if (panel === 'person' && person) {
     pane = (
       <>
-        <Bar narrowOnly={false} back="Back" onBack={() => (current ? setPanel('thread') : setInPane(false))}><h1 className="msg-barname">Neighbor</h1></Bar>
-        <div className="msg-scroll" key="s4"><PersonCard id={person} onMessage={(id) => void message(id)} onRoom={open} /></div>
+        <Bar backOn="always" backLabel="Back" onBack={() => (current ? setPanel('thread') : setInPane(false))} title="Neighbor" />
+        <Scroll key="s4"><PersonCard id={person} onMessage={(id) => void message(id)} onRoom={open} /></Scroll>
       </>
     );
   } else if (panel === 'details' && conversation && room) {
     pane = (
       <>
-        <Bar narrowOnly={false} back="Back to the room" onBack={() => setPanel('thread')}><h1 className="msg-barname">Room details</h1></Bar>
-        <div className="msg-scroll" key="s5">
+        <Bar backOn="always" backLabel="Back to the room" onBack={() => setPanel('thread')} title="Room details" />
+        <Scroll key="s5">
           <Details conversation={conversation} me={listing.me.id} onPerson={seePerson} onChanged={() => void refreshConversation(conversation.id)}
             onLeft={() => { setCurrent(null); setInPane(false); setPanel('thread'); void refreshList(); }} />
-        </div>
+        </Scroll>
       </>
     );
   } else if (conversation) {
@@ -597,43 +505,33 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
     const about = (): void => (room ? setPanel('details') : conversation.with ? seePerson(conversation.with.id) : undefined);
     pane = (
       <>
-        <Bar onBack={() => setInPane(false)}>
-          <button type="button" className="msg-head" onClick={about} aria-label={`${title}, details`}>
-            <Av id={conversation.with?.id ?? conversation.id} name={title} room={room} />
-            <span className="msg-main">
-              <span className="msg-barname">{title}</span>
-              {room ? <span className="msg-barsub">{peopleCount(conversation.people.length)}{conversation.purpose ? ` · ${conversation.purpose}` : ''}</span> : null}
-            </span>
-          </button>
-        </Bar>
-        <div className="msg-scroll msg-scroll--thread" key={`thread-${conversation.id}`} ref={scroller}><Thread conversation={conversation} newAfter={newAfter} onEarlier={() => void earlier()} /></div>
+        <Bar onBack={toList} backLabel="Conversations" leading={<Av id={conversation.with?.id ?? conversation.id} name={title} room={room} />}
+          title={title} kind={room ? 'place' : 'name'} line={room ? `${peopleCount(conversation.people.length)}${conversation.purpose ? ` · ${conversation.purpose}` : ''}` : null}
+          onOpen={about} openLabel={`${title}, details`} />
+        <Scroll className="msg-said" key={`thread-${conversation.id}`} ref={scroller}><Said conversation={conversation} newAfter={newAfter} onEarlier={() => void earlier()} /></Scroll>
         <Write key={`write-${conversation.id}`} to={title} onSend={say} />
       </>
     );
   } else {
-    pane = current ? null : <p className="msg-quiet msg-rest">Choose a conversation, or use + to start one.</p>;
+    pane = current ? null : <Scrollwork className="msg-rest" tone="faint" line="Choose a conversation, or use + to start one." />;
   }
 
   return (
-    <main className="msg" data-show={inPane ? 'pane' : 'list'}>
-      <section className="msg-list" aria-label="Conversations">
+    <Split as="main" className="msg" show={inPane ? 'main' : 'side'} sideLabel="Conversations" mainLabel="Conversation" side={(
+      <>
         <div className="msg-top">
           <h1 className="msg-title">Messages</h1>
-          <div className="msg-plus">
-            <button type="button" className="msg-round msg-round--accent" aria-label="New" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="plus" /></button>
-            {menu ? (
-              <div className="msg-menu" role="menu">
-                <button type="button" role="menuitem" onClick={() => show('new-message')}><span className="msg-ico"><Icon name="person" /></span><span><b>Message a neighbor</b><small>Between the two of you</small></span></button>
-                <button type="button" role="menuitem" onClick={() => show('new-room')}><span className="msg-ico"><Icon name="people" /></span><span><b>Start a room</b><small>A conversation for a group</small></span></button>
-              </div>
-            ) : null}
-          </div>
+          <Menu button={<IconButton icon={<IconPlus />} label="New" tone="accent" />}>
+            <MenuItem icon={<IconUser />} title="Message a neighbor" line="Between the two of you" onSelect={() => show('new-message')} />
+            <MenuItem icon={<IconUsers />} title="Start a room" line="A conversation for a group" onSelect={() => show('new-room')} />
+          </Menu>
         </div>
-        <label className="msg-search"><Icon name="search" size={16} /><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search" aria-label="Search conversations, neighbors and open rooms" /></label>
+        <Search className="msg-search" value={typed} onChange={(e) => setTyped(e.target.value)} label="Search conversations, neighbors and open rooms" />
         {reached ? null : <p className="msg-failed" role="alert">Messages can’t be reached right now.</p>}
-        <List listing={listing} current={panel === 'thread' ? current : null} typed={typed} found={found} onOpen={open} onJoin={(id) => void join(id)} onDecline={(id) => void decline(id)} onPerson={seePerson} />
-      </section>
-      <section className="msg-pane" aria-label="Conversation">{pane}</section>
-    </main>
+        <Conversations listing={listing} current={panel === 'thread' ? current : null} typed={typed} found={found} onOpen={open} onJoin={(id) => void join(id)} onDecline={(id) => void decline(id)} onPerson={seePerson} />
+      </>
+    )}>
+      {pane}
+    </Split>
   );
 }

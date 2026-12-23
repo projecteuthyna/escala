@@ -6,11 +6,11 @@ const PALMETTE = 'M 230.4 17.3 C 226.2 22.6 216.2 38.9 212.1 47 C 210.9 49.5 209
 
 // The one ornament: a hairline across its container with two palmettes lying
 // on it, each hairline running into a palmette's point. The palmette is traced
-// from the logo's scrollwork and set in currentColor. A divider between two
-// parts of a page. Never a border, never a pattern; use it sparingly.
+// from the building's scrollwork and set in currentColor. A divider between
+// two parts of a page, or between two days of a conversation.
 export function Ornament({
   size = 'md',              // the palmettes' height: 'sm' 16px · 'md' 22px · 'lg' 32px
-  tone = 'faint',           // the ink: 'faint' · 'warm' · 'secondary' · 'inherit'
+  tone = 'faint',           // the ink: 'faint' · 'quiet' · 'accent' · 'warm' · 'secondary' · 'inherit'
   label = null,             // an accessible name when the ornament stands for something; otherwise decorative
   className = '',
   ...rest

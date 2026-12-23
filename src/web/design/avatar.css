@@ -1,0 +1,23 @@
+/* Who or what a row is about. A person is round and takes one of four inks
+   from the building; a room is a stone tile with a marquee capital. */
+.es-avatar { flex: none; display: inline-grid; place-items: center; width: var(--control-round); height: var(--control-round); border-radius: var(--radius-pill);
+  font: var(--weight-medium) 14px/1 var(--font-sans); letter-spacing: 0.02em; color: var(--on-accent); user-select: none; }
+.es-avatar--xs { width: 22px; height: 22px; font-size: 9px; }
+.es-avatar--sm { width: 28px; height: 28px; font-size: 11px; }
+.es-avatar--lg { width: 76px; height: 76px; font-size: 26px; }
+.es-avatar--a { background: var(--verdigris-800); }
+.es-avatar--b { background: var(--cobalt-800); }
+.es-avatar--c { background: var(--charcoal-500); }
+.es-avatar--d { background: var(--amber-600); color: var(--charcoal-900); }
+/* On charcoal a hairline keeps the darker inks from sinking into the ground. */
+.es-ink .es-avatar:not(.es-avatar--tile) { box-shadow: 0 0 0 var(--border-hair) var(--charcoal-500); }
+/* The tile is stone on any ground, so it names the ramp and not a surface. */
+.es-avatar--tile { padding-top: 1px; border-radius: var(--radius-lg); background: var(--marble-200); border: var(--border-hair) solid var(--marble-400);
+  font: var(--weight-regular) 21px/1 var(--font-marquee); letter-spacing: 0.04em; color: var(--charcoal-700); }
+.es-avatar--tile.es-avatar--long { font-size: 16px; }
+.es-avatar--tile.es-avatar--xs { border-radius: var(--radius-sm); font-size: 12px; }
+.es-avatar--tile.es-avatar--xs.es-avatar--long { font-size: 9px; }
+.es-avatar--tile.es-avatar--sm { border-radius: var(--radius-md); font-size: 15px; }
+.es-avatar--tile.es-avatar--sm.es-avatar--long { font-size: 11px; }
+.es-avatar--tile.es-avatar--lg { border-radius: var(--radius-2xl); font-size: 40px; }
+.es-avatar--tile.es-avatar--lg.es-avatar--long { font-size: 30px; }

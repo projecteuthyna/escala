@@ -10,3 +10,8 @@
 .es-ornament--warm { color: var(--warm); }
 .es-ornament--secondary { color: var(--secondary); }
 .es-ornament--inherit { color: inherit; }
+/* Quiet and accent draw the hairline a step lighter than the palmettes. */
+.es-ornament--quiet { color: var(--border-strong); }
+.es-ornament--quiet::before, .es-ornament--quiet::after { background: var(--border-default); }
+.es-ornament--accent { color: var(--text-link); }
+.es-ornament--accent::before, .es-ornament--accent::after { background: var(--accent-highlight); }

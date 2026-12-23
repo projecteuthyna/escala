@@ -7,7 +7,7 @@
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { send } from '../api';
-import { Button, Field, Options, Person } from '../../design/components/index.js';
+import { Avatar, Bubble, Button, Field, Options, Person, Turn } from '../../design/components/index.js';
 import type { Profile } from '../membership';
 import { hueOf, initials } from '../messages';
 
@@ -90,10 +90,7 @@ export function ProfileForm({ arrived, first = false }: { arrived: Profile; firs
         </div>
         <p className="es-eyebrow">In Messages</p>
         <div className="profile-card">
-          <div className="msg-grp">
-            <span aria-hidden="true" className={`msg-av msg-av--sm msg-av-${hue}`}>{initials(shownName)}</span>
-            <div className="msg-col"><p className="msg-from">{shownName}</p><p className="msg-b">Is the roof deck open again?</p></div>
-          </div>
+          <Turn from={shownName} avatar={<Avatar name={shownName} mark={initials(shownName)} hue={hue} size="sm" />}><Bubble>Is the roof deck open again?</Bubble></Turn>
         </div>
         <p className="es-field__hint">Your name is always shown on your messages.</p>
       </aside>

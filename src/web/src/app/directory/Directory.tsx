@@ -6,8 +6,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 // Named by its own file: the components' type declarations leave the icons out.
-import { IconSearch } from '../../../design/components/Icons.jsx';
-import { Person } from '../../../design/components/index.js';
+import { Person, Search } from '../../../design/components/index.js';
 import type { Entry } from '../../membership';
 import { hueOf } from '../../messages';
 import { count } from '../../site/results';
@@ -27,10 +26,7 @@ export function Directory({ arrived }: { arrived: Entry[] | null }) {
       <p className="es-value--small">{count(arrived.length, 'neighbor', 'neighbors')}</p>
       {listed ? null : <p className="directory-me">You’re not listed. <Link href="/profile" prefetch={false}>Change that in your profile.</Link></p>}
       {arrived.length > 0 ? (
-        <label className="msg-search">
-          <IconSearch size={16} />
-          <input type="search" placeholder="Search" aria-label="Search the directory" value={typed} onChange={(event) => setTyped(event.target.value)} />
-        </label>
+        <Search className="directory-search" label="Search the directory" value={typed} onChange={(event) => setTyped(event.target.value)} />
       ) : null}
       <ul>
         {shown.map((entry) => (

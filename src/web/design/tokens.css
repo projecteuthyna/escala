@@ -35,12 +35,14 @@
   --amber-050: #fcf7ee;
   --carmine-700: #8a2730;
   --carmine-600: #a8323a;
+  --carmine-200: #f0a8ae;
   --surface-flat: var(--marble-100);
   --surface-raised: var(--marble-050);
   --surface-recessed: var(--marble-200);
   --surface-ink: var(--charcoal-900);
   --surface-ink-raised: var(--charcoal-750);
   --surface-wood: var(--amber-050);
+  --surface-own: var(--cobalt-900);
   --text-strong: var(--charcoal-900);
   --text-body: var(--charcoal-700);
   --text-muted: var(--charcoal-500);
@@ -53,18 +55,22 @@
   --border-faint: var(--marble-300);
   --border-default: var(--marble-400);
   --border-strong: var(--marble-500);
+  --border-on-ink: var(--charcoal-700);
   --accent: var(--cobalt-600);
   --accent-hover: var(--cobalt-800);
   --accent-active: var(--cobalt-900);
   --accent-tint-soft: var(--cobalt-050);
   --accent-highlight: var(--cobalt-200);
+  --accent-on-ink: var(--cobalt-700);
   --secondary: var(--verdigris-600);
   --secondary-strong: var(--verdigris-800);
   --highlight: var(--lime-500);
   --highlight-text: var(--lime-700);
+  --highlight-on: var(--charcoal-900);
   --warm: var(--amber-600);
   --critical: var(--carmine-600);
   --critical-strong: var(--carmine-700);
+  --critical-on-ink: var(--carmine-200);
   --scrim: rgba(20, 21, 24, 0.42);
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -79,6 +85,8 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
   --radius-pill: 999px;
   --shadow-sm: 0 1px 2px rgba(20, 21, 24, 0.07), 0 1px 1px rgba(20, 21, 24, 0.04);
   --shadow-md: 0 1px 2px rgba(20, 21, 24, 0.06), 0 6px 20px rgba(20, 21, 24, 0.08);
@@ -86,12 +94,14 @@
   --shadow-lg: 0 4px 10px rgba(20, 21, 24, 0.08), 0 18px 36px rgba(20, 21, 24, 0.12);
   --shadow-xl: 0 24px 60px rgba(20, 21, 24, 0.22);
   --ring: 0 0 0 3px rgba(37, 80, 192, 0.32);
+  --ring-on-ink: 0 0 0 3px rgba(199, 211, 243, 0.55);
   --ring-critical: 0 0 0 3px rgba(168, 50, 58, 0.3);
   --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-row: 0.9375rem;
   --text-base: 1rem;
+  --text-name: 1.0625rem;
   --text-md: 1.125rem;
   --text-lg: 1.25rem;
   --text-xl: 1.5rem;
@@ -117,5 +127,6 @@
   --width-read: 40rem;
   --control-sm: 32px;
   --control-md: 36px;
+  --control-round: 40px;
   --control-lg: 44px;
 }

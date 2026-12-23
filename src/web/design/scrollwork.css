@@ -1,0 +1,19 @@
+/* The building's scrollwork at a threshold. The two pieces are the Brand
+   group's ornament rasters used as masks over a fill, so they take an ink
+   from the page. Whatever serves the page says where the two files are:
+   --scrollwork-top and --scrollwork-bottom, each a url(). */
+.es-scrollwork { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.es-scrollwork__top, .es-scrollwork__bottom { flex: none; display: block; width: var(--es-scrollwork-width, 168px); max-width: 100%; background-color: currentColor;
+  -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.es-scrollwork__top { aspect-ratio: 893 / 332; -webkit-mask-image: var(--scrollwork-top); mask-image: var(--scrollwork-top); }
+.es-scrollwork__bottom { aspect-ratio: 893 / 333; -webkit-mask-image: var(--scrollwork-bottom); mask-image: var(--scrollwork-bottom); }
+.es-scrollwork--ink > span { color: var(--charcoal-900); }
+.es-scrollwork--faint > span { color: var(--marble-500); }
+.es-scrollwork--reverse > span { color: var(--marble-400); opacity: 0.8; }
+.es-scrollwork--cobalt > span { color: var(--cobalt-700); }
+:where(.es-scrollwork) p { margin: 0; max-width: 34rem; }
+.es-scrollwork__top:not(:last-child) { margin-bottom: var(--space-3); }
+.es-scrollwork__bottom:not(:first-child) { margin-top: var(--space-3); }
+.es-scrollwork__title { font: var(--weight-regular) var(--text-lg)/var(--leading-snug) var(--font-marquee); letter-spacing: var(--tracking-marquee); text-transform: uppercase; color: var(--text-strong); overflow-wrap: anywhere; }
+.es-scrollwork__line { margin-top: var(--space-1); font: italic var(--weight-regular) var(--text-base)/1.4 var(--font-serif); color: var(--text-muted); }
+.es-scrollwork__note { margin-top: 6px; font: var(--font-meta); line-height: 1.4; color: var(--text-muted); }

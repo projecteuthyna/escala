@@ -1,0 +1,19 @@
+/* A short menu that opens from a button. The sheet is marble with a shadow,
+   whatever surface the button sits on. */
+.es-menu { position: relative; display: inline-block; }
+.es-menu__sheet { position: absolute; top: calc(100% + var(--space-2)); z-index: 5; width: 290px; max-width: calc(100vw - 2 * var(--space-4)); padding: 6px;
+  background: var(--surface-raised); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); animation: es-menu-in var(--dur-fast) var(--ease-standard); }
+.es-menu__sheet--end { right: 0; }
+.es-menu__sheet--start { left: 0; }
+@keyframes es-menu-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .es-menu__sheet { animation: none; } }
+.es-menu__item { display: flex; align-items: center; gap: var(--space-3); width: 100%; margin: 0; padding: 10px 12px; border: 0; border-radius: var(--radius-lg);
+  background: none; font: inherit; text-align: left; color: var(--text-strong); cursor: pointer; }
+.es-menu__item:hover { background: var(--surface-recessed); }
+.es-menu__item:focus-visible { outline: none; border-radius: var(--radius-lg); box-shadow: var(--ring); }
+.es-menu__icon { flex: none; display: grid; place-items: center; width: var(--control-round); height: var(--control-round); border-radius: var(--radius-pill);
+  background: var(--accent-tint-soft); color: var(--accent-hover); }
+.es-menu__icon svg { width: 20px; height: 20px; }
+.es-menu__words { flex: 1; min-width: 0; }
+.es-menu__title { display: block; font: var(--font-row-strong); line-height: 1.3; color: var(--text-strong); }
+.es-menu__line { display: block; font: var(--font-small); line-height: 1.35; color: var(--text-muted); }

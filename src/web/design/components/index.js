@@ -16,3 +16,14 @@ export { Field } from './Field.jsx';
 export { Facts } from './Facts.jsx';
 export { Tabs } from './Tabs.jsx';
 export { Person } from './Person.jsx';
+
+export { Avatar } from './Avatar.jsx';
+export { Badge } from './Badge.jsx';
+export { IconButton } from './IconButton.jsx';
+export { Search } from './Search.jsx';
+export { Chip } from './Chip.jsx';
+export { List, Row } from './Row.jsx';
+export { Menu, MenuItem } from './Menu.jsx';
+export { Thread, Turn, Bubble, Marker } from './Thread.jsx';
+export { Scrollwork } from './Scrollwork.jsx';
+export { Split, Scroll, Bar } from './Split.jsx';
