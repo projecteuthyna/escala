@@ -55,7 +55,10 @@ The site is at `insideescala.com`. It also answers at
 `www.insideescala.com` and at `escala.projecteuthyna.com`, the name it had
 first and the one residents were given; the site's server sends a request
 to either of those on to the same page at `insideescala.com`
-(`src/web/next.config.ts`), so a session is only ever kept there.
+(`src/web/next.config.ts`), so a session is only ever kept there. The one
+exception is `escala.projecteuthyna.com` by itself, with no path: residents
+were given it as the place to take the first survey, so it leads to
+`/surveys/resident-app`.
 
 The DNS for both domains is at Porkbun, which Frank holds. The TXT records
 carry the Container App's `customDomainVerificationId`, which is how Azure

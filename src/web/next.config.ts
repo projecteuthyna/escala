@@ -7,11 +7,15 @@ import type { NextConfig } from 'next';
 const api = process.env.ESCALA_API_URL ?? 'http://127.0.0.1:8081';
 
 // The site's address, and the other names it answers to: the one it had
-// first, which residents were given, and `www`. A request to one of those is
-// sent on to the same page at the site's address, so a session is only ever
-// kept there.
+// first and `www`. A request to one of those is sent on to the same page at
+// the site's address, so a session is only ever kept there.
 const address = 'insideescala.com';
-const otherNames = ['escala.projecteuthyna.com', 'www.insideescala.com'];
+const firstName = 'escala.projecteuthyna.com';
+const otherNames = [firstName, 'www.insideescala.com'];
+
+// The first survey. Residents were given the site's first name as the place
+// to take it, so that name by itself still leads to it.
+const firstSurvey = '/surveys/resident-app';
 
 const config: NextConfig = {
   // A self-contained server, copied into the image without node_modules.
@@ -27,15 +31,15 @@ const config: NextConfig = {
   // nothing here answers it.
   async redirects() {
     return [
+      { source: '/', has: [{ type: 'host' as const, value: firstName }], destination: `https://${address}${firstSurvey}`, permanent: false },
       ...otherNames.map((name) => ({
         source: '/:path*',
         has: [{ type: 'host' as const, value: name }],
         destination: `https://${address}/:path*`,
         permanent: false,
       })),
-      // The first survey's address from when it was the only one, which is
-      // the address residents were given.
-      { source: '/survey', destination: '/surveys/resident-app', permanent: false },
+      // The first survey's address from when it was the only one.
+      { source: '/survey', destination: firstSurvey, permanent: false },
     ];
   },
 
