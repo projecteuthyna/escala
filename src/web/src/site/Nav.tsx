@@ -8,12 +8,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Me } from '../api';
 
-const PLACES: ReadonlyArray<{ href: string; name: string; for?: 'governance' | 'messages' | 'directory' | 'membership' }> = [
+const PLACES: ReadonlyArray<{ href: string; name: string; for?: 'membership' }> = [
   { href: '/', name: 'Suggestion box' },
   { href: '/surveys', name: 'Surveys' },
-  { href: '/messages', name: 'Messages', for: 'messages' },
-  { href: '/directory', name: 'Directory', for: 'directory' },
-  { href: '/governance', name: 'Governance', for: 'governance' },
+  { href: '/messages', name: 'Messages' },
+  { href: '/directory', name: 'Directory' },
+  { href: '/governance', name: 'Governance' },
   { href: '/membership', name: 'Membership', for: 'membership' },
 ];
 

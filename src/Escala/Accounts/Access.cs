@@ -17,18 +17,16 @@ public static class Access
     /// <summary>The survey's results, and what can be done about misuse.</summary>
     public static bool MaySeeResults(ClaimsPrincipal user) => Holds(user, Roles.Admin);
 
-    /// <summary>The governance section, while it is being written.</summary>
-    public static bool MaySeeGovernance(ClaimsPrincipal user) => Holds(user, Roles.Admin);
+    /// <summary>Messages, for anyone signed in. They are for members, which is checked where they are served.</summary>
+    public static bool MayUseMessages(ClaimsPrincipal user) => SignedIn(user);
 
-    /// <summary>Messages, while they are being tried out.</summary>
-    public static bool MayUseMessages(ClaimsPrincipal user) => Holds(user, Roles.Admin);
-
-    /// <summary>Asking to become a member, and what members have, while it is being tried out.</summary>
-    public static bool MayBecomeAMember(ClaimsPrincipal user) => Holds(user, Roles.Admin);
+    /// <summary>Asking to become a member, and what members have: anyone signed in.</summary>
+    public static bool MayBecomeAMember(ClaimsPrincipal user) => SignedIn(user);
 
     /// <summary>Saying who is a member.</summary>
     public static bool MayKeepTheMembership(ClaimsPrincipal user) => Holds(user, Roles.Admin);
 
-    private static bool Holds(ClaimsPrincipal user, string role) =>
-        user.Identity?.IsAuthenticated == true && user.HasClaim(SignIn.Claims.Role, role);
+    private static bool SignedIn(ClaimsPrincipal user) => user.Identity?.IsAuthenticated == true;
+
+    private static bool Holds(ClaimsPrincipal user, string role) => SignedIn(user) && user.HasClaim(SignIn.Claims.Role, role);
 }

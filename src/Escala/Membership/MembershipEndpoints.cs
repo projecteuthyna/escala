@@ -15,7 +15,7 @@ public static class MembershipEndpoints
 
     public static void MapMembership(this WebApplication app)
     {
-        // For the accounts that may become members. To anyone else there is nothing here.
+        // For anyone signed in. To anyone else there is nothing here.
         var mine = app.MapGroup("/api/membership").AddEndpointFilter(async (context, next) =>
         {
             var http = context.HttpContext;

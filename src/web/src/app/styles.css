@@ -370,6 +370,7 @@ input.msg-field:focus-visible, .msg-field:focus-within { outline: none; border-c
 /* Becoming a member: the welcome's layout, with the one next step between the scrollwork. */
 .join .welcome-text { padding-bottom: var(--space-8); }
 .welcome p.join-aside { font: var(--font-small); color: var(--text-muted); margin: 0; max-width: none; }
+.welcome p.join-new { margin-top: var(--space-5); }
 .welcome p.join-over { font: var(--font-row); color: var(--text-strong); margin: calc(-1 * var(--space-3)) 0 var(--space-6); max-width: 38ch; }
 /* The way on, the one line and the code keep to the welcome's narrow column. */
 .join-choices, .join-ask { width: 100%; max-width: 26rem; margin: 0 0 var(--space-2); }

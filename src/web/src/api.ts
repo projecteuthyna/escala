@@ -7,8 +7,6 @@ export interface Me {
   email: string;
   /** Whether this account may see the survey's results. */
   results: boolean;
-  /** Whether this account may see the governance section. */
-  governance: boolean;
   /** Whether this account may use messages. */
   messages: boolean;
   /** Whether this account may see the directory. */

@@ -1,25 +1,45 @@
 // What a page for members does with whoever comes: someone not signed in is
-// asked to, someone who is not a member yet finds the way to become one, a
+// told what the page is and asked to, someone who is not a member yet finds the way to become one, a
 // new member chooses what neighbors see of them, and a member gets the page.
 
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import type { Me } from '../api';
 import { readMembership, readProfile, whoIsHere } from '../server/api';
+import { Button } from '../../design/components/index.js';
 import { Join } from './Join';
-import { Page } from './Page';
+import { Page, Scrollwork } from './Page';
 import { ProfileForm } from './ProfileForm';
 
 /**
  * `path` is the page's own address, `may` whether the page is there for this
  * account at all, and `feature` its name as a sentence starts with it.
- * `fill` is the page's own, for one that takes the whole window.
+ * `fill` is the page's own, for one that takes the whole window. `invite` is
+ * what signing in is for, said to someone who has not: a page without it sends
+ * them straight to sign in.
  */
 export async function forMembers(
-  path: string, feature: string, may: (me: Me) => boolean, page: (me: Me) => Promise<ReactNode>, fill = false,
+  path: string, feature: string, may: (me: Me) => boolean, page: (me: Me) => Promise<ReactNode>, fill = false, invite?: string,
 ): Promise<ReactNode> {
   const me = await whoIsHere();
-  if (!me) redirect(`/signin?return=${encodeURIComponent(path)}`);
+  const signIn = `/signin?return=${encodeURIComponent(path)}`;
+  if (!me) {
+    if (!invite) redirect(signIn);
+    return (
+      <Page>
+        <main className="welcome join">
+          <Scrollwork at="top" />
+          <div className="welcome-text">
+            <h1>{feature} for members</h1>
+            <p>{invite}</p>
+            <Button size="lg" href={signIn}>Sign in</Button>
+            <p className="join-aside join-new">New here? <Button variant="link" href={signIn}>Create an account</Button></p>
+          </div>
+          <Scrollwork at="bottom" />
+        </main>
+      </Page>
+    );
+  }
   if (!may(me)) notFound();
   const mine = await readMembership();
   if (!mine) notFound();

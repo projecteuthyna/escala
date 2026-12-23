@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
 import { Brief, Briefs } from '../../../design/components/index.js';
 import { RULES_HREF, type RoleSlug, documentHref, roleHref } from '../../governance';
 import { whoIsHere } from '../../server/api';
@@ -39,13 +38,9 @@ const DOCUMENTS: ReadonlyArray<{ href: string; how: string; name: string; about:
   },
 ];
 
-// For the accounts allowed to see the governance section while it is being
-// written. Anyone else signed in finds nothing here, and someone not signed
-// in is asked to.
+// For everyone, signed in or not.
 export default async function GovernancePage() {
   const me = await whoIsHere();
-  if (!me) redirect('/signin?return=%2Fgovernance');
-  if (!me.governance) notFound();
   return (
     <Page me={me}>
       <main className="gov">
