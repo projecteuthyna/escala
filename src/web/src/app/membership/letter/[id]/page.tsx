@@ -24,7 +24,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
           <img src="/assets/brand/wordmark-ink.svg" alt="Inside Escala" width={132} height={44} />
           <Ornament />
           <p className="letter-to">{waiting.wrote}</p>
-          <p>You asked to join Inside Escala. Sign in at escala.projecteuthyna.com and enter this code to finish.</p>
+          <p>You asked to join Inside Escala. Sign in at insideescala.com and enter this code to finish.</p>
           <p className="letter-code">{spaced(waiting.code)}</p>
           <p className="es-value--small">Expires {longDay(waiting.expiresOn)}, {waiting.expiresOn.slice(0, 4)}</p>
           <p className="letter-foot">Inside Escala is operated by Project Euthyna, Inc. It is not run by the Association or its management company.</p>
