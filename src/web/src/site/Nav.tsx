@@ -8,11 +8,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Me } from '../api';
 
-const PLACES: ReadonlyArray<{ href: string; name: string; for?: 'governance' | 'messages' }> = [
+const PLACES: ReadonlyArray<{ href: string; name: string; for?: 'governance' | 'messages' | 'directory' | 'membership' }> = [
   { href: '/', name: 'Suggestion box' },
   { href: '/surveys', name: 'Surveys' },
   { href: '/messages', name: 'Messages', for: 'messages' },
+  { href: '/directory', name: 'Directory', for: 'directory' },
   { href: '/governance', name: 'Governance', for: 'governance' },
+  { href: '/membership', name: 'Membership', for: 'membership' },
 ];
 
 /** Whether a page is a place, or under it. */

@@ -64,7 +64,7 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
     }
 
     /// <summary>Someone made up for one test, and their browser.</summary>
-    private sealed class Neighbour(Factory factory, string name, bool admin = true)
+    private sealed class Neighbor(Factory factory, string name, bool admin = true)
     {
         public Guid Id { get; } = Guid.NewGuid();
         public string Name { get; } = $"{name} {Guid.NewGuid():N}"[..(name.Length + 9)];
@@ -79,15 +79,45 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
             }
         }
 
-        public async Task<T> Get<T>(string path) => (await Browser.GetFromJsonAsync<T>($"/api/messages{path}", Ct))!;
-        public async Task<HttpStatusCode> Status(string path) => (await Browser.GetAsync($"/api/messages{path}", Ct)).StatusCode;
-        public async Task<HttpStatusCode> Post(string path, object? body = null) => (await Browser.PostAsJsonAsync($"/api/messages{path}", body ?? new { }, Ct)).StatusCode;
-        public async Task<T> Post<T>(string path, object body) => (await (await Browser.PostAsJsonAsync($"/api/messages{path}", body, Ct)).Content.ReadFromJsonAsync<T>(Ct))!;
+        private Task? member;
+
+        /// <summary>Messages are for members, so whoever may use them asks to be one and is confirmed, once.</summary>
+        private Task Member() => member ??= admin ? Become() : Task.CompletedTask;
+
+        private async Task Become()
+        {
+            await Browser.PostAsJsonAsync("/api/membership/ask", new { way = "desk", wrote = Name }, Ct);
+            await Browser.PostAsJsonAsync($"/api/membership/kept/{Id}/confirm", new { }, Ct);
+        }
+
+        public async Task<T> Get<T>(string path)
+        {
+            await Member();
+            return (await Browser.GetFromJsonAsync<T>($"/api/messages{path}", Ct))!;
+        }
+
+        public async Task<HttpStatusCode> Status(string path)
+        {
+            await Member();
+            return (await Browser.GetAsync($"/api/messages{path}", Ct)).StatusCode;
+        }
+
+        public async Task<HttpStatusCode> Post(string path, object? body = null)
+        {
+            await Member();
+            return (await Browser.PostAsJsonAsync($"/api/messages{path}", body ?? new { }, Ct)).StatusCode;
+        }
+
+        public async Task<T> Post<T>(string path, object body)
+        {
+            await Member();
+            return (await (await Browser.PostAsJsonAsync($"/api/messages{path}", body, Ct)).Content.ReadFromJsonAsync<T>(Ct))!;
+        }
 
         /// <summary>Opens messages, which is what makes someone findable.</summary>
         public Task<Listing> List() => Get<Listing>("");
         public Task<Conversation> Read(Guid conversation) => Get<Conversation>($"/conversations/{conversation}");
-        public async Task<Guid> StartRoom(string name, bool open = true, params Neighbour[] invite) =>
+        public async Task<Guid> StartRoom(string name, bool open = true, params Neighbor[] invite) =>
             (await Post<Started>("/rooms", new { name, open, invite = invite.Select(n => n.Id) })).Id;
         public Task<HttpStatusCode> Say(Guid conversation, string text) => Post($"/conversations/{conversation}/messages", new { text });
         public Task<HttpStatusCode> Join(Guid conversation) => Post($"/conversations/{conversation}/join");
@@ -98,7 +128,7 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private Neighbour Someone(string name, bool admin = true) => new(factory, name, admin);
+    private Neighbor Someone(string name, bool admin = true) => new(factory, name, admin);
 
     private static void NeedsPostgres() => Assert.SkipWhen(string.IsNullOrEmpty(Factory.Postgres), "ESCALA_TEST_POSTGRES is not set.");
 

@@ -83,7 +83,7 @@ test('accepting an invitation joins the room', async () => {
 });
 
 test('Messages is in the navigation only for the accounts that may use them', () => {
-  const me = { name: 'Ada Example', email: 'ada@example.com', results: false, governance: false };
+  const me = { name: 'Ada Example', email: 'ada@example.com', results: false, governance: false, directory: false, membership: false, member: false };
   const { rerender } = render(<Nav me={{ ...me, messages: false }} />);
   expect(screen.queryByText('Messages')).toBeNull();
 

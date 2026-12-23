@@ -165,6 +165,43 @@ public static class Database
         );
         create index notices_account on notices (account_id, message);
         """,
+        // Membership. A row is an account that has asked to be a member: what
+        // it asked and wrote, the code made for it, and once it is a member,
+        // the name the app keeps for it and what the directory shows of it.
+        // A change is a name or a unit a member changed, until it has been seen.
+        """
+        create table memberships (
+            account_id uuid primary key,
+            name text not null,
+            email text not null default '',
+            state text not null check (state in ('asking', 'code', 'member', 'closed')),
+            way text not null check (way in ('email', 'desk')),
+            wrote text not null,
+            note text not null default '' check (note in ('', 'no-email', 'declined', 'ended')),
+            code text,
+            code_to text not null default '',
+            code_expires_on date,
+            code_ready_at timestamptz,
+            code_tries int not null default 0,
+            asked_at timestamptz not null default now(),
+            member_at timestamptz,
+            closed_at timestamptz,
+            welcomed_at timestamptz,
+            listed boolean not null default false,
+            unit text not null default '',
+            shown_email text not null default ''
+        );
+        create index memberships_state on memberships (state);
+        create table membership_changes (
+            id bigserial primary key,
+            account_id uuid not null references memberships (account_id) on delete cascade,
+            what text not null check (what in ('name', 'unit')),
+            was text not null,
+            became text not null,
+            at timestamptz not null default now(),
+            seen_at timestamptz
+        );
+        """,
     ];
 
     /// <summary>

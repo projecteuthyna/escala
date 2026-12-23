@@ -11,6 +11,12 @@ export interface Me {
   governance: boolean;
   /** Whether this account may use messages. */
   messages: boolean;
+  /** Whether this account may see the directory. */
+  directory: boolean;
+  /** Whether this account keeps the membership. */
+  membership: boolean;
+  /** Whether this account is a member. */
+  member: boolean;
 }
 
 /** One of the pages under Who does what, as it is kept. */

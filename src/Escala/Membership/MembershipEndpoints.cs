@@ -1,0 +1,110 @@
+using System.Security.Claims;
+using Escala.Accounts;
+using Escala.Surveys;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Escala.Membership;
+
+public static class MembershipEndpoints
+{
+    private sealed record AskGiven(string? Way, string? Wrote);
+    private sealed record CodeGiven(string? Code);
+    private sealed record ProfileGiven(string? Name, bool? Listed, string? Unit, string? Email);
+    private sealed record ToGiven(string? To);
+
+    public static void MapMembership(this WebApplication app)
+    {
+        // For the accounts that may become members. To anyone else there is nothing here.
+        var mine = app.MapGroup("/api/membership").AddEndpointFilter(async (context, next) =>
+        {
+            var http = context.HttpContext;
+            if (!Access.MayBecomeAMember(http.User) || SurveyEndpoints.AccountOf(http.User) is null)
+            {
+                return Results.NotFound();
+            }
+            return http.RequestServices.GetService<MembershipStore>() is null
+                ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable)
+                : await next(context);
+        }).WithMetadata(new RequestSizeLimitAttribute(16 * 1024));
+        // The filters have seen that there is a store and someone signed in, so the handlers take both as given.
+        static MembershipStore Store(HttpContext context) => context.RequestServices.GetRequiredService<MembershipStore>();
+        static Guid Id(HttpContext context) => SurveyEndpoints.AccountOf(context.User)!.Value;
+        static IResult Done(bool done) => done ? Results.NoContent() : Results.NotFound();
+
+        mine.MapGet("", (HttpContext context, CancellationToken cancellationToken) => Store(context).MineAsync(Id(context), cancellationToken));
+
+        mine.MapPost("/ask", async (AskGiven given, HttpContext context, CancellationToken cancellationToken) =>
+        {
+            if (given.Way is not (MembershipStore.ByEmail or MembershipStore.AtTheDesk) || Trimmed(given.Wrote, MembershipStore.LongestWritten) is not { Length: > 0 } wrote)
+            {
+                return Results.BadRequest();
+            }
+            var email = context.User.FindFirstValue(SignIn.Claims.Email) ?? "";
+            var name = context.User.FindFirstValue(SignIn.Claims.Name) is { Length: > 0 } signedUpAs ? signedUpAs.Trim() : email;
+            return await Store(context).AskAsync(Id(context), name, email, given.Way, wrote, cancellationToken) ? Results.NoContent() : Results.Conflict();
+        });
+
+        mine.MapPost("/start-over", async (HttpContext context, CancellationToken cancellationToken) =>
+        {
+            await Store(context).StartOverAsync(Id(context), cancellationToken);
+            return Results.NoContent();
+        });
+
+        mine.MapPost("/code", async (CodeGiven given, HttpContext context, CancellationToken cancellationToken) =>
+            await Store(context).EnterAsync(Id(context), given.Code ?? "", cancellationToken) switch
+            {
+                Entered.In => Results.NoContent(),
+                Entered.Wrong => Results.BadRequest(),
+                _ => Results.StatusCode(StatusCodes.Status410Gone),
+            });
+
+        mine.MapGet("/profile", async (HttpContext context, CancellationToken cancellationToken) =>
+            await Store(context).ProfileAsync(Id(context), cancellationToken) is { } profile ? Results.Ok(profile) : Results.NotFound());
+
+        mine.MapPost("/profile", async (ProfileGiven given, HttpContext context, CancellationToken cancellationToken) =>
+        {
+            if (Trimmed(given.Name, MembershipStore.LongestName) is not { Length: > 0 } name
+                || Trimmed(given.Unit, MembershipStore.LongestUnit) is not { } unit
+                || Trimmed(given.Email, MembershipStore.LongestEmail) is not { } email
+                || (email.Length > 0 && !LooksLikeAnAddress(email)))
+            {
+                return Results.BadRequest();
+            }
+            return Done(await Store(context).KeepProfileAsync(Id(context), name, given.Listed ?? false, unit, email, cancellationToken));
+        });
+
+        // The directory is for members.
+        mine.MapGet("/directory", async (HttpContext context, CancellationToken cancellationToken) =>
+            await Store(context).NameOfMemberAsync(Id(context), cancellationToken) is null
+                ? Results.NotFound()
+                : Results.Ok(await Store(context).DirectoryAsync(Id(context), cancellationToken)));
+
+        // For whoever keeps the membership.
+        var kept = mine.MapGroup("/kept").AddEndpointFilter(async (context, next) =>
+            Access.MayKeepTheMembership(context.HttpContext.User) ? await next(context) : Results.NotFound());
+
+        kept.MapGet("", (HttpContext context, CancellationToken cancellationToken) => Store(context).OverviewAsync(cancellationToken));
+        kept.MapPost("/{id:guid}/confirm", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>
+            Done(await Store(context).ConfirmAsync(id, cancellationToken)));
+        kept.MapPost("/{id:guid}/code", async (Guid id, ToGiven given, HttpContext context, CancellationToken cancellationToken) =>
+            Trimmed(given.To, MembershipStore.LongestEmail) is not { } to || (to.Length > 0 && !LooksLikeAnAddress(to))
+                ? Results.BadRequest()
+                : Done(await Store(context).MakeCodeAsync(id, to, cancellationToken)));
+        kept.MapPost("/{id:guid}/left", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>
+            Done(await Store(context).LeftAtDeskAsync(id, cancellationToken)));
+        kept.MapPost("/{id:guid}/send-back", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>
+            Done(await Store(context).CloseAsync(id, "no-email", cancellationToken)));
+        kept.MapPost("/{id:guid}/decline", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>
+            Done(await Store(context).CloseAsync(id, "declined", cancellationToken)));
+        kept.MapPost("/{id:guid}/end", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>
+            Done(await Store(context).EndAsync(id, cancellationToken)));
+        kept.MapPost("/changes/{id:long}/seen", async (long id, HttpContext context, CancellationToken cancellationToken) =>
+            Done(await Store(context).SeenAsync(id, cancellationToken)));
+    }
+
+    /// <summary>What was written, without the space around it, or null when it is longer than it may be.</summary>
+    private static string? Trimmed(string? written, int longest) => (written ?? "").Trim() is { } text && text.Length <= longest ? text : null;
+
+    private static bool LooksLikeAnAddress(string email) =>
+        email.IndexOf('@') is > 0 and var at && at == email.LastIndexOf('@') && at < email.Length - 1 && !email.Any(char.IsWhiteSpace);
+}
