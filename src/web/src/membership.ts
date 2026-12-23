@@ -22,10 +22,13 @@ export interface Entry { id: string; name: string; unit: string; email: string; 
 
 export interface Asking { id: string; name: string; email: string; way: 'email' | 'desk'; wrote: string; askedAt: string }
 export interface Waiting extends Omit<Asking, 'askedAt'> { code: string; codeTo: string; expiresOn: string; readyAt?: string }
-export interface Joined { id: string; name: string; email: string; memberAt: string; listed: boolean; unit: string }
+/** `invitation` is the invitation code they came in by, when they did. */
+export interface Joined { id: string; name: string; email: string; memberAt: string; listed: boolean; unit: string; invitation: string }
 export interface Closed { id: string; name: string; email: string; note: 'no-email' | 'declined' | 'ended'; closedAt: string }
 export interface Change { id: number; account: string; name: string; what: 'name' | 'unit'; was: string; became: string; at: string }
-export interface Kept { asking: Asking[]; waiting: Waiting[]; members: Joined[]; closed: Closed[]; changes: Change[] }
+/** An invitation code and who has used it. `over` says why it can no longer be used, when it can't. A name is empty once the account is gone. */
+export interface Invitation { code: string; note: string; max: number; madeAt: string; expiresOn: string; over: '' | 'full' | 'expired' | 'canceled'; used: Array<{ name: string; at: string }> }
+export interface Kept { asking: Asking[]; waiting: Waiting[]; members: Joined[]; closed: Closed[]; changes: Change[]; invitations: Invitation[] }
 
 /** A code as it is read off paper: in fours. */
 export const spaced = (code: string): string => code.replace(/(.{4})(?=.)/g, '$1 ');

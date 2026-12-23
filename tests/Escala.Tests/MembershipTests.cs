@@ -34,6 +34,9 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         public async Task<HttpStatusCode> Post(string path, object? body = null) => (await Browser.PostAsJsonAsync($"/api/membership{path}", body ?? new { }, Ct)).StatusCode;
 
         public Task<Mine> Mine() => Get<Mine>("");
+        public Task<HttpStatusCode> Invited(string code) => Post("/invitation", new { code });
+        public async Task<string> Invite(int max, string note = "") =>
+            (await (await Browser.PostAsJsonAsync("/api/membership/kept/invitations", new { max, note }, Ct)).Content.ReadFromJsonAsync<Made>(Ct))!.Code;
         public Task<HttpStatusCode> Ask(string way) => Post("/ask", new { way, wrote = $"{Name}, 0000" });
         public Task<Overview> Kept() => Get<Overview>("/kept");
         public Task<HttpStatusCode> Keep(string name, bool listed = false, string unit = "", string email = "", string phone = "", string about = "") =>
@@ -41,6 +44,7 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
     }
 
     private sealed record Me(string Name, bool Member, bool Directory, bool Membership);
+    private sealed record Made(string Code);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -141,6 +145,69 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         }
         Assert.Equal(HttpStatusCode.Gone, await ada.Post("/code", new { code }));
         Assert.Equal("code", (await ada.Mine()).State);
+    }
+
+    [Fact]
+    public async Task An_invitation_code_makes_a_member_of_whoever_enters_it_until_it_is_full()
+    {
+        NeedsPostgres();
+        var (ada, grace, hedy, keeper) = (Someone("Ada"), Someone("Grace"), Someone("Hedy"), Someone("Keeper"));
+        Assert.Equal(HttpStatusCode.NotFound, await Someone("Resident", admin: false).Post("/kept/invitations", new { max = 1, note = "" }));
+        Assert.Equal(HttpStatusCode.BadRequest, await keeper.Post("/kept/invitations", new { max = 0, note = "" }));
+
+        var code = await keeper.Invite(2, "For two made-up people");
+        Assert.Equal(8, code.Length);
+        Assert.Equal(HttpStatusCode.BadRequest, await ada.Invited("NOSUCH22"));
+
+        // The code goes in as it is read: in fours, in any case. Someone with a request open comes in all the same.
+        await ada.Ask("desk");
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Invited($"{code[..4].ToLowerInvariant()} {code[4..]}"));
+        Assert.Equal(new Mine("member", null, null, null, false), await ada.Mine());
+        Assert.Equal(HttpStatusCode.Conflict, await ada.Invited(code));
+
+        var kept = await keeper.Kept();
+        Assert.Equal(code, kept.Members.Single(m => m.Id == ada.Id).Invitation);
+        Assert.DoesNotContain(kept.Asking, a => a.Id == ada.Id);
+        var made = kept.Invitations.Single(i => i.Code == code);
+        Assert.Equal(("For two made-up people", 2, ""), (made.Note, made.Max, made.Over));
+        Assert.Equal(ada.Name, Assert.Single(made.Used).Name);
+
+        Assert.Equal(HttpStatusCode.NoContent, await grace.Invited(code));
+        Assert.Equal("full", (await keeper.Kept()).Invitations.Single(i => i.Code == code).Over);
+        Assert.Equal(HttpStatusCode.Gone, await hedy.Invited(code));
+        Assert.Equal("none", (await hedy.Mine()).State);
+    }
+
+    [Fact]
+    public async Task A_canceled_invitation_code_lets_nobody_else_in()
+    {
+        NeedsPostgres();
+        var (ada, grace, keeper) = (Someone("Ada"), Someone("Grace"), Someone("Keeper"));
+        var code = await keeper.Invite(5);
+        await ada.Invited(code);
+
+        Assert.Equal(HttpStatusCode.NoContent, await keeper.Post($"/kept/invitations/{code}/cancel"));
+        Assert.Equal(HttpStatusCode.NotFound, await keeper.Post($"/kept/invitations/{code}/cancel"));
+        Assert.Equal("canceled", (await keeper.Kept()).Invitations.Single(i => i.Code == code).Over);
+        Assert.Equal(HttpStatusCode.Gone, await grace.Invited(code));
+        Assert.Equal("member", (await ada.Mine()).State);
+    }
+
+    [Fact]
+    public async Task Wrong_tries_at_invitation_codes_stop_the_account_and_never_the_code()
+    {
+        NeedsPostgres();
+        var (ada, grace, keeper) = (Someone("Ada"), Someone("Grace"), Someone("Keeper"));
+        var code = await keeper.Invite(3);
+
+        for (var tries = 0; tries < MembershipStore.MostTries; tries++)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, await ada.Invited("WRONG123"));
+        }
+        Assert.Equal(HttpStatusCode.TooManyRequests, await ada.Invited(code));
+        Assert.Equal(HttpStatusCode.NoContent, await grace.Invited(code));
+        // The other ways in stay open.
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Ask("email"));
     }
 
     [Fact]

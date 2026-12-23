@@ -433,6 +433,33 @@ input.msg-field:focus-visible, .msg-field:focus-within { outline: none; border-c
 .kept-code { font: 500 var(--text-md)/1 var(--font-mono); letter-spacing: 0.08em; color: var(--text-strong); }
 .kept-acts { display: flex; align-items: center; gap: var(--space-3); }
 
+/* Invitation codes. Making one: a sentence with the number in it, a line for a note, and the button. */
+.inv-make { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-5) var(--space-6); background: var(--surface-raised); border-radius: var(--radius-lg); box-shadow: var(--shadow-md), 0 0 0 var(--border-hair) rgba(20, 21, 24, 0.05); }
+.kept p.inv-make-line { flex: 1 1 100%; font: var(--font-body-serif); color: var(--text-strong); }
+.inv-make-line input { width: 3.6em; height: var(--control-md); margin: 0 var(--space-1); padding: 0; border: 0; border-bottom: var(--border-thick) solid var(--accent); border-radius: 0; background: var(--accent-tint-soft); text-align: center; font: var(--font-data); font-size: var(--text-md); font-variant-numeric: tabular-nums; color: var(--text-strong); }
+.inv-make-line input:focus-visible { outline: none; background: var(--surface-flat); }
+.inv-make input.inv-note { flex: 1 1 18rem; min-width: 0; height: var(--control-md); padding: 0 var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--surface-flat); font: var(--font-row); color: var(--text-strong); }
+.inv-make input.inv-note::placeholder { font-style: italic; color: var(--text-muted); }
+.inv-make .es-btn { flex: none; }
+.inv-list > li { padding: var(--space-4) 0; border-bottom: var(--border-hair) solid var(--border-faint); }
+.inv-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-8); }
+.inv-main { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.inv-code { font: var(--weight-medium) var(--text-lg)/1.2 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0.14em; color: var(--text-strong); }
+.inv-state { flex: 0 0 11rem; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.inv-who { padding: 0; border: 0; background: none; font: var(--font-row-strong); font-variant-numeric: tabular-nums; color: var(--text-strong); text-align: left; }
+button.inv-who { color: var(--text-link); cursor: pointer; }
+button.inv-who::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px var(--space-2); border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+button.inv-who[aria-expanded="true"]::after { transform: rotate(-135deg); margin-bottom: -1px; }
+button.inv-who:hover { text-decoration: underline; }
+.inv-acts { flex: 0 0 9.5rem; justify-content: flex-end; }
+.kept ul.inv-used { margin: var(--space-4) 0 0; padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: var(--surface-recessed); columns: 14rem; column-gap: var(--space-8); font: var(--font-row); color: var(--text-strong); }
+.inv-used li { break-inside: avoid; padding: 3px 0; }
+.inv-used span { margin-left: var(--space-2); }
+.inv--fresh .inv-code::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: var(--space-3); border-radius: var(--radius-pill); background: var(--highlight); vertical-align: middle; }
+.kept h2.inv-past-head { margin: var(--space-6) 0 0; }
+.inv-list--past .inv-code, .inv-list--past .inv-who { color: var(--text-muted); }
+@media (max-width: 40rem) { .inv-state, .inv-acts { flex: 1 1 auto; } .inv-acts { justify-content: flex-start; } }
+
 /* The letter for the envelope: a sheet on the screen, and the whole page at the printer. */
 .letter { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--space-6); padding: var(--space-8) var(--page-gutter) var(--space-16); }
 .letter-bar { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 34rem; font: var(--font-row-strong); }

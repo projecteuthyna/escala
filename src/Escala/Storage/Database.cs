@@ -208,6 +208,35 @@ public static class Database
             add column phone text not null default '',
             add column about text not null default '';
         """,
+        // An invitation is a code that makes a member of whoever enters it, up
+        // to a number of people and until a day. A use is one person who came
+        // in by it, kept by name so the count outlasts the account. A member
+        // keeps the code they came in by. Wrong guesses are counted by account.
+        """
+        alter table memberships drop constraint memberships_way_check;
+        alter table memberships add constraint memberships_way_check check (way in ('email', 'desk', 'invitation'));
+        alter table memberships add column invitation text not null default '';
+        create table membership_invitations (
+            code text primary key,
+            note text not null default '',
+            max_uses int not null check (max_uses > 0),
+            made_at timestamptz not null default now(),
+            expires_on date not null,
+            canceled_at timestamptz
+        );
+        create table membership_invitation_uses (
+            id bigserial primary key,
+            code text not null references membership_invitations (code),
+            account_id uuid,
+            name text not null,
+            used_at timestamptz not null default now()
+        );
+        create index membership_invitation_uses_code on membership_invitation_uses (code);
+        create table membership_invitation_tries (
+            account_id uuid primary key,
+            tries int not null default 0
+        );
+        """,
     ];
 
     /// <summary>

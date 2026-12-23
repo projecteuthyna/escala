@@ -11,6 +11,7 @@ public static class MembershipEndpoints
     private sealed record CodeGiven(string? Code);
     private sealed record ProfileGiven(string? Name, bool? Listed, string? Unit, string? Email, string? Phone, string? About);
     private sealed record ToGiven(string? To);
+    private sealed record InvitationGiven(int? Max, string? Note);
 
     public static void MapMembership(this WebApplication app)
     {
@@ -58,6 +59,21 @@ public static class MembershipEndpoints
                 _ => Results.StatusCode(StatusCodes.Status410Gone),
             });
 
+        // An invitation code makes a member at once. 400 is a code that does not exist, 410 one that can no longer be used, 429 too many wrong tries.
+        mine.MapPost("/invitation", async (CodeGiven given, HttpContext context, CancellationToken cancellationToken) =>
+        {
+            var email = context.User.FindFirstValue(SignIn.Claims.Email) ?? "";
+            var name = context.User.FindFirstValue(SignIn.Claims.Name) is { Length: > 0 } signedUpAs ? signedUpAs.Trim() : email;
+            return await Store(context).UseInvitationAsync(Id(context), name, email, given.Code ?? "", cancellationToken) switch
+            {
+                Invited.In => Results.NoContent(),
+                Invited.Wrong => Results.BadRequest(),
+                Invited.Over => Results.StatusCode(StatusCodes.Status410Gone),
+                Invited.Stopped => Results.StatusCode(StatusCodes.Status429TooManyRequests),
+                _ => Results.Conflict(),
+            };
+        });
+
         mine.MapGet("/profile", async (HttpContext context, CancellationToken cancellationToken) =>
             await Store(context).ProfileAsync(Id(context), cancellationToken) is { } profile ? Results.Ok(profile) : Results.NotFound());
 
@@ -100,6 +116,12 @@ public static class MembershipEndpoints
             Done(await Store(context).CloseAsync(id, "declined", cancellationToken)));
         kept.MapPost("/{id:guid}/end", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>
             Done(await Store(context).EndAsync(id, cancellationToken)));
+        kept.MapPost("/invitations", async (InvitationGiven given, HttpContext context, CancellationToken cancellationToken) =>
+            given.Max is not (>= 1 and <= MembershipStore.MostPeopleOnACode) || Trimmed(given.Note, MembershipStore.LongestNote) is not { } note
+                ? Results.BadRequest()
+                : Results.Ok(new { code = await Store(context).MakeInvitationAsync(given.Max.Value, note, cancellationToken) }));
+        kept.MapPost("/invitations/{code}/cancel", async (string code, HttpContext context, CancellationToken cancellationToken) =>
+            Done(await Store(context).CancelInvitationAsync(code, cancellationToken)));
         kept.MapPost("/changes/{id:long}/seen", async (long id, HttpContext context, CancellationToken cancellationToken) =>
             Done(await Store(context).SeenAsync(id, cancellationToken)));
     }
