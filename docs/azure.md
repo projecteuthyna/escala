@@ -7,7 +7,7 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
 
 | Resource | As created |
 |---|---|
-| Container App `escala` | In the social service's Container Apps environment, `euthyna-social-env` (which is in `rg-euthyna-social` and logs to `log-euthyna-social`). Two containers in each replica, set by the deploy: `web`, the site's server, on port 8080; and `escala`, the .NET service, on localhost port 8081, which only `web` can reach. `web` isn't sent requests until its `/healthz` says the service beside it is answering. External ingress on port 8080, at `escala.projecteuthyna.com` and at its own address, `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io`; see [The address](#the-address). 0.25 vCPU and 0.5 GiB for each container. One replica, running all the time, so no request waits for one to start; the deploy sets this each time. `mi-escala` is attached, and its client ID is in the `escala` container's `AZURE_CLIENT_ID` environment variable. Its other settings are under [Sign-in](#sign-in). |
+| Container App `escala` | In the social service's Container Apps environment, `euthyna-social-env` (which is in `rg-euthyna-social` and logs to `log-euthyna-social`). Two containers in each replica, set by the deploy: `web`, the site's server, on port 8080; and `escala`, the .NET service, on localhost port 8081, which only `web` can reach. `web` isn't sent requests until its `/healthz` says the service beside it is answering. External ingress on port 8080, at `insideescala.com`, at two other names that send people on to it, and at its own address, `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io`; see [The address](#the-address). 0.25 vCPU and 0.5 GiB for each container. One replica, running all the time, so no request waits for one to start; the deploy sets this each time. `mi-escala` is attached, and its client ID is in the `escala` container's `AZURE_CLIENT_ID` environment variable. Its other settings are under [Sign-in](#sign-in). |
 | Database `escala` | On the social service's Postgres Flexible Server, `euthyna-social-pg` (`rg-euthyna-social`; Postgres 17, Entra sign-in only, the firewall admits Azure services). A separate database from `social`. The app makes its own tables when it starts (`src/Escala/Storage/Database.cs`); so far that is `session_keys`. |
 | Storage account `escalaapp` | Standard LRS. Shared keys disabled, no public blob access. Container `documents`, for documents the app may make available to signed-in users. The site reads what is under `site/`; see [Governance](#governance). |
 | Key Vault `kv-escala` | Role-based access. Holds the secret `escala-client-secret` and the RSA key `escala-session-keys`. |
@@ -51,18 +51,34 @@ not yet from a session.
 
 ## The address
 
-The site is at `escala.projecteuthyna.com`. The DNS for `projecteuthyna.com`
-is at Porkbun, which Frank holds, and has two records for it:
+The site is at `insideescala.com`. It also answers at
+`www.insideescala.com` and at `escala.projecteuthyna.com`, the name it had
+first and the one residents were given; the site's server sends a request
+to either of those on to the same page at `insideescala.com`
+(`src/web/next.config.ts`), so a session is only ever kept there.
 
-| Type | Host | Value |
-|---|---|---|
-| CNAME | `escala` | `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io` |
-| TXT | `asuid.escala` | The Container App's `customDomainVerificationId`, which is how Azure sees that the name is ours. |
+The DNS for both domains is at Porkbun, which Frank holds. The TXT records
+carry the Container App's `customDomainVerificationId`, which is how Azure
+sees that a name is ours.
 
-The name is bound to the Container App with a certificate Container Apps
-issues and renews, `mc-euthyna-social-escala-projecteu-5701`. The certificate
-belongs to the environment, so it is in `rg-euthyna-social`, not `rg-escala`.
-The app still answers at its own address too.
+| Domain | Type | Host | Value |
+|---|---|---|---|
+| `insideescala.com` | A | (none) | `20.72.231.202`, the Container Apps environment's address. |
+| `insideescala.com` | TXT | `asuid` | The verification ID. |
+| `insideescala.com` | CNAME | `www` | `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io` |
+| `insideescala.com` | TXT | `asuid.www` | The verification ID. |
+| `projecteuthyna.com` | CNAME | `escala` | `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io` |
+| `projecteuthyna.com` | TXT | `asuid.escala` | The verification ID. |
+
+Each name is bound to the Container App with a certificate Container Apps
+issues and renews: `mc-euthyna-social-insideescala-com-2357`,
+`mc-euthyna-social-www-insideescala-0425` and
+`mc-euthyna-social-escala-projecteu-5701`. The certificates belong to the
+environment, so they are in `rg-euthyna-social`, not `rg-escala`. The app
+still answers at its own address too, with no redirect.
+
+`insideescala.com` also carries mail, in the Project Euthyna Microsoft 365
+tenant; its MX, SPF, DKIM and DMARC records are beside the ones above.
 
 ## Sign-in
 
@@ -72,7 +88,7 @@ separate from the tenant the resources above are in.
 | | |
 |---|---|
 | Tenant | `Escala`, `escalaseattle.onmicrosoft.com`, ID `ba7b8aea-0cf4-49eb-b32c-13a0fb7980fb`. Sign-in pages are at `escalaseattle.ciamlogin.com`. |
-| App registration | `Escala`, client ID `83276694-67aa-4150-93de-57360ee3e4f9`. Return addresses `/signin-oidc` and `/signout-callback-oidc`, on `https://escala.projecteuthyna.com`, on the Container App's own address and on `http://localhost:5081`. Its ID tokens carry the `email` and `login_hint` optional claims. |
+| App registration | `Escala`, client ID `83276694-67aa-4150-93de-57360ee3e4f9`. Return addresses `/signin-oidc` and `/signout-callback-oidc`, on `https://insideescala.com`, on `https://escala.projecteuthyna.com`, on the Container App's own address and on `http://localhost:5081`. Its ID tokens carry the `email` and `login_hint` optional claims. |
 | What the app may do there | Sign people in, and the Microsoft Graph permission `User.DeleteRestore.All`, which is how someone's account is deleted when they ask. That permission covers every account in the tenant; the app only ever uses it on the account that is signed in. |
 | User flow | `Escala sign-up and sign-in`. |
 | Who can sign in | Anyone with an email address, by a one-time code sent to it (the tenant's built-in `Email One Time Passcode` provider); anyone with a Google account, through the identity provider `Google`; and work accounts in the Project Euthyna tenant, through the identity provider `Project Euthyna`. An account by itself shows nothing about the building. |
