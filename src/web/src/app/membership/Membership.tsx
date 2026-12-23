@@ -1,17 +1,18 @@
 'use client';
 
 // The membership, for whoever keeps it: who is asking and what each one
-// chose, who is waiting on a code, who the members are, and what has ended.
+// chose, who is waiting on a code, who the members are, what has ended, and
+// the invitation codes that let people in with no request.
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, useCallback, useState } from 'react';
+import { type FormEvent, type ReactNode, useCallback, useState } from 'react';
 import { read, send } from '../../api';
 import { Button, Facts, Field, Tabs } from '../../../design/components/index.js';
-import { type Asking, type Kept, longDay, spaced } from '../../membership';
+import { type Asking, type Invitation, type Kept, longDay, spaced } from '../../membership';
 import { Act, count, dayOf, moment } from '../../site/results';
 
-type Tab = 'asking' | 'waiting' | 'members' | 'closed';
+type Tab = 'asking' | 'waiting' | 'members' | 'closed' | 'invitations';
 const OVER = { 'no-email': 'Sent back: no email on BuildingLink', declined: 'Declined', ended: 'Membership ended' };
 
 /** One thing that can be done about a request: what is true, and the button for it. */
@@ -74,17 +75,101 @@ function Request({ asked, act, onLetter }: { asked: Asking; act: (path: string, 
   );
 }
 
+/** Making an invitation code: how many people it is for, and a note for whoever made it. */
+function MakeInvitation({ make }: { make: (max: number, note: string) => Promise<boolean> }) {
+  const [max, setMax] = useState('1');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const people = Number.parseInt(max, 10);
+  const good = /^\d+$/.test(max.trim()) && people >= 1 && people <= 10000;
+
+  async function submit(event: FormEvent): Promise<void> {
+    event.preventDefault();
+    if (!good || busy) return;
+    setBusy(true);
+    if (await make(people, note.trim())) {
+      setMax('1');
+      setNote('');
+    }
+    setBusy(false);
+  }
+
+  return (
+    <form className="inv-make" onSubmit={(event) => void submit(event)}>
+      <p className="inv-make-line">
+        A new code that up to{' '}
+        <input type="text" inputMode="numeric" maxLength={5} aria-label="How many people can use it" value={max} onChange={(event) => setMax(event.target.value)} />
+        {' '}{max.trim() === '1' ? 'person' : 'people'} can use.
+      </p>
+      <input className="inv-note" type="text" maxLength={80} placeholder="A note for yourself, such as who it’s for" aria-label="A note for yourself" value={note} onChange={(event) => setNote(event.target.value)} />
+      <Button type="submit" disabled={busy || !good}>Make an invitation code</Button>
+    </form>
+  );
+}
+
+/** An invitation code: how much of it is used, by whom, and until when it is good. */
+function Invited({ invitation, fresh, cancel }: { invitation: Invitation; fresh: boolean; cancel: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const { code, note, max, used, over, expiresOn } = invitation;
+  const uses = `${used.length} of ${max} used`;
+  const stands = over === 'full' ? 'Full' : over === 'canceled' ? 'Canceled' : over === 'expired' ? `Expired ${longDay(expiresOn)}` : `Good until ${longDay(expiresOn)}`;
+  return (
+    <li className={fresh ? 'inv--fresh' : undefined}>
+      <div className="inv-row">
+        <div className="inv-main">
+          <p className="inv-code">{spaced(code)}</p>
+          {note ? <p className="es-value--small">{note}</p> : null}
+        </div>
+        <div className="inv-state">
+          {used.length > 0
+            ? <button type="button" className="inv-who" aria-expanded={open} onClick={() => setOpen(!open)}>{uses}</button>
+            : <span className="inv-who">{uses}</span>}
+          <span className="es-value--small">{stands}</span>
+        </div>
+        <div className="kept-acts inv-acts">
+          {over ? null : (
+            <>
+              <Button
+                variant="secondary" size="sm"
+                onClick={() => void navigator.clipboard?.writeText(spaced(code)).then(() => setCopied(true), () => undefined)}
+              >{copied ? 'Copied' : 'Copy'}</Button>
+              <Act variant="quiet" act={cancel}>Cancel</Act>
+            </>
+          )}
+        </div>
+      </div>
+      {open ? (
+        <ul className="inv-used">
+          {used.map((use, at) => <li key={at}>{use.name || 'Account deleted'} <span className="es-value--small">{dayOf(use.at)}</span></li>)}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
 export function Membership({ arrived }: { arrived: Kept | null }) {
   const router = useRouter();
   const [kept, setKept] = useState<Kept | null>(arrived);
   const [tab, setTab] = useState<Tab>('asking');
   const [open, setOpen] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
   const reread = useCallback(async (): Promise<void> => setKept(await read<Kept>('/api/membership/kept')), []);
 
   /** Changes something on the server, then reads the membership again. */
   async function act(path: string, body?: unknown, ask?: string): Promise<void> {
     if (ask && !window.confirm(ask)) return;
     if ((await send(`/api/membership/kept/${path}`, body ?? {})) === null) await reread();
+  }
+
+  /** Makes an invitation code and reads the membership again, so the new code is at the top. */
+  async function invite(max: number, note: string): Promise<boolean> {
+    const had = new Set(kept?.invitations.map((i) => i.code));
+    if ((await send('/api/membership/kept/invitations', { max, note })) !== null) return false;
+    const now = await read<Kept>('/api/membership/kept');
+    setKept(now);
+    setFresh(now?.invitations.find((i) => !had.has(i.code))?.code ?? null);
+    return true;
   }
 
   if (kept === null) {
@@ -94,7 +179,15 @@ export function Membership({ arrived }: { arrived: Kept | null }) {
   const tabs: Array<[Tab, string, number]> = [
     ['asking', 'Asking', kept.asking.length], ['waiting', 'Waiting on a code', kept.waiting.length],
     ['members', 'Members', kept.members.length], ['closed', 'Ended', kept.closed.length],
+    ['invitations', 'Invitations', kept.invitations.filter((i) => !i.over).length],
   ];
+  const invitation = (i: Invitation): ReactNode => (
+    <Invited
+      key={i.code} invitation={i} fresh={i.code === fresh}
+      cancel={() => act(`invitations/${i.code}/cancel`, undefined, `Cancel ${spaced(i.code)}? Nobody else will be able to use it.`)}
+    />
+  );
+  const past = kept.invitations.filter((i) => i.over);
 
   return (
     <main className="kept">
@@ -179,6 +272,7 @@ export function Membership({ arrived }: { arrived: Kept | null }) {
                   <p><b>{m.name}</b> <span className="es-value--small">{m.email}</span></p>
                   <p className="es-value--small">
                     Member since {dayOf(m.memberAt)} · {m.listed ? 'Listed' : 'Not listed'}{m.unit ? ` · Unit ${m.unit}` : ''}
+                    {m.invitation ? ` · Invitation ${spaced(m.invitation)}` : ''}
                   </p>
                 </div>
                 <div className="kept-acts">
@@ -203,6 +297,19 @@ export function Membership({ arrived }: { arrived: Kept | null }) {
             ))}
           </ul>
         )
+      ) : null}
+
+      {tab === 'invitations' ? (
+        <>
+          <MakeInvitation make={invite} />
+          <ul className="inv-list">{kept.invitations.filter((i) => !i.over).map(invitation)}</ul>
+          {past.length > 0 ? (
+            <>
+              <h2 className="es-eyebrow inv-past-head">No longer usable</h2>
+              <ul className="inv-list inv-list--past">{past.map(invitation)}</ul>
+            </>
+          ) : null}
+        </>
       ) : null}
 
       <p className="results-note">{count(kept.members.length, 'member', 'members')}.</p>

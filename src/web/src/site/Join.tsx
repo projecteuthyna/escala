@@ -2,7 +2,8 @@
 
 // Becoming a member: what someone who is not one yet finds at a page that is
 // for members. One address, and on it the one next step: choose how to
-// confirm, say who you are, wait, or enter your code.
+// confirm, say who you are, wait, or enter your code. An invitation code
+// skips the rest: whoever enters one is a member at once.
 
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
@@ -82,13 +83,48 @@ function Code({ mine, onIn, onStartOver }: { mine: Mine; onIn: () => void; onSta
   );
 }
 
+const OTHER_WAYS = 'You can still confirm by email or get a code at the front desk.';
+
+/** An invitation code, which makes a member of whoever enters it. */
+function Invitation({ onIn, onBack }: { onIn: () => void; onBack: () => void }) {
+  const [code, setCode] = useState('');
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function enter(event: FormEvent): Promise<void> {
+    event.preventDefault();
+    if (!code.trim() || busy) return;
+    setBusy(true);
+    const status = await send('/api/membership/invitation', { code });
+    // Someone who is a member already is in, whatever they typed.
+    if (status === null || status === 409) return onIn();
+    setProblem(status === 400 ? 'That code didn’t match. Check it and try again.'
+      : status === 410 ? `That code can’t be used anymore. ${OTHER_WAYS}`
+        : status === 429 ? `That’s too many tries. ${OTHER_WAYS}`
+          : 'Something went wrong. Try again in a moment.');
+    setBusy(false);
+  }
+
+  return (
+    <>
+      <h1>Enter your invitation code</h1>
+      <form className="join-code" onSubmit={(event) => void enter(event)}>
+        <Field code autoFocus autoComplete="off" maxLength={12} aria-label="Invitation code" value={code} onChange={(event) => { setCode(event.target.value); setProblem(''); }} />
+        <Button type="submit" size="lg" disabled={busy || !code.trim()}>Continue</Button>
+        {problem ? <p className="box-failed" role="alert">{problem}</p> : null}
+      </form>
+      <p className="join-aside"><Button variant="link" onClick={onBack}>Back</Button></p>
+    </>
+  );
+}
+
 /**
  * `feature` is the page's name as a sentence starts with it: "Messages are",
  * "The directory is".
  */
 export function Join({ mine, feature, email }: { mine: Mine; feature: string; email: string }) {
   const router = useRouter();
-  const [way, setWay] = useState<Way | null>(null);
+  const [way, setWay] = useState<Way | 'invitation' | null>(null);
 
   // The page is drawn again from what the server now says.
   const again = (): void => {
@@ -114,6 +150,8 @@ export function Join({ mine, feature, email }: { mine: Mine; feature: string; em
         <p className="join-aside"><Button variant="link" onClick={() => void startOver()}>Start over</Button></p>
       </>
     );
+  } else if (way === 'invitation') {
+    step = <Invitation onIn={again} onBack={() => setWay(null)} />;
   } else if (way) {
     step = <Who way={way} onBack={() => setWay(null)} onSent={again} />;
   } else {
@@ -125,6 +163,7 @@ export function Join({ mine, feature, email }: { mine: Mine; feature: string; em
         <Choices
           className="join-choices" label="How to confirm"
           choices={[
+            { title: 'Use an invitation code', line: 'You’ll become a member right away.', onClick: () => setWay('invitation') },
             { title: 'Confirm by email', line: 'We’ll use the email you share on BuildingLink.', onClick: () => setWay('email') },
             { title: 'Get a code at the front desk', line: 'We’ll leave an envelope for you.', onClick: () => setWay('desk') },
           ]}

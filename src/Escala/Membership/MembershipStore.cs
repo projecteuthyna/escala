@@ -14,16 +14,25 @@ public sealed record Entry(Guid Id, string Name, string Unit, string Email, stri
 
 public sealed record Asking(Guid Id, string Name, string Email, string Way, string Wrote, DateTimeOffset AskedAt);
 public sealed record Waiting(Guid Id, string Name, string Email, string Way, string Wrote, string Code, string CodeTo, string ExpiresOn, DateTimeOffset? ReadyAt);
-public sealed record Joined(Guid Id, string Name, string Email, DateTimeOffset MemberAt, bool Listed, string Unit);
+public sealed record Joined(Guid Id, string Name, string Email, DateTimeOffset MemberAt, bool Listed, string Unit, string Invitation);
 public sealed record Closed(Guid Id, string Name, string Email, string Note, DateTimeOffset ClosedAt);
 
 /// <summary>A name or a unit that a member changed, until whoever keeps the membership has seen it.</summary>
 public sealed record Change(long Id, Guid Account, string Name, string What, string Was, string Became, DateTimeOffset At);
 
+/// <summary>Someone who came in by an invitation code. The name is empty once their account is gone.</summary>
+public sealed record Use(string Name, DateTimeOffset At);
+
+/// <summary>An invitation code, and who has used it. Over says why it can no longer be used: full, expired or canceled.</summary>
+public sealed record Invitation(string Code, string Note, int Max, DateTimeOffset MadeAt, string ExpiresOn, string Over, Use[] Used);
+
 /// <summary>Everything whoever keeps the membership works from.</summary>
-public sealed record Overview(Asking[] Asking, Waiting[] Waiting, Joined[] Members, Closed[] Closed, Change[] Changes);
+public sealed record Overview(Asking[] Asking, Waiting[] Waiting, Joined[] Members, Closed[] Closed, Change[] Changes, Invitation[] Invitations);
 
 public enum Entered { In, Wrong, Spent }
+
+/// <summary>How entering an invitation code went: in, no such code, a code that can no longer be used, too many wrong tries, or a member already.</summary>
+public enum Invited { In, Wrong, Over, Stopped, Already }
 
 /// <summary>
 /// Who is a member, and how they came to be one.
@@ -33,6 +42,9 @@ public enum Entered { In, Wrong, Spent }
 /// them a code: sent to an address, or left in an envelope. Entering the code
 /// makes them a member. A request can be closed, and a membership ended; the
 /// person may ask again.
+///
+/// An invitation code needs no request: whoever enters one is a member at
+/// once, until the code has been used by as many people as it was made for.
 ///
 /// The app keeps a member's name itself. It starts as the name they signed
 /// up with and is theirs to change.
@@ -51,7 +63,10 @@ public sealed class MembershipStore(NpgsqlDataSource database)
 
     /// <summary>How long a code can be entered, and how many wrong tries it takes.</summary>
     public const int DaysACodeLasts = 30;
-    public const int MostTries = 10;
+    public const int MostTries = 100;
+
+    public const int LongestNote = 80;
+    public const int MostPeopleOnACode = 10000;
 
     // Letters and digits that are not mistaken for one another when read off paper.
     private const string CodeLetters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -142,6 +157,71 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         return Entered.In;
     }
 
+    /// <summary>
+    /// Tries an invitation code. One that can still be used makes the account
+    /// a member at once, whatever request it had open. A code that does not
+    /// exist is a wrong try, counted against the account and never against a code.
+    /// </summary>
+    public async Task<Invited> UseInvitationAsync(Guid account, string name, string email, string written, CancellationToken cancellationToken)
+    {
+        var code = new string([.. written.ToUpperInvariant().Where(char.IsAsciiLetterOrDigit)]);
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (await Scalar(connection, "select state from memberships where account_id = $1 for update", cancellationToken, account) is "member")
+        {
+            return Invited.Already;
+        }
+        if (await Scalar(connection, "select tries from membership_invitation_tries where account_id = $1", cancellationToken, account) is int tries && tries >= MostTries)
+        {
+            return Invited.Stopped;
+        }
+        bool? open;
+        await using (var read = Command(new NpgsqlCommand(
+            """
+            select canceled_at is null and expires_on >= current_date and (select count(*) from membership_invitation_uses u where u.code = i.code) < max_uses
+            from membership_invitations i where code = $1 for update
+            """, connection), code))
+        await using (var reader = await read.ExecuteReaderAsync(cancellationToken))
+        {
+            open = await reader.ReadAsync(cancellationToken) ? reader.GetBoolean(0) : null;
+        }
+        if (open is null)
+        {
+            await Run(connection,
+                "insert into membership_invitation_tries (account_id, tries) values ($1, 1) on conflict (account_id) do update set tries = membership_invitation_tries.tries + 1",
+                cancellationToken, account);
+            await transaction.CommitAsync(cancellationToken);
+            return Invited.Wrong;
+        }
+        if (open is false)
+        {
+            return Invited.Over;
+        }
+        await Run(connection,
+            """
+            insert into memberships (account_id, name, email, state, way, wrote, member_at, invitation) values ($1, $2, $3, 'member', 'invitation', '', now(), $4)
+            on conflict (account_id) do update set
+                name = excluded.name, email = excluded.email, state = 'member', way = 'invitation', wrote = '', note = '',
+                code = null, code_to = '', code_expires_on = null, code_ready_at = null, code_tries = 0,
+                member_at = now(), closed_at = null, invitation = excluded.invitation
+            """, cancellationToken, account, name, email, code);
+        await Run(connection, "insert into membership_invitation_uses (code, account_id, name) values ($1, $2, $3)", cancellationToken, code, account, name);
+        await transaction.CommitAsync(cancellationToken);
+        return Invited.In;
+    }
+
+    /// <summary>Makes an invitation code that so many people can use. Returns the code.</summary>
+    public async Task<string> MakeInvitationAsync(int max, string note, CancellationToken cancellationToken)
+    {
+        var code = RandomNumberGenerator.GetString(CodeLetters, 8);
+        await Changed($"insert into membership_invitations (code, note, max_uses, expires_on) values ($1, $2, $3, current_date + {DaysACodeLasts})", cancellationToken, code, note, max);
+        return code;
+    }
+
+    /// <summary>Stops an invitation code from being used again. Whoever came in by it stays.</summary>
+    public Task<bool> CancelInvitationAsync(string code, CancellationToken cancellationToken) =>
+        Changed("update membership_invitations set canceled_at = now() where code = $1 and canceled_at is null", cancellationToken, code);
+
     private const string NowAMember = "state = 'member', member_at = now(), code = null, code_to = '', code_expires_on = null, code_ready_at = null, code_tries = 0";
 
     /// <summary>What a member keeps about themselves, or null for an account that is not one.</summary>
@@ -212,8 +292,8 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             row => new Waiting(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5), row.GetString(6), row.GetString(7),
                 row.IsDBNull(8) ? null : row.GetFieldValue<DateTimeOffset>(8)), cancellationToken);
         var members = await Rows(new NpgsqlCommand(
-            "select account_id, name, email, member_at, listed, unit from memberships where state = 'member' order by lower(name), account_id", connection),
-            row => new Joined(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetFieldValue<DateTimeOffset>(3), row.GetBoolean(4), row.GetString(5)), cancellationToken);
+            "select account_id, name, email, member_at, listed, unit, invitation from memberships where state = 'member' order by lower(name), account_id", connection),
+            row => new Joined(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetFieldValue<DateTimeOffset>(3), row.GetBoolean(4), row.GetString(5), row.GetString(6)), cancellationToken);
         var closed = await Rows(new NpgsqlCommand(
             "select account_id, name, email, note, closed_at from memberships where state = 'closed' order by closed_at desc", connection),
             row => new Closed(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetFieldValue<DateTimeOffset>(4)), cancellationToken);
@@ -224,7 +304,17 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             where c.seen_at is null order by c.id desc
             """, connection),
             row => new Change(row.GetInt64(0), row.GetGuid(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5), row.GetFieldValue<DateTimeOffset>(6)), cancellationToken);
-        return new Overview(asking, waiting, members, closed, changes);
+        var uses = (await Rows(new NpgsqlCommand("select code, name, used_at from membership_invitation_uses order by id", connection),
+            row => (Code: row.GetString(0), Use: new Use(row.GetString(1), row.GetFieldValue<DateTimeOffset>(2))), cancellationToken)).ToLookup(use => use.Code, use => use.Use);
+        var invitations = await Rows(new NpgsqlCommand(
+            "select code, note, max_uses, made_at, to_char(expires_on, 'YYYY-MM-DD'), canceled_at is not null, expires_on < current_date from membership_invitations order by made_at desc, code", connection),
+            row =>
+            {
+                var used = uses[row.GetString(0)].ToArray();
+                var over = row.GetBoolean(5) ? "canceled" : used.Length >= row.GetInt32(2) ? "full" : row.GetBoolean(6) ? "expired" : "";
+                return new Invitation(row.GetString(0), row.GetString(1), row.GetInt32(2), row.GetFieldValue<DateTimeOffset>(3), row.GetString(4), over, used);
+            }, cancellationToken);
+        return new Overview(asking, waiting, members, closed, changes, invitations);
     }
 
     /// <summary>Makes someone who is asking, or waiting on a code, a member with no code.</summary>
@@ -263,8 +353,13 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         Changed("update membership_changes set seen_at = now() where id = $1 and seen_at is null", cancellationToken, change);
 
     /// <summary>Forgets an account that has been deleted.</summary>
-    public Task ForgetAccountAsync(Guid account, CancellationToken cancellationToken) =>
-        Changed("delete from memberships where account_id = $1", cancellationToken, account);
+    public async Task ForgetAccountAsync(Guid account, CancellationToken cancellationToken)
+    {
+        await Changed("delete from memberships where account_id = $1", cancellationToken, account);
+        // A use of an invitation still counts, with nothing left to say whose it was.
+        await Changed("update membership_invitation_uses set account_id = null, name = '' where account_id = $1", cancellationToken, account);
+        await Changed("delete from membership_invitation_tries where account_id = $1", cancellationToken, account);
+    }
 
     private async Task<bool> Changed(string sql, CancellationToken cancellationToken, params object[] values)
     {
@@ -279,6 +374,12 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             command.Parameters.AddWithValue(value);
         }
         return command;
+    }
+
+    private static async Task<object?> Scalar(NpgsqlConnection connection, string sql, CancellationToken cancellationToken, params object[] values)
+    {
+        await using var command = Command(new NpgsqlCommand(sql, connection), values);
+        return await command.ExecuteScalarAsync(cancellationToken);
     }
 
     private static async Task Run(NpgsqlConnection connection, string sql, CancellationToken cancellationToken, params object[] values)
