@@ -3,6 +3,7 @@ using Azure.Identity;
 using Azure.Storage.Blobs;
 using Escala.Accounts;
 using Escala.Governance;
+using Escala.Membership;
 using Escala.Messages;
 using Escala.Storage;
 using Escala.Surveys;
@@ -43,6 +44,7 @@ if (database.Configured)
     builder.Services.AddSingleton<SurveyStore>();
     builder.Services.AddSingleton<SourceNamer>();
     builder.Services.AddSingleton<MessageStore>();
+    builder.Services.AddSingleton<MembershipStore>();
     builder.Services.AddSingleton<MessageHub>();
     builder.Services.AddHostedService<MessageListener>();
     builder.Services.AddOptions<KeyManagementOptions>()
@@ -89,6 +91,7 @@ app.UseAuthorization();
 app.MapSignIn();
 app.MapSurvey();
 app.MapGovernance();
+app.MapMembership();
 app.MapMessages();
 
 app.MapGet("/healthz", () => new { status = "ok", version });

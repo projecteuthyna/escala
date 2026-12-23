@@ -38,7 +38,7 @@ export async function ask<T>(path: string, body: unknown): Promise<T | null> {
 }
 
 /** What a conversation is called in the list and at its head. */
-export const titleOf = (c: { kind: string; name: string; with?: Person }): string => (c.kind === 'direct' ? c.with?.name ?? 'A neighbour' : c.name);
+export const titleOf = (c: { kind: string; name: string; with?: Person }): string => (c.kind === 'direct' ? c.with?.name ?? 'A neighbor' : c.name);
 
 /** The letters that stand for a person or a room where there is no picture. */
 export function initials(name: string): string {

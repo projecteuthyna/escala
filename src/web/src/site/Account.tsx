@@ -99,6 +99,7 @@ export function Account({ me: arrived }: { me: Me | null }) {
           <p className="es-eyebrow">Signed in as</p>
           <p className="profile-name">{name}</p>
           {me.email && me.email !== name ? <p className="profile-email">{me.email}</p> : null}
+          {me.member ? <Button variant="secondary" block className="profile-results" href="/profile">Profile</Button> : null}
           {me.results ? <Button variant="secondary" block className="profile-results" href="/results">Survey results</Button> : null}
           <form method="post" action="/signout">
             <Button type="submit" variant="secondary" block>Sign out</Button>

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Azure.Core;
 using Azure.Identity;
+using Escala.Membership;
 using Escala.Messages;
 using Escala.Surveys;
 using Microsoft.AspNetCore.Authentication;
@@ -26,7 +27,7 @@ public static class SignIn
         public const string SignOutHint = "login_hint";
     }
 
-    private sealed record Me(string Name, string Email, bool Results, bool Governance, bool Messages);
+    private sealed record Me(string Name, string Email, bool Results, bool Governance, bool Messages, bool Directory, bool Membership, bool Member);
 
     public static void AddSignIn(this WebApplicationBuilder builder)
     {
@@ -158,9 +159,21 @@ public static class SignIn
                 [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme])
             : Results.Redirect("/"));
 
-        app.MapGet("/api/me", (ClaimsPrincipal user) => user.Identity?.IsAuthenticated == true
-            ? Results.Ok(new Me(user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? "", Access.MaySeeResults(user), Access.MaySeeGovernance(user), Access.MayUseMessages(user)))
-            : Results.Unauthorized());
+        // Who is signed in. A member goes by the name the app keeps for them, which is theirs to change.
+        app.MapGet("/api/me", async (HttpContext context, CancellationToken cancellationToken) =>
+        {
+            var user = context.User;
+            if (user.Identity?.IsAuthenticated != true)
+            {
+                return Results.Unauthorized();
+            }
+            var memberAs = Access.MayBecomeAMember(user) && SurveyEndpoints.AccountOf(user) is { } account && context.RequestServices.GetService<MembershipStore>() is { } membership
+                ? await membership.NameOfMemberAsync(account, cancellationToken)
+                : null;
+            return Results.Ok(new Me(memberAs ?? user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? "",
+                Access.MaySeeResults(user), Access.MaySeeGovernance(user), Access.MayUseMessages(user),
+                Access.MayBecomeAMember(user), Access.MayKeepTheMembership(user), memberAs is not null));
+        });
 
         // Deletes the account of whoever is signed in, and no other: the id
         // comes from the session, never from the request.
@@ -178,6 +191,10 @@ public static class SignIn
             if (context.RequestServices.GetService<MessageStore>() is { } messages && SurveyEndpoints.AccountOf(context.User) is { } person)
             {
                 await messages.ForgetAccountAsync(person, cancellationToken);
+            }
+            if (context.RequestServices.GetService<MembershipStore>() is { } members && SurveyEndpoints.AccountOf(context.User) is { } member)
+            {
+                await members.ForgetAccountAsync(member, cancellationToken);
             }
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.NoContent();

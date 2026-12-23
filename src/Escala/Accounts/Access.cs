@@ -23,6 +23,12 @@ public static class Access
     /// <summary>Messages, while they are being tried out.</summary>
     public static bool MayUseMessages(ClaimsPrincipal user) => Holds(user, Roles.Admin);
 
+    /// <summary>Asking to become a member, and what members have, while it is being tried out.</summary>
+    public static bool MayBecomeAMember(ClaimsPrincipal user) => Holds(user, Roles.Admin);
+
+    /// <summary>Saying who is a member.</summary>
+    public static bool MayKeepTheMembership(ClaimsPrincipal user) => Holds(user, Roles.Admin);
+
     private static bool Holds(ClaimsPrincipal user, string role) =>
         user.Identity?.IsAuthenticated == true && user.HasClaim(SignIn.Claims.Role, role);
 }

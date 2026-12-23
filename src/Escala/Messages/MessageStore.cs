@@ -60,7 +60,7 @@ public sealed class MessageStore(NpgsqlDataSource database)
     /// <summary>What whoever blocked the author ($1) is not shown, for a message `x`.</summary>
     private const string NotBlocked = "not exists (select 1 from blocks b where b.blocker = $1 and b.blocked = x.author)";
 
-    /// <summary>Records that an account uses messages, under the name it signed in with.</summary>
+    /// <summary>Records that a member uses messages, under the name the app keeps for them.</summary>
     public async Task KnowAsync(Person person, CancellationToken cancellationToken)
     {
         await using var command = Command(database.CreateCommand(

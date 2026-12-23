@@ -47,7 +47,7 @@ function When({ at }: { at: string }) {
 
 const peopleCount = (n: number): string => (n === 1 ? '1 person' : `${n} people`);
 
-/** Finds neighbours by name, and keeps the ones chosen. With `one`, choosing is the whole act. */
+/** Finds neighbors by name, and keeps the ones chosen. With `one`, choosing is the whole act. */
 function PeoplePicker({ chosen, onChange, one = false, label, without = [] }: {
   chosen: Person[]; onChange: (people: Person[]) => void; one?: boolean; label: string; without?: string[];
 }) {
@@ -217,7 +217,7 @@ function Details({ conversation, me, onPerson, onChanged, onLeft }: {
       </section>
       {mayInvite ? (
         <section>
-          <PeoplePicker label="Invite neighbours" chosen={asking} onChange={(people) => { setAsking(people); setAsked(false); }} without={conversation.people.map((p) => p.id)} />
+          <PeoplePicker label="Invite neighbors" chosen={asking} onChange={(people) => { setAsking(people); setAsked(false); }} without={conversation.people.map((p) => p.id)} />
           {asking.length ? <button type="button" className="es-btn es-btn--primary es-btn--md msg-act" onClick={invite}>Send {asking.length === 1 ? 'the invitation' : `${asking.length} invitations`}</button> : null}
           {asked ? <p className="msg-fine" role="status">Invited. They join if they accept.</p> : <p className="msg-fine">An invitation is theirs to accept or decline.</p>}
         </section>
@@ -236,7 +236,7 @@ function Details({ conversation, me, onPerson, onChanged, onLeft }: {
   );
 }
 
-/** What one neighbour sees of another: their name, the rooms they share, and the ways to write to them or stop hearing from them. */
+/** What one neighbor sees of another: their name, the rooms they share, and the ways to write to them or stop hearing from them. */
 function PersonCard({ id, onMessage, onRoom }: { id: string; onMessage: (person: string) => void; onRoom: (room: string) => void }) {
   const [card, setCard] = useState<Card | null | undefined>(undefined);
   const load = useCallback(() => void read<Card>(`${API}/people/${id}`).then(setCard), [id]);
@@ -303,7 +303,7 @@ function NewRoom({ onStarted }: { onStarted: (id: string) => void }) {
           <li><label className="msg-row"><input type="radio" name="kind" checked={!open} onChange={() => setOpen(false)} /><span><b>By invitation</b><small>Only the people in it know it’s there. You invite them, and they read only what is said after they join.</small></span></label></li>
         </ul>
       </fieldset>
-      <PeoplePicker label="Invite neighbours (optional)" chosen={invite} onChange={setInvite} />
+      <PeoplePicker label="Invite neighbors (optional)" chosen={invite} onChange={setInvite} />
       {failed ? <p className="msg-failed" role="alert">The room wasn’t started. Try again.</p> : null}
       <div><button type="submit" className="es-btn es-btn--primary es-btn--md" disabled={!name.trim() || busy}>Start the room</button></div>
     </form>
@@ -356,10 +356,10 @@ function List({ listing, current, typed, found, onOpen, onJoin, onDecline, onPer
           </li>
         ))}
       </ul>
-      {!q && mine.length === 0 && listing.invitations.length === 0 ? <p className="msg-quiet">No conversations yet. Use + to message a neighbour or start a room.</p> : null}
+      {!q && mine.length === 0 && listing.invitations.length === 0 ? <p className="msg-quiet">No conversations yet. Use + to message a neighbor or start a room.</p> : null}
       {q && people.length ? (
         <section>
-          <h2 className="msg-cap">Neighbours</h2>
+          <h2 className="msg-cap">Neighbors</h2>
           <ul>
             {people.map((p) => (
               <li key={p.id}><button type="button" className="msg-conv" onClick={() => onPerson(p.id)}><Av id={p.id} name={p.name} /><span className="msg-main"><span className="msg-name">{p.name}</span></span></button></li>
@@ -565,7 +565,7 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
     pane = (
       <>
         <Bar onBack={() => setInPane(false)}><h1 className="msg-barname">New message</h1></Bar>
-        <div className="msg-scroll" key="s2"><div className="msg-form"><PeoplePicker one label="To" chosen={[]} onChange={(people) => people[0] && void message(people[0].id)} /><p className="msg-fine">You can write to any neighbour who has opened Messages.</p></div></div>
+        <div className="msg-scroll" key="s2"><div className="msg-form"><PeoplePicker one label="To" chosen={[]} onChange={(people) => people[0] && void message(people[0].id)} /><p className="msg-fine">You can write to any neighbor who has opened Messages.</p></div></div>
       </>
     );
   } else if (panel === 'new-room') {
@@ -578,7 +578,7 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
   } else if (panel === 'person' && person) {
     pane = (
       <>
-        <Bar narrowOnly={false} back="Back" onBack={() => (current ? setPanel('thread') : setInPane(false))}><h1 className="msg-barname">Neighbour</h1></Bar>
+        <Bar narrowOnly={false} back="Back" onBack={() => (current ? setPanel('thread') : setInPane(false))}><h1 className="msg-barname">Neighbor</h1></Bar>
         <div className="msg-scroll" key="s4"><PersonCard id={person} onMessage={(id) => void message(id)} onRoom={open} /></div>
       </>
     );
@@ -623,13 +623,13 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
             <button type="button" className="msg-round msg-round--accent" aria-label="New" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="plus" /></button>
             {menu ? (
               <div className="msg-menu" role="menu">
-                <button type="button" role="menuitem" onClick={() => show('new-message')}><span className="msg-ico"><Icon name="person" /></span><span><b>Message a neighbour</b><small>Between the two of you</small></span></button>
+                <button type="button" role="menuitem" onClick={() => show('new-message')}><span className="msg-ico"><Icon name="person" /></span><span><b>Message a neighbor</b><small>Between the two of you</small></span></button>
                 <button type="button" role="menuitem" onClick={() => show('new-room')}><span className="msg-ico"><Icon name="people" /></span><span><b>Start a room</b><small>A conversation for a group</small></span></button>
               </div>
             ) : null}
           </div>
         </div>
-        <label className="msg-search"><Icon name="search" size={16} /><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search" aria-label="Search conversations, neighbours and open rooms" /></label>
+        <label className="msg-search"><Icon name="search" size={16} /><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search" aria-label="Search conversations, neighbors and open rooms" /></label>
         {reached ? null : <p className="msg-failed" role="alert">Messages can’t be reached right now.</p>}
         <List listing={listing} current={panel === 'thread' ? current : null} typed={typed} found={found} onOpen={open} onJoin={(id) => void join(id)} onDecline={(id) => void decline(id)} onPerson={seePerson} />
       </section>

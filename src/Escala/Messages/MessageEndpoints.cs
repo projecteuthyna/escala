@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Escala.Accounts;
+using Escala.Membership;
 using Escala.Surveys;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,26 +21,33 @@ public static class MessageEndpoints
 
     public static void MapMessages(this WebApplication app)
     {
-        // For the accounts that may use messages. To anyone else there is
-        // nothing here. Whoever comes is recorded under the name they signed
-        // in with, which is how a neighbour finds them.
+        // For members, among the accounts that may use messages. To anyone
+        // else there is nothing here. Whoever comes is recorded under the name
+        // the app keeps for them, which is how a neighbor finds them.
         var allowed = app.MapGroup("/api/messages").AddEndpointFilter(async (context, next) =>
         {
             var http = context.HttpContext;
-            if (!Access.MayUseMessages(http.User) || Me(http.User) is not { } me)
+            if (!Access.MayUseMessages(http.User) || SurveyEndpoints.AccountOf(http.User) is not { } account)
             {
                 return Results.NotFound();
             }
-            if (http.RequestServices.GetService<MessageStore>() is not { } store)
+            if (http.RequestServices.GetService<MessageStore>() is not { } store || http.RequestServices.GetService<MembershipStore>() is not { } membership)
             {
                 return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
             }
+            if (await membership.NameOfMemberAsync(account, http.RequestAborted) is not { } name)
+            {
+                return Results.NotFound();
+            }
+            var me = new Person(account, name);
             await store.KnowAsync(me, http.RequestAborted);
+            http.Items[typeof(Person)] = me;
             return await next(context);
         }).WithMetadata(new RequestSizeLimitAttribute(64 * 1024));
-        // The filter above has seen that there is a store and someone signed in, so the handlers below take both as given.
+        // The filter above has seen that there is a store and a member signed in, so the handlers below take both as given.
         static MessageStore Store(HttpContext context) => context.RequestServices.GetRequiredService<MessageStore>();
-        static Guid Id(HttpContext context) => Me(context.User)!.Id;
+        static Person Me(HttpContext context) => (Person)context.Items[typeof(Person)]!;
+        static Guid Id(HttpContext context) => Me(context).Id;
         static IResult Answer(Outcome outcome) => outcome switch
         {
             Outcome.Done => Results.NoContent(),
@@ -47,7 +55,7 @@ public static class MessageEndpoints
             _ => Results.NotFound(),
         };
 
-        allowed.MapGet("", (HttpContext context, CancellationToken cancellationToken) => Store(context).ListAsync(Me(context.User)!, cancellationToken));
+        allowed.MapGet("", (HttpContext context, CancellationToken cancellationToken) => Store(context).ListAsync(Me(context), cancellationToken));
 
         allowed.MapGet("/find", (string? q, HttpContext context, CancellationToken cancellationToken) =>
             Store(context).FindAsync(Id(context), Trimmed(q, 80) ?? "", cancellationToken));
@@ -139,11 +147,6 @@ public static class MessageEndpoints
             }
         });
     }
-
-    /// <summary>Who is signed in, as messages know them: the account, and the name it signed in with.</summary>
-    private static Person? Me(ClaimsPrincipal user) => SurveyEndpoints.AccountOf(user) is { } id
-        ? new Person(id, user.FindFirstValue(SignIn.Claims.Name) is { Length: > 0 } name ? name.Trim() : "A neighbour")
-        : null;
 
     /// <summary>What was written, without the space around it, or null when it is longer than it may be.</summary>
     private static string? Trimmed(string? written, int longest) => (written ?? "").Trim() is { } text && text.Length <= longest ? text : null;
