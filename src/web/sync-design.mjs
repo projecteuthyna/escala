@@ -17,7 +17,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The components that come across: each one's styles, imported in src/app/styles.css, and its source, imported from design/components. */
-const COMPONENTS = ['Button', 'Ornament', 'Document', 'Composer', 'Options', 'Contents', 'Brief'];
+const COMPONENTS = ['Button', 'Ornament', 'Document', 'Composer', 'Options', 'Contents', 'Brief', 'Choices', 'Ask', 'Field', 'Facts', 'Tabs', 'Person'];
 /** What the components share among themselves. */
 const SHARED = ['DSLink.jsx', 'Icons.jsx', 'devWarn.js'];
 /** The marks the pages show, by name in the artifact's Brand group. */

@@ -8,6 +8,7 @@
   padding: 9px var(--space-3) 9px var(--space-4); border-radius: var(--radius-md); cursor: pointer;
   font: var(--font-row); color: var(--text-body); transition: background-color var(--dur-fast) var(--ease-standard); }
 .es-options__option > span { flex: 1; min-width: 0; }
+.es-options__option small { display: block; margin-top: 1px; font: var(--font-small); color: var(--text-muted); }
 .es-options__option:hover { background: var(--surface-flat); }
 .es-options__option:has(input:checked) { background: var(--accent-tint-soft); color: var(--text-strong); }
 .es-options__option:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--accent); }

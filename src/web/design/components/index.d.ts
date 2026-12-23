@@ -127,6 +127,8 @@ export interface OptionsOption {
   value: string;
   /** The words the reader sees. */
   label: React.ReactNode;
+  /** A quiet line under the label, saying what picking it means. */
+  line?: React.ReactNode;
 }
 
 export interface OptionsWriteIn {
@@ -271,3 +273,140 @@ export interface CiteProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorEle
 }
 
 export function Cite(props: CiteProps): JSX.Element;
+
+// ---- Choices ----
+export interface ChoicesChoice {
+  /** The row's name: what choosing it does, in a few words. */
+  title: React.ReactNode;
+  /** One line under the title, saying what happens next. */
+  line?: React.ReactNode;
+  /** Where the row leads. With it the row is a link. */
+  href?: string;
+  /** Called when the row is chosen. Without `href` the row is a button. */
+  onClick?: (event: React.MouseEvent) => void;
+}
+
+/**
+ * Ways on from a page, each a raised row that leads to a page of its own: a
+ * title, a line under it and a chevron at its end. Nothing is picked and
+ * nothing changes in place. To pick from a list and stay, use Options.
+ */
+export interface ChoicesProps extends React.HTMLAttributes<HTMLDivElement> {
+  choices: ChoicesChoice[];
+  /** The group's accessible name, when no heading names it through `aria-labelledby`. */
+  label?: string;
+}
+
+export function Choices(props: ChoicesProps): JSX.Element;
+
+// ---- Ask ----
+/**
+ * One question, answered in one line. The question is the page's own words
+ * above it; this is the line to answer on, with a round send mark at its end.
+ * The placeholder says what to write. For an answer of more than a line, use
+ * the Composer; for several things kept on a page of settings, use Field.
+ */
+export interface AskProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'defaultValue'> {
+  /** Called with the trimmed answer. The line is held while a returned promise is pending, and the answer stays in place after. */
+  onSend?: (text: string) => void | Promise<unknown>;
+  /** Called with the text as it changes. */
+  onChange?: (text: string) => void;
+  /** The send mark's accessible name and tooltip. @default 'Send' */
+  sendLabel?: string;
+  /** The most characters it takes. @default 200 */
+  maxLength?: number;
+  /** The text it starts with. */
+  defaultValue?: string;
+}
+
+export function Ask(props: AskProps): JSX.Element;
+
+// ---- Field ----
+/**
+ * A line to type on, where a form is the right thing: a label over a raised
+ * field and a quiet hint under it. For something a person keeps and comes
+ * back to change. A single question asked once is an Ask, not a Field.
+ */
+/** `className` and `style` go onto the field as a whole; everything else goes onto the input. */
+export interface FieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  /** The words over the field. Without them, give `aria-label`. */
+  label?: React.ReactNode;
+  /** A quiet line under the field: what the value is used for, or who sees it. */
+  hint?: React.ReactNode;
+  /** A code read off a letter or an email: centered capitals, spaced wide, with the keyboard's one-time-code help. */
+  code?: boolean;
+}
+
+export function Field(props: FieldProps): JSX.Element;
+
+// ---- Facts ----
+export interface FactsFact {
+  /** The fact's name, in a word or two. */
+  label: React.ReactNode;
+  /** Its value. */
+  value: React.ReactNode;
+}
+
+/**
+ * What is known about one thing, as names and values: a quiet name in a
+ * narrow column, its value beside it, a hairline over each pair.
+ */
+export interface FactsProps extends React.HTMLAttributes<HTMLDListElement> {
+  facts: FactsFact[];
+}
+
+export function Facts(props: FactsProps): JSX.Element;
+
+// ---- Tabs ----
+export interface TabsTab {
+  /** What the page gets back when this tab is picked. */
+  value: string;
+  /** The part's name. */
+  label: React.ReactNode;
+  /** How many things are in the part, shown quietly after its name. */
+  count?: number;
+}
+
+/**
+ * The parts of one page, named in a row on a rule. The one being shown is in
+ * ink over a cobalt line; the rest are quiet. The page shows the part that
+ * goes with what is picked.
+ */
+export interface TabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
+  tabs: TabsTab[];
+  /** The tab shown, when the page holds it. */
+  value?: string;
+  /** The tab shown to begin with, when the component holds it. Defaults to the first. */
+  defaultValue?: string;
+  /** Called with the tab picked. */
+  onChange?: (value: string) => void;
+  /** The row's accessible name. */
+  label?: string;
+}
+
+export function Tabs(props: TabsProps): JSX.Element;
+
+// ---- Person ----
+/**
+ * A neighbor as a list shows them: a round mark with their initials, their
+ * name, and whatever they chose to show: a line about themselves, their
+ * unit, and ways to reach them under a hairline.
+ */
+export interface PersonProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Their name, as they keep it. */
+  name: string;
+  /** The letters in the round mark. The name's initials when not given. */
+  mark?: string;
+  /** Which of the four inks the mark takes. The page gives a person the same one everywhere. @default 'a' */
+  hue?: 'a' | 'b' | 'c' | 'd';
+  /** A line about them, under the name. */
+  line?: React.ReactNode;
+  /** Their unit, at the end of the row. */
+  unit?: React.ReactNode;
+  /** Ways to reach them, each on a line of its own under a hairline. Empty ones are left out. */
+  contact?: React.ReactNode[];
+  /** Something at the end of the row, such as a link. */
+  children?: React.ReactNode;
+}
+
+export function Person(props: PersonProps): JSX.Element;

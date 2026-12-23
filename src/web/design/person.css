@@ -1,0 +1,18 @@
+/* A neighbor as a list shows them: a round mark with their initials, their
+   name, and what they chose to show. */
+.es-person { min-width: 0; }
+.es-person__row { display: flex; align-items: center; gap: var(--space-3); }
+.es-person__mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-pill);
+  font: var(--weight-medium) 14px/1 var(--font-sans); letter-spacing: 0.02em; color: var(--on-accent); }
+/* Four inks, so neighbors in a list can be told apart. Which one a person takes is the page's to decide, and stays theirs. */
+.es-person__mark--a { background: var(--verdigris-800); }
+.es-person__mark--b { background: var(--cobalt-800); }
+.es-person__mark--c { background: var(--charcoal-500); }
+.es-person__mark--d { background: var(--amber-600); color: var(--charcoal-900); }
+.es-person__words { flex: 1; min-width: 0; }
+.es-person p { margin: 0; overflow-wrap: anywhere; }
+.es-person__name { font: var(--font-row-strong); font-size: var(--text-base); color: var(--text-strong); }
+.es-person__line { margin-top: 1px; font: var(--font-small); color: var(--text-muted); }
+.es-person__unit { flex: none; font: var(--font-data); font-variant-numeric: tabular-nums; color: var(--text-body); }
+.es-person__contact { margin: var(--space-3) 0 0 calc(40px + var(--space-3)); padding-top: var(--space-3); border-top: var(--border-hair) solid var(--border-faint);
+  font: var(--font-data-small); font-variant-numeric: tabular-nums; color: var(--text-body); }

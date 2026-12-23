@@ -202,6 +202,12 @@ public static class Database
             seen_at timestamptz
         );
         """,
+        // What else a listed member may show: a phone number and a line about themselves.
+        """
+        alter table memberships
+            add column phone text not null default '',
+            add column about text not null default '';
+        """,
     ];
 
     /// <summary>

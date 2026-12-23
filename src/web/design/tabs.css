@@ -1,0 +1,11 @@
+/* The parts of one page, named in a row on a rule. The one being shown is in
+   ink over a cobalt line; the rest are quiet. */
+.es-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); border-bottom: var(--border-hair) solid var(--border-default); }
+.es-tabs [role="tab"] { margin: 0 0 -1px; padding: var(--space-2) 0; border: 0; border-bottom: var(--border-thick) solid transparent; background: none;
+  font: var(--font-row-strong); font-size: var(--text-base); color: var(--text-muted); cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard); }
+.es-tabs [role="tab"]:hover { color: var(--text-strong); }
+.es-tabs [role="tab"][aria-selected="true"] { color: var(--text-strong); border-bottom-color: var(--accent); }
+.es-tabs [role="tab"]:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--ring); }
+.es-tabs__count { margin-left: var(--space-2); font: var(--font-data-small); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+@media (pointer: coarse) { .es-tabs [role="tab"] { padding: var(--space-3) 0; } }

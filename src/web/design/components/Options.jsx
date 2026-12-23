@@ -7,7 +7,7 @@ import { IconCheck } from './Icons.jsx';
 // one. A write-in is a second sheet under the list, and writing in it is
 // picking it.
 export function Options({
-  options = [],            // [{ value, label }]
+  options = [],            // [{ value, label, line }]
   multiple = false,
   defaultValue = undefined, // multiple: an array of values; otherwise one value
   onChange = null,         // (value) => void, with the array or the one value
@@ -48,11 +48,11 @@ export function Options({
     if (text.trim() && none && picked.includes(none.value)) pick([]);
   }
 
-  const row = ({ value, label: words }, apart = false) => (
+  const row = ({ value, label: words, line = null }, apart = false) => (
     <label key={value} className={['es-options__option', apart ? 'es-options__option--apart' : ''].filter(Boolean).join(' ')}>
       <input type={multiple ? 'checkbox' : 'radio'} name={group} value={value} checked={isPicked(value)}
         onChange={(event) => toggle(value, event.target.checked)} />
-      <span>{words}</span>
+      <span>{words}{line != null ? <small>{line}</small> : null}</span>
       <IconCheck />
     </label>
   );

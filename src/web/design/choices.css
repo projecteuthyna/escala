@@ -1,0 +1,16 @@
+/* Ways on: each a raised row that leads to a page of its own. Nothing is
+   picked and nothing changes in place. Under the pointer a row lifts and its
+   edge turns cobalt. */
+.es-choices { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; text-align: left; }
+.es-choices__choice { display: flex; align-items: center; gap: var(--space-4); width: 100%; margin: 0;
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5); border: 0; border-radius: var(--radius-lg);
+  background: var(--surface-raised); color: var(--text-body); text-align: left; text-decoration: none; cursor: pointer;
+  box-shadow: var(--shadow-sm), 0 0 0 var(--border-hair) rgba(20, 21, 24, 0.08);
+  transition: box-shadow var(--dur) var(--ease-standard), transform var(--dur-fast) var(--ease-standard); }
+.es-choices__choice:hover { color: var(--text-body); text-decoration: none; box-shadow: var(--shadow-md), 0 0 0 var(--border-hair) var(--accent); }
+.es-choices__choice:focus-visible { outline: none; border-radius: var(--radius-lg); box-shadow: var(--ring); }
+.es-choices__choice:active { transform: translateY(0.5px); }
+.es-choices__words { flex: 1; min-width: 0; }
+.es-choices__title { display: block; font: var(--font-row-strong); font-size: var(--text-base); color: var(--text-strong); }
+.es-choices__line { display: block; margin-top: 2px; font: var(--font-small); color: var(--text-muted); }
+.es-choices__choice svg { flex: none; width: 20px; height: 20px; color: var(--accent); }
