@@ -22,10 +22,8 @@ public static class GovernanceEndpoints
 
     public static void MapGovernance(this WebApplication app)
     {
-        // For the accounts that may see the governance section. To anyone
-        // else there is nothing here.
-        var allowed = app.MapGroup("/api/governance").AddEndpointFilter(async (context, next) =>
-            !Access.MaySeeGovernance(context.HttpContext.User) ? Results.NotFound() : await next(context));
+        // For everyone, signed in or not.
+        var allowed = app.MapGroup("/api/governance");
 
         allowed.MapGet("/roles/{slug}", async (string slug, HttpContext context, CancellationToken cancellationToken) =>
             Roles.Contains(slug)

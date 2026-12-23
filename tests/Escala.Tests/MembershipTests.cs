@@ -13,7 +13,7 @@ namespace Escala.Tests;
 /// </summary>
 public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixture<MessageTests.Factory>
 {
-    /// <summary>Someone made up for one test, and their browser. While membership is being tried out, only an admin may ask.</summary>
+    /// <summary>Someone made up for one test, and their browser. An admin keeps the membership; anyone signed in may ask.</summary>
     private sealed class Neighbor(MessageTests.Factory factory, string name, bool admin = true)
     {
         public Guid Id { get; } = Guid.NewGuid();
@@ -53,16 +53,19 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
     private static void NeedsPostgres() => Assert.SkipWhen(string.IsNullOrEmpty(MessageTests.Factory.Postgres), "ESCALA_TEST_POSTGRES is not set.");
 
     [Fact]
-    public async Task Membership_is_there_only_for_the_accounts_trying_it_out()
+    public async Task Anyone_signed_in_may_ask_and_only_an_admin_keeps_the_membership()
     {
+        NeedsPostgres();
         var resident = Someone("Grace", admin: false);
 
-        Assert.Equal(HttpStatusCode.NotFound, await resident.Status(""));
-        Assert.Equal(HttpStatusCode.NotFound, await resident.Ask("desk"));
+        Assert.Equal("none", (await resident.Mine()).State);
+        Assert.Equal(HttpStatusCode.NoContent, await resident.Ask("desk"));
         Assert.Equal(HttpStatusCode.NotFound, await resident.Status("/kept"));
+        Assert.Equal(HttpStatusCode.NotFound, await resident.Post($"/kept/{resident.Id}/confirm"));
         Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().GetAsync("/api/membership", Ct)).StatusCode);
         var me = (await resident.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!;
-        Assert.False(me.Directory || me.Membership || me.Member);
+        Assert.True(me.Directory);
+        Assert.False(me.Membership || me.Member);
     }
 
     [Fact]

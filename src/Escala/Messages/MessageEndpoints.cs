@@ -21,8 +21,7 @@ public static class MessageEndpoints
 
     public static void MapMessages(this WebApplication app)
     {
-        // For members, among the accounts that may use messages. To anyone
-        // else there is nothing here. Whoever comes is recorded under the name
+        // For members. To anyone else there is nothing here. Whoever comes is recorded under the name
         // the app keeps for them, which is how a neighbor finds them.
         var allowed = app.MapGroup("/api/messages").AddEndpointFilter(async (context, next) =>
         {

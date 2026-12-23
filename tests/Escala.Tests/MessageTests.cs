@@ -135,16 +135,16 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
     private static string[] Texts(Conversation conversation) => [.. conversation.Messages.Where(m => m.Kind == "said").Select(m => m.Text)];
 
     [Fact]
-    public async Task Messages_are_there_only_for_the_accounts_that_may_use_them()
+    public async Task Messages_are_there_only_for_members()
     {
+        NeedsPostgres();
+        // Signed in, and not a member.
         var resident = Someone("Grace", admin: false);
-        var admin = Someone("Ada");
 
         Assert.Equal(HttpStatusCode.NotFound, await resident.Status(""));
         Assert.Equal(HttpStatusCode.NotFound, await resident.Post("/rooms", new { name = "Garden" }));
         Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().GetAsync("/api/messages", Ct)).StatusCode);
-        Assert.False((await resident.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!.Messages);
-        Assert.True((await admin.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!.Messages);
+        Assert.True((await resident.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!.Messages);
     }
 
     [Fact]

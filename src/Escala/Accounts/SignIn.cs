@@ -27,7 +27,7 @@ public static class SignIn
         public const string SignOutHint = "login_hint";
     }
 
-    private sealed record Me(string Name, string Email, bool Results, bool Governance, bool Messages, bool Directory, bool Membership, bool Member);
+    private sealed record Me(string Name, string Email, bool Results, bool Messages, bool Directory, bool Membership, bool Member);
 
     public static void AddSignIn(this WebApplicationBuilder builder)
     {
@@ -171,7 +171,7 @@ public static class SignIn
                 ? await membership.NameOfMemberAsync(account, cancellationToken)
                 : null;
             return Results.Ok(new Me(memberAs ?? user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? "",
-                Access.MaySeeResults(user), Access.MaySeeGovernance(user), Access.MayUseMessages(user),
+                Access.MaySeeResults(user), Access.MayUseMessages(user),
                 Access.MayBecomeAMember(user), Access.MayKeepTheMembership(user), memberAs is not null));
         });
 

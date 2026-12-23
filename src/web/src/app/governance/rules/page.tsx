@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
 import { Brief, Briefs } from '../../../../design/components/index.js';
 import { RULES_HREF, readRules, ruleHref } from '../../../governance';
 import { readRuleList, whoIsHere } from '../../../server/api';
@@ -8,13 +7,10 @@ import { Page } from '../../../site/Page';
 
 export const metadata: Metadata = { title: 'The rules · Inside Escala' };
 
-// The rules in effect, each with a few lines on what it covers, for the
-// accounts allowed to see the governance section. The list is kept beside
-// the rules, and a rule is on it once those lines are written.
+// The rules in effect, each with a few lines on what it covers, for
+// everyone. The list is kept beside the rules, and a rule is on it once those lines are written.
 export default async function RulesPage() {
   const me = await whoIsHere();
-  if (!me) redirect(`/signin?return=${encodeURIComponent(RULES_HREF)}`);
-  if (!me.governance) notFound();
   const rules = readRules(await readRuleList());
   return (
     <Page me={me}>

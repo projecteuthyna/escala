@@ -82,11 +82,14 @@ test('accepting an invitation joins the room', async () => {
   await waitFor(() => expect(sent.map((s) => s.path)).toContain('/api/messages/conversations/r2/join'));
 });
 
-test('Messages is in the navigation only for the accounts that may use them', () => {
-  const me = { name: 'Ada Example', email: 'ada@example.com', results: false, governance: false, directory: false, membership: false, member: false };
-  const { rerender } = render(<Nav me={{ ...me, messages: false }} />);
-  expect(screen.queryByText('Messages')).toBeNull();
-
-  rerender(<Nav me={{ ...me, messages: true }} />);
+test('Messages, the directory and governance are in the navigation for everyone, signed in or not', () => {
+  const { rerender } = render(<Nav me={null} />);
   expect(screen.getByText('Messages')).toBeTruthy();
+  expect(screen.getByText('Directory')).toBeTruthy();
+  expect(screen.getByText('Governance')).toBeTruthy();
+  expect(screen.queryByText('Membership')).toBeNull();
+
+  rerender(<Nav me={{ name: 'Ada Example', email: 'ada@example.com', results: false, messages: true, directory: true, membership: false, member: false }} />);
+  expect(screen.getByText('Messages')).toBeTruthy();
+  expect(screen.queryByText('Membership')).toBeNull();
 });
