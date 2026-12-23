@@ -1,0 +1,17 @@
+/* A line to type on: a label over a raised field, and a quiet hint under it.
+   In focus the field's edge turns cobalt. */
+.es-field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.es-field label { font: var(--font-row-strong); color: var(--text-strong); }
+.es-field input { width: 100%; min-width: 0; height: var(--control-lg); margin: 0; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-md);
+  background: var(--surface-raised); font: var(--font-row); font-size: var(--text-base); color: var(--text-strong);
+  box-shadow: var(--shadow-sm), 0 0 0 var(--border-hair) rgba(20, 21, 24, 0.12); transition: box-shadow var(--dur) var(--ease-standard); }
+.es-field input:focus, .es-field input:focus-visible { outline: none; border-radius: var(--radius-md); box-shadow: var(--shadow-sm), 0 0 0 var(--border-thick) var(--accent); }
+.es-field input::placeholder { color: var(--text-faint); }
+.es-field input[disabled] { background: var(--surface-recessed); color: var(--text-muted); box-shadow: none; }
+.es-field__hint { margin: 0; font: var(--font-small); color: var(--text-muted); }
+/* A code read off a letter or an email: centered capitals, spaced wide. */
+.es-field--code input { height: 56px; text-align: center; font: var(--weight-medium) var(--text-xl)/1 var(--font-sans);
+  letter-spacing: 0.2em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+/* Fields side by side share a row; one that takes a short value is given a width by the page. */
+.es-fields { display: flex; gap: var(--space-3); }
+.es-fields > .es-field { flex: 1; }

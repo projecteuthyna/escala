@@ -7,8 +7,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 // Named by its own file: the components' type declarations leave the icons out.
 import { IconSearch } from '../../../design/components/Icons.jsx';
+import { Person } from '../../../design/components/index.js';
 import type { Entry } from '../../membership';
-import { hueOf, initials } from '../../messages';
+import { hueOf } from '../../messages';
 import { count } from '../../site/results';
 
 export function Directory({ arrived }: { arrived: Entry[] | null }) {
@@ -17,7 +18,7 @@ export function Directory({ arrived }: { arrived: Entry[] | null }) {
     return <main className="directory"><h1 className="sv-display">Directory</h1><p className="sv-prose">The directory can’t be read right now.</p></main>;
   }
   const wanted = typed.trim().toLowerCase();
-  const shown = wanted ? arrived.filter((entry) => `${entry.name} ${entry.unit}`.toLowerCase().includes(wanted)) : arrived;
+  const shown = wanted ? arrived.filter((entry) => `${entry.name} ${entry.unit} ${entry.about}`.toLowerCase().includes(wanted)) : arrived;
   const listed = arrived.some((entry) => entry.mine);
 
   return (
@@ -34,17 +35,12 @@ export function Directory({ arrived }: { arrived: Entry[] | null }) {
       <ul>
         {shown.map((entry) => (
           <li key={entry.id}>
-            <span aria-hidden="true" className={`msg-av msg-av-${hueOf(entry.id)}`}>{initials(entry.name)}</span>
-            <div>
-              <p className="directory-name">{entry.name}</p>
-              {entry.unit || entry.email ? (
-                <p className="es-value--small">
-                  {entry.unit ? `Unit ${entry.unit}` : null}{entry.unit && entry.email ? ' · ' : null}
-                  {entry.email ? <a href={`mailto:${entry.email}`}>{entry.email}</a> : null}
-                </p>
-              ) : null}
-            </div>
-            {entry.mine ? <Link href="/profile" prefetch={false}>Edit</Link> : null}
+            <Person
+              name={entry.name} hue={hueOf(entry.id)} line={entry.about} unit={entry.unit}
+              contact={[entry.email ? <a key="email" href={`mailto:${entry.email}`}>{entry.email}</a> : null, entry.phone ? <a key="phone" href={`tel:${entry.phone.replace(/[^+\d]/g, '')}`}>{entry.phone}</a> : null]}
+            >
+              {entry.mine ? <Link href="/profile" prefetch={false}>Edit</Link> : null}
+            </Person>
           </li>
         ))}
       </ul>

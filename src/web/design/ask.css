@@ -1,0 +1,13 @@
+/* One question, answered in one line: a raised sheet one line tall, with a
+   round send mark at its end. In focus it takes the composer's cobalt edge. */
+.es-ask { display: flex; align-items: center; width: 100%; padding-right: var(--space-2); background: var(--surface-raised);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-md), 0 0 0 var(--border-hair) rgba(20, 21, 24, 0.05); cursor: text;
+  transition: box-shadow var(--dur) var(--ease-standard); }
+.es-ask:focus-within { box-shadow: var(--shadow-md-active), 0 0 0 var(--border-hair) var(--accent); }
+.es-ask input { flex: 1; min-width: 0; height: calc(var(--control-lg) + var(--space-2)); margin: 0; padding: 0 var(--space-3) 0 var(--space-5);
+  border: 0; background: transparent; font: var(--font-body-serif); color: var(--text-strong); }
+.es-ask input:focus, .es-ask input:focus-visible { outline: none; box-shadow: none; }
+.es-ask input::placeholder { color: var(--text-faint); font-style: italic; }
+/* Send is a round mark, quiet until there is something to send. */
+.es-ask .es-btn--icon { flex: none; border-radius: var(--radius-pill); }
+.es-ask .es-btn--icon[disabled] { background: var(--surface-recessed); color: var(--text-faint); opacity: 1; }

@@ -7,9 +7,7 @@
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { send } from '../api';
-import { Button } from '../../design/components/index.js';
-// Named by their own file: the components' type declarations leave the icons out.
-import { IconArrowRight, IconChevronRight } from '../../design/components/Icons.jsx';
+import { Ask, Button, Choices, Field } from '../../design/components/index.js';
 import { type Mine, longDay } from '../membership';
 import { Scrollwork } from './Page';
 
@@ -28,34 +26,22 @@ const ASK: Record<Way, { title: string; lead: string }> = {
 
 /** One question, answered in the person's own words. */
 function Who({ way, onBack, onSent }: { way: Way; onBack: () => void; onSent: () => void }) {
-  const [wrote, setWrote] = useState('');
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
 
-  async function ask(event: FormEvent): Promise<void> {
-    event.preventDefault();
-    if (!wrote.trim() || busy) return;
-    setBusy(true);
-    const problem = await send('/api/membership/ask', { way, wrote });
-    if (problem === null) return onSent();
+  async function ask(wrote: string): Promise<void> {
+    setFailed(false);
+    if ((await send('/api/membership/ask', { way, wrote })) === null) return onSent();
     setFailed(true);
-    setBusy(false);
   }
 
   return (
     <>
       <h1>{ASK[way].title}</h1>
       <p>{ASK[way].lead}</p>
-      <form className="ask" onSubmit={(event) => void ask(event)}>
-        <label className="es-options__writein">
-          <input
-            type="text" autoFocus maxLength={120} autoComplete="off" placeholder="Your name and unit number" aria-label="Your name and unit number"
-            value={wrote} onChange={(event) => { setWrote(event.target.value); setFailed(false); }}
-          />
-          <Button type="submit" className="ask-send" icon={<IconArrowRight />} label="Send request" disabled={busy || !wrote.trim()} />
-        </label>
+      <div className="join-ask">
+        <Ask autoFocus maxLength={120} placeholder="Your name and unit number" sendLabel="Send request" onSend={ask} onChange={() => setFailed(false)} />
         {failed ? <p className="box-failed" role="alert">Your request didn’t go through. Try again in a moment.</p> : null}
-      </form>
+      </div>
       <p className="join-aside"><Button variant="link" onClick={onBack}>Back</Button></p>
     </>
   );
@@ -84,10 +70,7 @@ function Code({ mine, onIn, onStartOver }: { mine: Mine; onIn: () => void; onSta
       <h1>Enter your code</h1>
       <p>{mine.way === 'desk' ? 'We left an envelope for you at the front desk. The code is inside.' : 'We sent a code to the email address you share on BuildingLink.'}</p>
       <form className="join-code" onSubmit={(event) => void enter(event)}>
-        <input
-          className="field-input field-input--code" type="text" autoFocus autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} maxLength={12}
-          aria-label="Code" value={code} onChange={(event) => { setCode(event.target.value); setProblem(''); }}
-        />
+        <Field code autoFocus maxLength={12} aria-label="Code" value={code} onChange={(event) => { setCode(event.target.value); setProblem(''); }} />
         <Button type="submit" size="lg" disabled={busy || !code.trim()}>Continue</Button>
         {problem ? <p className="box-failed" role="alert">{problem}</p> : null}
       </form>
@@ -139,14 +122,13 @@ export function Join({ mine, feature, email }: { mine: Mine; feature: string; em
         <h1>Become a member</h1>
         <p>{feature} for people who live or own at Escala. How would you like to confirm that?</p>
         {mine.note ? <p className="join-over" role="status">{OVER[mine.note]}</p> : null}
-        <div className="choices">
-          <button type="button" className="choice" onClick={() => setWay('email')}>
-            <span><b>Confirm by email</b><small>We’ll use the email you share on BuildingLink.</small></span><IconChevronRight />
-          </button>
-          <button type="button" className="choice" onClick={() => setWay('desk')}>
-            <span><b>Get a code at the front desk</b><small>We’ll leave an envelope for you.</small></span><IconChevronRight />
-          </button>
-        </div>
+        <Choices
+          className="join-choices" label="How to confirm"
+          choices={[
+            { title: 'Confirm by email', line: 'We’ll use the email you share on BuildingLink.', onClick: () => setWay('email') },
+            { title: 'Get a code at the front desk', line: 'We’ll leave an envelope for you.', onClick: () => setWay('desk') },
+          ]}
+        />
       </>
     );
   }

@@ -9,7 +9,7 @@ public static class MembershipEndpoints
 {
     private sealed record AskGiven(string? Way, string? Wrote);
     private sealed record CodeGiven(string? Code);
-    private sealed record ProfileGiven(string? Name, bool? Listed, string? Unit, string? Email);
+    private sealed record ProfileGiven(string? Name, bool? Listed, string? Unit, string? Email, string? Phone, string? About);
     private sealed record ToGiven(string? To);
 
     public static void MapMembership(this WebApplication app)
@@ -66,11 +66,13 @@ public static class MembershipEndpoints
             if (Trimmed(given.Name, MembershipStore.LongestName) is not { Length: > 0 } name
                 || Trimmed(given.Unit, MembershipStore.LongestUnit) is not { } unit
                 || Trimmed(given.Email, MembershipStore.LongestEmail) is not { } email
+                || Trimmed(given.Phone ?? "", MembershipStore.LongestPhone) is not { } phone
+                || Trimmed(given.About ?? "", MembershipStore.LongestAbout) is not { } about
                 || (email.Length > 0 && !LooksLikeAnAddress(email)))
             {
                 return Results.BadRequest();
             }
-            return Done(await Store(context).KeepProfileAsync(Id(context), name, given.Listed ?? false, unit, email, cancellationToken));
+            return Done(await Store(context).KeepProfileAsync(Id(context), name, given.Listed ?? false, unit, email, phone, about, cancellationToken));
         });
 
         // The directory is for members.

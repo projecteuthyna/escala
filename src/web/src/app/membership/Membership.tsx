@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useState } from 'react';
 import { read, send } from '../../api';
-import { Button } from '../../../design/components/index.js';
+import { Button, Facts, Field, Tabs } from '../../../design/components/index.js';
 import { type Asking, type Kept, longDay, spaced } from '../../membership';
 import { Act, count, dayOf, moment } from '../../site/results';
 
@@ -33,11 +33,14 @@ function Request({ asked, act, onLetter }: { asked: Asking; act: (path: string, 
         <h2>{asked.name}</h2>
         <p className="es-value--small">Asked {moment(asked.askedAt)}</p>
       </header>
-      <dl className="facts">
-        <div><dt>Chose</dt><dd>{asked.way === 'email' ? 'Confirm by email' : 'Code at the front desk'}</dd></div>
-        <div><dt>Wrote</dt><dd>{asked.wrote}</dd></div>
-        <div><dt>Signed in with</dt><dd>{asked.email || 'No email'}</dd></div>
-      </dl>
+      <Facts
+        className="kept-facts"
+        facts={[
+          { label: 'Chose', value: asked.way === 'email' ? 'Confirm by email' : 'Code at the front desk' },
+          { label: 'Wrote', value: asked.wrote },
+          { label: 'Signed in with', value: asked.email || 'No email' },
+        ]}
+      />
       {asked.way === 'email' ? (
         <>
           <Outcome when={`On BuildingLink, they share ${asked.email || 'the address they signed in with'}`} then="Membership starts now, with no code.">
@@ -51,7 +54,7 @@ function Request({ asked, act, onLetter }: { asked: Asking; act: (path: string, 
                 if (to.trim()) void act(`${asked.id}/code`, { to });
               }}
             >
-              <input className="field-input" type="email" required placeholder="Email from BuildingLink" aria-label="Email from BuildingLink" value={to} onChange={(event) => setTo(event.target.value)} />
+              <Field type="email" required placeholder="Email from BuildingLink" aria-label="Email from BuildingLink" value={to} onChange={(event) => setTo(event.target.value)} />
               <Button type="submit" variant="secondary">Make a code</Button>
             </form>
           </Outcome>
@@ -116,11 +119,7 @@ export function Membership({ arrived }: { arrived: Kept | null }) {
         </section>
       ) : null}
 
-      <div className="kept-tabs" role="tablist" aria-label="Membership">
-        {tabs.map(([id, name, n]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{name} <span>{n}</span></button>
-        ))}
-      </div>
+      <Tabs label="Membership" value={tab} onChange={(value) => setTab(value as Tab)} tabs={tabs.map(([id, name, n]) => ({ value: id, label: name, count: n }))} />
 
       {tab === 'asking' ? (
         kept.asking.length === 0 ? <p className="results-none">Nobody is asking.</p> : (

@@ -7,10 +7,10 @@ namespace Escala.Membership;
 public sealed record Mine(string State, string? Way, string? Note, string? ExpiresOn, bool Welcomed);
 
 /// <summary>What a member keeps about themselves: their name, and what the directory shows of them.</summary>
-public sealed record Profile(string Name, bool Listed, string Unit, string Email, string SignedInWith);
+public sealed record Profile(Guid Id, string Name, bool Listed, string Unit, string Email, string Phone, string About, string SignedInWith);
 
 /// <summary>A member as the directory lists them.</summary>
-public sealed record Entry(Guid Id, string Name, string Unit, string Email, bool Mine);
+public sealed record Entry(Guid Id, string Name, string Unit, string Email, string Phone, string About, bool Mine);
 
 public sealed record Asking(Guid Id, string Name, string Email, string Way, string Wrote, DateTimeOffset AskedAt);
 public sealed record Waiting(Guid Id, string Name, string Email, string Way, string Wrote, string Code, string CodeTo, string ExpiresOn, DateTimeOffset? ReadyAt);
@@ -45,6 +45,8 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     public const int LongestWritten = 120;
     public const int LongestName = 80;
     public const int LongestUnit = 20;
+    public const int LongestPhone = 30;
+    public const int LongestAbout = 80;
     public const int LongestEmail = 254;
 
     /// <summary>How long a code can be entered, and how many wrong tries it takes.</summary>
@@ -146,10 +148,10 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     public async Task<Profile?> ProfileAsync(Guid account, CancellationToken cancellationToken)
     {
         await using var command = Command(database.CreateCommand(
-            "select name, listed, unit, shown_email, email from memberships where account_id = $1 and state = 'member'"), account);
+            "select name, listed, unit, shown_email, phone, about, email from memberships where account_id = $1 and state = 'member'"), account);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? new Profile(reader.GetString(0), reader.GetBoolean(1), reader.GetString(2), reader.GetString(3), reader.GetString(4))
+            ? new Profile(account, reader.GetString(0), reader.GetBoolean(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetString(5), reader.GetString(6))
             : null;
     }
 
@@ -158,7 +160,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     /// noted for whoever keeps the membership, and a changed name is the name
     /// their messages carry from then on. False for an account that is not a member.
     /// </summary>
-    public async Task<bool> KeepProfileAsync(Guid account, string name, bool listed, string unit, string email, CancellationToken cancellationToken)
+    public async Task<bool> KeepProfileAsync(Guid account, string name, bool listed, string unit, string email, string phone, string about, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
@@ -173,8 +175,8 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             (wasName, wasUnit) = (reader.GetString(0), reader.GetString(1));
         }
         await Run(connection,
-            "update memberships set name = $2, listed = $3, unit = $4, shown_email = $5, welcomed_at = coalesce(welcomed_at, now()) where account_id = $1",
-            cancellationToken, account, name, listed, unit, email);
+            "update memberships set name = $2, listed = $3, unit = $4, shown_email = $5, phone = $6, about = $7, welcomed_at = coalesce(welcomed_at, now()) where account_id = $1",
+            cancellationToken, account, name, listed, unit, email, phone, about);
         if (wasName != name)
         {
             await Run(connection, "insert into membership_changes (account_id, what, was, became) values ($1, 'name', $2, $3)", cancellationToken, account, wasName, name);
@@ -192,8 +194,8 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     public async Task<Entry[]> DirectoryAsync(Guid me, CancellationToken cancellationToken)
     {
         await using var command = Command(database.CreateCommand(
-            "select account_id, name, unit, shown_email from memberships where state = 'member' and listed order by lower(name), account_id"));
-        return await Rows(command, row => new Entry(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetGuid(0) == me), cancellationToken);
+            "select account_id, name, unit, shown_email, phone, about from memberships where state = 'member' and listed order by lower(name), account_id"));
+        return await Rows(command, row => new Entry(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5), row.GetGuid(0) == me), cancellationToken);
     }
 
     public async Task<Overview> OverviewAsync(CancellationToken cancellationToken)

@@ -36,7 +36,8 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         public Task<Mine> Mine() => Get<Mine>("");
         public Task<HttpStatusCode> Ask(string way) => Post("/ask", new { way, wrote = $"{Name}, 0000" });
         public Task<Overview> Kept() => Get<Overview>("/kept");
-        public Task<HttpStatusCode> Keep(string name, bool listed = false, string unit = "", string email = "") => Post("/profile", new { name, listed, unit, email });
+        public Task<HttpStatusCode> Keep(string name, bool listed = false, string unit = "", string email = "", string phone = "", string about = "") =>
+            Post("/profile", new { name, listed, unit, email, phone, about });
     }
 
     private sealed record Me(string Name, bool Member, bool Directory, bool Membership);
@@ -182,9 +183,11 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         Assert.Equal(HttpStatusCode.BadRequest, await ada.Keep(ada.Name, email: "not an address"));
 
         var renamed = $"{ada.Name} Lovelace";
-        Assert.Equal(HttpStatusCode.NoContent, await ada.Keep(renamed, listed: true, unit: "1204", email: "ada@example.com"));
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Keep(renamed, listed: true, unit: "1204", email: "ada@example.com", phone: "206 555 0142", about: "Walks a made-up dog"));
         var entry = Assert.Single(await grace.Get<Entry[]>("/directory"), e => e.Id == ada.Id);
         Assert.Equal((renamed, "1204", "ada@example.com", false), (entry.Name, entry.Unit, entry.Email, entry.Mine));
+        Assert.Equal(("206 555 0142", "Walks a made-up dog"), (entry.Phone, entry.About));
+        Assert.Equal(HttpStatusCode.BadRequest, await ada.Keep(renamed, about: new string('a', 81)));
         Assert.True((await ada.Mine()).Welcomed);
         Assert.Equal(renamed, (await ada.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!.Name);
 
