@@ -21,7 +21,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
       <main className="letter">
         <Print />
         <article className="letter-paper">
-          <img src="/assets/brand/wordmark-ink.svg" alt="Inside Escala" width={132} height={44} />
+          <img src="/assets/brand/wordmark-small-ink.svg" alt="Inside Escala" width={132} height={44} />
           <Ornament />
           <p className="letter-to">{waiting.wrote}</p>
           <p>You asked to join Inside Escala. Sign in at insideescala.com and enter this code to finish.</p>

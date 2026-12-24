@@ -695,7 +695,7 @@ export function Bar(props: BarProps): JSX.Element;
  * open app has everything else and scrolls in itself.
  */
 export interface ShellProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** The word mark in its reverse ink: an <img> of the Brand group's wordmark-reverse.svg, with the site's name as its alt. */
+  /** The word mark in its reverse ink: an <img> of the Brand group's wordmark-small-reverse.svg, the small cut, with the site's name as its alt. */
   mark?: React.ReactNode;
   /** Where the word mark leads. @default '/' */
   homeHref?: string;

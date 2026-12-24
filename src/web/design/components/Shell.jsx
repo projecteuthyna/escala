@@ -9,7 +9,7 @@ import { Scrollwork } from './Scrollwork.jsx';
 // head with the word mark and the account, and a bar of the apps along the
 // bottom. The app that is open has everything else.
 export function Shell({
-  mark = null,             // the word mark in its reverse ink: an <img>
+  mark = null,             // the word mark's small cut in its reverse ink: an <img>
   homeHref = '/',          // where the word mark leads
   apps = null,             // the ShellApps
   appsLabel = 'Apps',      // the accessible name of the list of apps

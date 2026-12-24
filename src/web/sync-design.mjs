@@ -22,7 +22,7 @@ const COMPONENTS = ['Button', 'Ornament', 'Document', 'Composer', 'Options', 'Co
 /** What the components share among themselves. */
 const SHARED = ['DSLink.jsx', 'Icons.jsx', 'devWarn.js'];
 /** The marks the pages show, by name in the artifact's Brand group. */
-const MARKS = ['wordmark-ink.svg', 'wordmark-reverse.svg', 'ornament-top-ink.png', 'ornament-bottom-ink.png', 'mark-cobalt.png'];
+const MARKS = ['wordmark-small-ink.svg', 'wordmark-small-reverse.svg', 'ornament-top-ink.png', 'ornament-bottom-ink.png', 'mark-cobalt.png'];
 /** Where the app serves the fonts from. */
 const FONT_BASE = '/assets/fonts/';
 

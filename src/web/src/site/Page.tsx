@@ -20,7 +20,7 @@ export function Page({ me = null, plain = false, fill = false, children }: { me?
     return (
       <>
         <header className="masthead">
-          <Link href="/" prefetch={false} aria-label="Inside Escala, home"><img src="/assets/brand/wordmark-ink.svg" alt="Inside Escala" width={102} height={34} /></Link>
+          <Link href="/" prefetch={false} aria-label="Inside Escala, home"><img src="/assets/brand/wordmark-small-ink.svg" alt="Inside Escala" width={102} height={34} /></Link>
         </header>
         {children}
         {foot}
