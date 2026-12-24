@@ -644,8 +644,8 @@ export interface SplitProps extends React.HTMLAttributes<HTMLElement> {
   as?: keyof JSX.IntrinsicElements;
   /** On a narrow screen, which side is in front. @default 'side' */
   show?: 'side' | 'main';
-  /** The side's ground. Charcoal is the default; a page may put its list on marble for a reason. @default 'ink' */
-  tone?: 'ink' | 'marble';
+  /** The side's ground. Marble is the default, since charcoal is the Shell's; a page outside the Shell may put its list on charcoal. @default 'marble' */
+  tone?: 'marble' | 'ink';
   /** The list. */
   side: React.ReactNode;
   /** The side's accessible name. */
@@ -687,3 +687,56 @@ export interface BarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title
 export function Split(props: SplitProps): JSX.Element;
 export const Scroll: React.ForwardRefExoticComponent<ScrollProps & React.RefAttributes<HTMLDivElement>>;
 export function Bar(props: BarProps): JSX.Element;
+
+// ---- Shell ----
+/**
+ * The frame around the site's apps: a charcoal rail down the left edge, or,
+ * without room, a charcoal head and a bar of the apps along the bottom. The
+ * open app has everything else and scrolls in itself.
+ */
+export interface ShellProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The word mark in its reverse ink: an <img> of the Brand group's wordmark-reverse.svg, with the site's name as its alt. */
+  mark?: React.ReactNode;
+  /** Where the word mark leads. @default '/' */
+  homeHref?: string;
+  /** The ShellApps, in order. Five at most in the bar. */
+  apps?: React.ReactNode;
+  /** The accessible name of the list of apps. @default 'Apps' */
+  appsLabel?: string;
+  /** A ShellAccount for a reader who is signed in, or a Button that signs in. */
+  account?: React.ReactNode;
+  /** The open app. */
+  children?: React.ReactNode;
+}
+
+/** One app in the shell: a glyph over its name. A link with `href`, or a button with `onClick`. */
+export interface ShellAppProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onClick'> {
+  /** A glyph. */
+  icon: React.ReactNode;
+  /** The app's name: one word. */
+  label: React.ReactNode;
+  /** A Badge: a count of what is new for the reader, or a dot when there is something new and nothing to count. */
+  badge?: React.ReactNode;
+  /** The app that is open. @default false */
+  current?: boolean;
+  href?: string;
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
+}
+
+/** The reader in the shell: their avatar and, with room, their first name. It leads to their account. */
+export interface ShellAccountProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onClick'> {
+  /** The reader's name. */
+  name: string;
+  /** The word under the avatar. Their first name when not given. */
+  label?: React.ReactNode;
+  /** The avatar's ink. @default 'b' */
+  hue?: 'a' | 'b' | 'c' | 'd';
+  /** The account is what is open. @default false */
+  current?: boolean;
+  href?: string;
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
+}
+
+export function Shell(props: ShellProps): JSX.Element;
+export function ShellApp(props: ShellAppProps): JSX.Element;
+export function ShellAccount(props: ShellAccountProps): JSX.Element;

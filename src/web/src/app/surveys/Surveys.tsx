@@ -49,6 +49,7 @@ export function SurveyList({ surveys: arrived, results }: { surveys: Listed[]; r
   return (
     <main className="listing">
       <h1 className="sv-display">Surveys</h1>
+      <p className="results-back"><Link href="/" prefetch={false}>The suggestion box</Link></p>
       {surveys.length === 0 ? <p className="sv-prose">There are no surveys right now.</p> : null}
       <Group title="Open now" surveys={surveys.filter((s) => s.state === 'open')}>
         {(survey) => (survey.taken

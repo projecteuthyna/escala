@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Conversation, Listing } from '../../messages';
-import { Nav } from '../../site/Nav';
+import { Frame } from '../../site/Frame';
 import { Messages } from './Messages';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
@@ -82,14 +82,15 @@ test('accepting an invitation joins the room', async () => {
   await waitFor(() => expect(sent.map((s) => s.path)).toContain('/api/messages/conversations/r2/join'));
 });
 
-test('Messages, the directory and governance are in the navigation for everyone, signed in or not', () => {
-  const { rerender } = render(<Nav me={null} />);
-  expect(screen.getByText('Messages')).toBeTruthy();
-  expect(screen.getByText('Directory')).toBeTruthy();
-  expect(screen.getByText('Governance')).toBeTruthy();
+test('Every app is in the frame for everyone, signed in or not, and the account takes the place of Sign in', () => {
+  const { unmount } = render(<Frame me={null}>The page</Frame>);
+  for (const app of ['Messages', 'Directory', 'Governance', 'Polls']) expect(screen.getByRole('link', { name: app })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
   expect(screen.queryByText('Membership')).toBeNull();
 
-  rerender(<Nav me={{ name: 'Ada Example', email: 'ada@example.com', results: false, messages: true, directory: true, membership: false, member: false }} />);
-  expect(screen.getByText('Messages')).toBeTruthy();
-  expect(screen.queryByText('Membership')).toBeNull();
+  unmount();
+  render(<Frame me={{ name: 'Ada Example', email: 'ada@example.com', results: false, messages: true, directory: true, membership: false, member: false }}>The page</Frame>);
+  expect(screen.getByRole('link', { name: 'Messages' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Your account, Ada Example' }).getAttribute('href')).toBe('/account');
+  expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
 });

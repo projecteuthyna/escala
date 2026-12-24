@@ -1,6 +1,6 @@
 'use client';
 
-// The home page: the suggestion box, always, and under it the surveys.
+// The home page: the suggestion box, always, and under it the way to the surveys.
 
 import Link from 'next/link';
 import { useState } from 'react';
@@ -54,6 +54,7 @@ function SuggestionBox() {
           </section>
         ) : null}
       </div>
+      <p className="welcome-more"><Link href="/surveys" prefetch={false}>See the surveys</Link></p>
     </div>
   );
 }

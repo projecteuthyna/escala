@@ -291,7 +291,6 @@ function Conversations({ listing, current, typed, found, onOpen, onJoin, onDecli
         </List>
       ) : null}
       {q && mine.length === 0 && people.length === 0 && rooms.length === 0 && found ? <p className="msg-quiet">Nothing by that name.</p> : null}
-      <Scrollwork className="msg-foot" part="bottom" tone="reverse" width={160} />
     </Scroll>
   );
 }

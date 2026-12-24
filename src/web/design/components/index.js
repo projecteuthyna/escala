@@ -27,3 +27,4 @@ export { Menu, MenuItem } from './Menu.jsx';
 export { Thread, Turn, Bubble, Marker } from './Thread.jsx';
 export { Scrollwork } from './Scrollwork.jsx';
 export { Split, Scroll, Bar } from './Split.jsx';
+export { Shell, ShellApp, ShellAccount } from './Shell.jsx';
