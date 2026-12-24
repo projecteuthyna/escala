@@ -1,19 +1,20 @@
-// What a page for members does with whoever comes: someone not signed in is
-// told what the page is and asked to, someone who is not a member yet finds the way to become one, a
-// new member chooses what neighbors see of them, and a member gets the page.
+// What an app that needs an invitation code does with whoever comes: someone
+// not signed in is told what the app is and asked to, someone who has not
+// entered a code finds the door, someone who has just entered one chooses
+// what neighbors see of them, and after that they get the page.
 
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import type { Me } from '../api';
 import { readMembership, readProfile, whoIsHere } from '../server/api';
 import { Button } from '../../design/components/index.js';
-import { Join } from './Join';
+import { Door } from './Door';
 import { Page, Scrollwork } from './Page';
 import { ProfileForm } from './ProfileForm';
 
 /**
  * `path` is the page's own address, `may` whether the page is there for this
- * account at all, and `feature` its name as a sentence starts with it.
+ * account at all, and `feature` the app's name as it ends a sentence.
  * `fill` is the page's own, for one that takes the whole window. `invite` is
  * what signing in is for, said to someone who has not: a page without it sends
  * them straight to sign in.
@@ -27,13 +28,13 @@ export async function forMembers(
     if (!invite) redirect(signIn);
     return (
       <Page>
-        <main className="welcome join">
+        <main className="welcome door">
           <Scrollwork at="top" />
           <div className="welcome-text">
-            <h1>{feature} for members</h1>
+            <h1>Sign in to use {feature}.</h1>
             <p>{invite}</p>
             <Button size="lg" href={signIn}>Sign in</Button>
-            <p className="join-aside join-new">New here? <Button variant="link" href={signIn}>Create an account</Button></p>
+            <p className="door-aside">New here? <Button variant="link" href={signIn}>Create an account</Button></p>
           </div>
           <Scrollwork at="bottom" />
         </main>
@@ -43,7 +44,7 @@ export async function forMembers(
   if (!may(me)) notFound();
   const mine = await readMembership();
   if (!mine) notFound();
-  if (mine.state !== 'member') return <Page me={me}><Join mine={mine} feature={feature} email={me.email} /></Page>;
+  if (mine.state !== 'member') return <Page me={me}><Door mine={mine} feature={feature} /></Page>;
   if (!mine.welcomed) {
     const profile = await readProfile();
     if (profile) return <Page me={me}><ProfileForm arrived={profile} first /></Page>;

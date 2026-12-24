@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Profile · Inside Escala' };
 
 // A member's own: their name, and what the directory shows of them.
 export default async function ProfilePage() {
-  return forMembers('/profile', 'This part of Inside Escala is', (me) => me.directory, async () => {
+  return forMembers('/profile', 'your profile', (me) => me.directory, async () => {
     const profile = await readProfile();
     if (!profile) notFound();
     return <ProfileForm arrived={profile} />;
