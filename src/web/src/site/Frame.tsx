@@ -30,7 +30,7 @@ export function Frame({ me: arrived, children }: { me: Me | null; children: Reac
   const signIn = path === '/' ? '/signin' : `/signin?return=${encodeURIComponent(path)}`;
   return (
     <Shell
-      mark={<img src="/assets/brand/wordmark-reverse.svg" alt="Inside Escala" width={102} height={34} />}
+      mark={<img src="/assets/brand/wordmark-small-reverse.svg" alt="Inside Escala" width={102} height={34} />}
       apps={APPS.map((app) => (
         <ShellApp key={app.href} href={app.href} icon={app.icon} label={app.name} current={[app.href, ...(app.also ?? [])].some((href) => within(path, href))} />
       ))}
