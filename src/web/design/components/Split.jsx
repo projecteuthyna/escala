@@ -7,7 +7,7 @@ import { IconChevronLeft } from './Icons.jsx';
 export function Split({
   as: Tag = 'div',
   show = 'side',           // on a narrow screen, which side is in front: 'side' · 'main'
-  tone = 'ink',            // the side's ground: 'ink' charcoal, the default · 'marble'
+  tone = 'marble',         // the side's ground: 'marble', the default · 'ink' charcoal
   side,                    // the list
   sideLabel = undefined,   // the side's accessible name
   mainLabel = undefined,   // the main pane's accessible name

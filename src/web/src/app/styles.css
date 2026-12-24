@@ -24,31 +24,16 @@
 @import "../../design/thread.css";
 @import "../../design/scrollwork.css";
 @import "../../design/split.css";
+@import "../../design/shell.css";
 
 /* Hidden means hidden, whatever a class says about display. */
 [hidden] { display: none !important; }
 
 body { min-height: 100vh; display: flex; flex-direction: column; }
 
-/* The masthead: the word mark and the one action, a gutter in from the window's edges at any width, laid flat on the marble. */
-.masthead { border-bottom: var(--border-hair) solid var(--border-default); }
-.masthead-in {
-  padding: var(--space-3) var(--page-gutter);
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
-  min-height: var(--chrome-clearance);
-}
-.masthead-in > a { min-width: 0; }
-.masthead img { display: block; width: 102px; max-width: 100%; height: auto; }
-/* The navigation: the site's places, beside the word mark; on a narrow screen, a row of its own under it. */
-.nav { flex: 1; min-width: 0; margin-left: var(--space-6); }
-.nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); }
-.nav a { display: block; padding: var(--space-2) 0; font: var(--font-row-strong); color: var(--text-muted); text-decoration: none; border-bottom: 2px solid transparent; }
-.nav a:hover { color: var(--text-strong); }
-.nav a[aria-current="page"] { color: var(--text-strong); border-bottom-color: var(--accent); }
-@media (max-width: 40rem) {
-  .masthead-in { flex-wrap: wrap; row-gap: var(--space-2); }
-  .nav { order: 3; flex-basis: 100%; margin-left: 0; }
-}
+/* The masthead of a page that stands by itself: the word mark alone, laid flat on the marble. */
+.masthead { padding: var(--space-3) var(--page-gutter); display: flex; align-items: center; min-height: var(--chrome-clearance); border-bottom: var(--border-hair) solid var(--border-default); }
+.masthead img { display: block; width: 102px; height: auto; }
 
 /* A list of things on a page of their own: rows on rules, no frame. */
 .listing { flex: 1; width: 100%; max-width: var(--width-read); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-16); display: flex; flex-direction: column; gap: var(--space-10); }
@@ -73,6 +58,8 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .welcome-text { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .box { width: 100%; max-width: 32rem; margin: 0 0 var(--space-8); text-align: left; }
 .welcome p.box-failed { font: var(--font-small); color: var(--critical-strong); margin: var(--space-3) 0 0; max-width: none; }
+/* Under the box, the way to the rest of the app. */
+.welcome p.welcome-more { font: var(--font-body); margin: var(--space-8) 0; }
 /* What was sent this visit: the proof that it landed. */
 .sent { margin: var(--space-8) 0 0; }
 .sent-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-2); border-bottom: var(--border-hair) solid var(--border-default); }
@@ -135,31 +122,14 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 
 .foot { padding: var(--space-6) var(--page-gutter); text-align: center; }
 
-/* The account: Sign in, or who is signed in. Its height is held until the server has said which. */
-.account { position: relative; min-height: var(--control-md); }
-@media (pointer: coarse) { .account { min-height: var(--control-lg); } }
-
-.profile > summary { list-style: none; }
-.profile > summary::-webkit-details-marker { display: none; }
-.profile > summary::after {
-  content: ""; width: 7px; height: 7px; margin-left: var(--space-1); margin-top: -3px;
-  border-right: var(--border-thick) solid currentColor; border-bottom: var(--border-thick) solid currentColor;
-  transform: rotate(45deg);
-}
-.profile[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
-.profile-menu {
-  position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: 10;
-  width: max-content; min-width: 260px; max-width: min(340px, calc(100vw - 2 * var(--page-gutter)));
-  padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2);
-  background: var(--surface-raised); border: var(--border-hair) solid var(--border-default);
-  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
-}
-.profile-menu p { margin: 0; }
-.profile-name { font-family: var(--font-sans); font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--text-strong); overflow-wrap: anywhere; }
-.profile-email { font-family: var(--font-sans); font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
-.profile-menu form { margin-top: var(--space-3); }
-.profile-results { margin-top: var(--space-3); }
-.profile-delete { color: var(--critical); }
+/* The account: who is signed in, what is theirs to open, and the ways out. */
+.account-page { flex: 1; width: 100%; max-width: var(--width-read); margin: 0 auto; padding: var(--space-10) var(--page-gutter) var(--space-16); display: flex; flex-direction: column; gap: var(--space-8); }
+.account-who { display: flex; align-items: center; gap: var(--space-5); min-width: 0; }
+.account-who > div { min-width: 0; }
+.account-who h1 { font: var(--font-app-title); overflow-wrap: anywhere; }
+.account-who p { margin: var(--space-1) 0 0; font: var(--font-small); color: var(--text-muted); overflow-wrap: anywhere; }
+.account-out { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.account-delete { color: var(--critical); }
 
 /* The one question that can't be taken back. */
 .confirm {
@@ -225,20 +195,17 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .gov-text section[data-amended] { margin-left: calc(-1 * var(--space-4)); padding-left: calc(var(--space-4) - var(--border-thick)); border-left: var(--border-thick) solid var(--border-strong); }
 
 /* ---- Messages ---------------------------------------------------------------
-   The conversations beside the one being read, filling the window under the
-   masthead; each side scrolls in itself. The page is built from the design
+   The conversations beside the one being read, filling the frame; each side
+   scrolls in itself. The page is built from the design
    system's App parts, and what is here only places them. */
 /* Where the scrollwork is served from. */
 :root { --scrollwork-top: url("/assets/brand/ornament-top-ink.png"); --scrollwork-bottom: url("/assets/brand/ornament-bottom-ink.png"); }
-body:has(.msg) { height: 100dvh; }
 :where(.msg) :is(p, h1, h2, h3) { margin: 0; }
 
 /* The list's head: its name, the one way to start something, and the search. */
 .msg-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .msg-title { font: var(--font-app-title); color: var(--text-strong); }
 .msg-search { margin: var(--space-4) 0 var(--space-2); }
-/* The list closes with the scrollwork, at its foot when the list is short. */
-.msg-foot { margin-top: auto; padding-top: var(--space-8); }
 .msg-quiet { padding: var(--space-6) 12px; font: var(--font-small); line-height: 1.45; color: var(--text-muted); text-align: center; }
 .msg-rest { margin: auto; padding: var(--space-6); }
 .msg-failed { padding: var(--space-2) 12px; font: var(--font-small); line-height: 1.4; color: var(--critical-strong); }
@@ -373,7 +340,10 @@ button.inv-who:hover { text-decoration: underline; }
 .letter-paper p.es-value--small { font: var(--font-data-small); }
 .letter-paper p.letter-foot { font: var(--font-small); color: var(--text-muted); margin-top: var(--space-10); }
 @media print {
-  .masthead, .foot, .letter-bar { display: none !important; }
+  .masthead, .foot, .letter-bar, .es-shell__mark, .es-shell__apps, .es-shell__account, .es-shell__close { display: none !important; }
+  .es-shell { height: auto; }
+  .es-shell__frame { display: block; }
+  .es-shell__main { overflow: visible; }
   body { background: none; }
   .letter { padding: 0; }
   .letter-paper { box-shadow: none; background: none; max-width: none; padding-top: 20vh; }

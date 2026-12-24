@@ -1,0 +1,49 @@
+/* The frame around the site's apps. It fills the window; the open app scrolls
+   in itself. The shell measures itself and not the window, so it takes its
+   narrow form wherever it is given a narrow space. */
+.es-shell { height: 100dvh; container-type: inline-size; background: var(--surface-flat); }
+.es-shell__frame { height: 100%; display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); }
+.es-shell__rail { min-height: 0; display: flex; flex-direction: column; padding: var(--space-5) var(--space-2) var(--space-4); overflow-y: auto; }
+.es-shell__main { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+
+/* The word mark at its smallest size, which is also the size it has here. */
+.es-shell__mark { flex: none; align-self: center; display: block; margin-bottom: var(--space-6); border-radius: var(--radius-sm); }
+.es-shell__mark > * { display: block; width: 102px; height: 34px; }
+
+.es-shell__apps { flex: none; display: flex; flex-direction: column; gap: var(--space-1); }
+.es-shell__app { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; margin: 0; padding: 10px var(--space-1) 9px;
+  border: 0; border-radius: var(--radius-lg); background: none; cursor: pointer; text-decoration: none;
+  font: var(--weight-regular) var(--text-xs)/1 var(--font-sans); color: var(--text-muted); transition: var(--transition-colors); }
+.es-shell__app:hover { background: var(--surface-recessed); color: var(--text-strong); }
+.es-shell__app[aria-current] { background: var(--surface-recessed); color: var(--text-strong); font-weight: var(--weight-medium); }
+.es-shell__app:focus-visible { outline: none; border-radius: var(--radius-lg); box-shadow: var(--ring); }
+.es-shell__glyph { position: relative; display: grid; }
+.es-shell__label { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* What is new rides the glyph's shoulder, ringed in the ground so it reads as its own thing. */
+.es-shell__glyph > .es-badge { position: absolute; top: -8px; left: calc(100% - 10px); box-shadow: 0 0 0 2px var(--surface-flat); }
+.es-shell__glyph > .es-badge--dot { top: -2px; left: calc(100% - 5px); }
+.es-shell__app:hover .es-badge, .es-shell__app[aria-current] .es-badge { box-shadow: 0 0 0 2px var(--surface-recessed); }
+
+/* The foot: the reader, or the way in. */
+.es-shell__account { flex: none; display: flex; flex-direction: column; align-items: stretch; margin-top: auto; padding-top: var(--space-4); }
+.es-shell__you { color: var(--text-strong); font-size: var(--text-sm); }
+.es-shell__close { flex: none; margin-top: var(--space-4); }
+
+/* Without room: a head, the app, and the apps along the bottom. The rail's
+   parts take their places in the frame's own grid. */
+@container (max-width: 47.99rem) {
+  .es-shell__frame { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .es-shell__rail { display: contents; }
+  .es-shell__mark { grid-area: 1 / 1; align-self: stretch; margin: 0; padding: 11px var(--space-4); background: var(--surface-ink); border-radius: 0; }
+  .es-shell__account { grid-area: 1 / 2; flex-direction: row; align-items: center; margin: 0; padding: 0 var(--space-3) 0 0; background: var(--surface-ink); }
+  .es-shell__main { grid-area: 2 / 1 / 3 / -1; }
+  .es-shell__apps { grid-area: 3 / 1 / 4 / -1; flex-direction: row; justify-content: space-around; gap: var(--space-1);
+    padding: 6px var(--space-2) calc(6px + env(safe-area-inset-bottom, 0px)); background: var(--surface-ink); }
+  .es-shell__apps > .es-shell__app { flex: 1; max-width: 6.5rem; min-width: 0; }
+  .es-shell__close { display: none; }
+  /* In the head the reader is their avatar alone. */
+  .es-shell__you { width: auto; padding: 6px; border-radius: var(--radius-pill); }
+  .es-shell__you:focus-visible { border-radius: var(--radius-pill); }
+  .es-shell__you .es-avatar { width: 32px; height: 32px; font-size: 12px; }
+  .es-shell__you .es-shell__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
