@@ -34,7 +34,7 @@ export const readOverview = (): Promise<Overview | null> => ask<Overview>('/api/
 
 export const readSurveyResults = (slug: string): Promise<SurveyResults | null> => ask<SurveyResults>(`/api/results/surveys/${encodeURIComponent(slug)}`);
 
-/** One of the pages under Who does what, or null where there is none for this person. */
+/** One of our own governance pages, or null where there is none for this person. */
 export const readRole = (slug: string): Promise<RolePage | null> => ask<RolePage>(`/api/governance/roles/${encodeURIComponent(slug)}`);
 
 /** The Declaration or the Bylaws, or null where there is none for this person. */

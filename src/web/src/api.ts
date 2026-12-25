@@ -17,7 +17,7 @@ export interface Me {
   member: boolean;
 }
 
-/** One of the pages under Who does what, as it is kept. */
+/** One of our own governance pages, as it is kept. */
 export interface RolePage { slug: string; markdown: string }
 
 /** An Association document, as it is kept. */

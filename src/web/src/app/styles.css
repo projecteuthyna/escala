@@ -156,7 +156,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .gov-law { flex: 999 1 520px; min-width: 0; }
 .gov-law p { max-width: var(--width-prose); margin: 0; font: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-serif); }
 
-/* One role's page: the three roles beside it, and above it on a narrow screen. */
+/* One of our own pages: the others beside it, and above it on a narrow screen. */
 .gov-role { flex: 1; width: 100%; max-width: var(--width-wide); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-12); }
 .gov-trail { margin: 0 0 var(--space-8); }
 .gov-frame { display: flex; flex-wrap: wrap; gap: var(--space-8) var(--space-12); align-items: flex-start; }
@@ -164,6 +164,9 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .gov-read { flex: 999 1 560px; min-width: 0; }
 .gov-side > * + * { margin-top: var(--space-10); }
 @media (max-width: 760px) { .gov-parts { display: none; } }
+
+/* A heading the front page leads to stops short of the window's edge. */
+.gov-read h2[id] { scroll-margin-top: var(--space-6); }
 
 /* The rules: a few lines on each, two across in the reading width. */
 .gov-rules { max-width: var(--width-prose); }

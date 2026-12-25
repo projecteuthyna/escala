@@ -1,19 +1,20 @@
 'use client';
 
-// One role's page: the three roles beside it, and the page as a document.
+// One of our own governance pages: the others beside it, and the page as a document.
 
 import Link from 'next/link';
 import { Contents, Document } from '../../../../design/components/index.js';
-import { ROLES, type RoleSlug, roleHref } from '../../../governance';
+import { PAGES, type PageSlug, pageHref } from '../../../governance';
 
 /** `html` is the page's body, made from Markdown on the server with any HTML in it escaped. */
-export function Role({ slug, title, html }: { slug: RoleSlug; title: string; html: string }) {
+export function Role({ slug, title, html }: { slug: PageSlug; title: string; html: string }) {
+  const part = slug === 'your-part' ? null : 'Who does what';
   return (
     <main className="gov-role">
-      <p className="gov-trail es-value--small"><Link href="/governance" prefetch={false}>Governance</Link> <span aria-hidden="true">/</span> Who does what</p>
+      <p className="gov-trail es-value--small"><Link href="/governance" prefetch={false}>Governance</Link> <span aria-hidden="true">/</span> {part ?? title}</p>
       <div className="gov-frame">
-        <Contents className="gov-side" title="Who does what" items={ROLES.map((role) => ({ href: roleHref(role.slug), label: role.name }))} current={roleHref(slug)} />
-        <Document className="gov-read" kind="Who does what" title={title} html={html} />
+        <Contents className="gov-side" title="Governance" items={PAGES.map((page) => ({ href: pageHref(page.slug), label: page.name }))} current={pageHref(slug)} />
+        <Document className="gov-read" kind={part} title={title} html={html} />
       </div>
     </main>
   );

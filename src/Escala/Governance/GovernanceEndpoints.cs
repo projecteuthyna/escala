@@ -4,8 +4,8 @@ namespace Escala.Governance;
 
 public static class GovernanceEndpoints
 {
-    /// <summary>The pages under Who does what, by the name each has in its address and in the container.</summary>
-    public static readonly IReadOnlyList<string> Roles = ["association", "board", "management-company"];
+    /// <summary>Our own pages, an owner's part and who does what, by the name each has in its address and in the container.</summary>
+    public static readonly IReadOnlyList<string> Roles = ["your-part", "association", "board", "management-company"];
 
     /// <summary>The governing documents that are each one document, by the name each has in its address and in the container.</summary>
     public static readonly IReadOnlyList<string> GoverningDocuments = ["declaration", "bylaws"];

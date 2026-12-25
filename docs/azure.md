@@ -179,9 +179,7 @@ survey's results at `/surveys/<name>/results`, for the accounts that hold the
 
 ## Governance
 
-The governance section is at `/governance`, for the accounts that hold the
-`Admin` role and no others; to anyone else there is nothing at that address,
-and the navigation doesn't show it. See [Roles](#roles).
+The governance section is at `/governance`, for everyone, signed in or not.
 
 What the section shows is kept in the `documents` container, which the
 service reads with `mi-escala` each time a page is asked for. The container's
@@ -189,6 +187,7 @@ address is in `src/Escala/appsettings.json`.
 
 | Page | Blob |
 |---|---|
+| `/governance/your-part` | `site/roles/your-part.md` |
 | `/governance/association` | `site/roles/association.md` |
 | `/governance/board` | `site/roles/board.md` |
 | `/governance/management-company` | `site/roles/management-company.md` |
@@ -199,8 +198,9 @@ address is in `src/Escala/appsettings.json`.
 
 A page whose document isn't in the container is not found.
 
-The pages under Who does what are Markdown, and a document's first heading is
-the page's title.
+Our own pages, the ones under `site/roles/`, are Markdown, and a page's first
+heading is its title. The front page leads to the headings Keep up, Have your
+say and Decide in `your-part.md`, by their words.
 
 The Declaration, the Bylaws and each rule are the Association's own documents,
 kept as HTML in a small form: an `article` that carries the document's title
