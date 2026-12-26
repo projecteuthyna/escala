@@ -223,7 +223,8 @@ or by invitation: an open room can be found and joined, and whoever joins
 reads what was said before; a room by invitation is known only to the people
 in it and the people asked in, who read only what is said after they join. A
 member can be found by name, and by unit if they gave one, and has a profile at
-`/neighbors/` and their account's id. What a blocked person writes is not shown to whoever blocked them.
+`/neighbors/` and their account's id. A room's page is at `/rooms/` and its
+id, and its owner can change its name and purpose there. What a blocked person writes is not shown to whoever blocked them.
 Deleting an account deletes what it wrote.
 
 Everything is in the `escala` database: `people`, `conversations`, `members`,

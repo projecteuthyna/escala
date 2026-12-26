@@ -289,6 +289,57 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
     }
 
     [Fact]
+    public async Task A_rooms_page_says_who_is_in_it_only_to_them_and_is_not_there_for_whoever_may_not_know()
+    {
+        NeedsPostgres();
+        var (ada, grace, linus) = (Someone("Ada"), Someone("Grace"), Someone("Linus"));
+        await grace.List();
+        var open = await ada.StartRoom($"Dogs {Guid.NewGuid():N}");
+        var closed = await ada.StartRoom($"Roof {Guid.NewGuid():N}", open: false, grace);
+
+        var mine = await ada.Get<RoomPage>($"/rooms/{open}");
+        Assert.Equal(("owner", 1L, ada.Id), (mine.Role, mine.Count, Assert.Single(mine.People).Id));
+        var outside = await grace.Get<RoomPage>($"/rooms/{open}");
+        Assert.Equal(("", 1L, null), (outside.Role, outside.Count, outside.InvitedBy));
+        Assert.Empty(outside.People);
+
+        var asked = await grace.Get<RoomPage>($"/rooms/{closed}");
+        Assert.Equal((ada.Name, false, ""), (asked.InvitedBy, asked.Open, asked.Role));
+        Assert.Empty(asked.People);
+        Assert.Equal(HttpStatusCode.NotFound, await linus.Status($"/rooms/{closed}"));
+
+        await grace.Post($"/people/{ada.Id}/block");
+        Assert.Equal(HttpStatusCode.NotFound, await grace.Status($"/rooms/{closed}"));
+        await linus.List();
+        var direct = (await ada.Post<Started>("/direct", new { person = linus.Id })).Id;
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Status($"/rooms/{direct}"));
+    }
+
+    [Fact]
+    public async Task Only_a_rooms_owner_changes_its_name_and_what_it_is_for()
+    {
+        NeedsPostgres();
+        var (ada, grace, linus) = (Someone("Ada"), Someone("Grace"), Someone("Linus"));
+        var room = await ada.StartRoom($"Wine {Guid.NewGuid():N}");
+        await grace.Join(room);
+        var name = $"Cellar {Guid.NewGuid():N}";
+
+        Assert.Equal(HttpStatusCode.Forbidden, await grace.Post($"/rooms/{room}", new { name, purpose = "" }));
+        Assert.Equal(HttpStatusCode.NotFound, await linus.Post($"/rooms/{room}", new { name, purpose = "" }));
+        Assert.Equal(HttpStatusCode.BadRequest, await ada.Post($"/rooms/{room}", new { name = " ", purpose = "" }));
+        Assert.Equal(HttpStatusCode.BadRequest, await ada.Post($"/rooms/{room}", new { name, purpose = new string('a', MessageStore.LongestPurpose + 1) }));
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Post($"/rooms/{room}", new { name = $" {name} ", purpose = "First Thursdays" }));
+
+        var listed = Assert.Single((await grace.List()).Conversations, c => c.Id == room);
+        Assert.Equal((name, "First Thursdays"), (listed.Name, listed.Purpose));
+
+        // Whoever the room passes to may change it in turn.
+        await ada.Post($"/conversations/{room}/leave");
+        Assert.Equal(HttpStatusCode.NoContent, await grace.Post($"/rooms/{room}", new { name, purpose = "" }));
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Post($"/rooms/{room}", new { name, purpose = "" }));
+    }
+
+    [Fact]
     public async Task Leaving_a_room_says_nothing_and_the_room_passes_on_or_ends()
     {
         NeedsPostgres();

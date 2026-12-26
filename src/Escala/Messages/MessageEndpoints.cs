@@ -9,6 +9,7 @@ namespace Escala.Messages;
 public static class MessageEndpoints
 {
     private sealed record RoomGiven(string? Name, string? Purpose, bool? Open, Guid[]? Invite);
+    private sealed record RoomEdited(string? Name, string? Purpose);
     private sealed record PersonGiven(Guid Person);
     private sealed record PeopleGiven(Guid[]? People);
     private sealed record TextGiven(string? Text);
@@ -74,6 +75,14 @@ public static class MessageEndpoints
             }
             return Results.Ok(new Started(await Store(context).StartRoomAsync(Id(context), name, purpose, given.Open ?? true, given.Invite ?? [], cancellationToken)));
         });
+
+        allowed.MapGet("/rooms/{id:guid}", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>
+            await Store(context).RoomAsync(Id(context), id, cancellationToken) is { } room ? Results.Ok(room) : Results.NotFound());
+
+        allowed.MapPost("/rooms/{id:guid}", async (Guid id, RoomEdited given, HttpContext context, CancellationToken cancellationToken) =>
+            Trimmed(given.Name, MessageStore.LongestName) is not { Length: > 0 } name || Trimmed(given.Purpose, MessageStore.LongestPurpose) is not { } purpose
+                ? Results.BadRequest()
+                : Answer(await Store(context).EditRoomAsync(Id(context), id, name, purpose, cancellationToken)));
 
         allowed.MapPost("/direct", async (PersonGiven given, HttpContext context, CancellationToken cancellationToken) =>
             await Store(context).DirectAsync(Id(context), given.Person, cancellationToken) is { } id ? Results.Ok(new Started(id)) : Results.NotFound());

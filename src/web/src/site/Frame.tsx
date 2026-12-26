@@ -14,7 +14,7 @@ import { useUnread } from './unread';
 
 /** An app, and the addresses that are part of it besides its own. */
 const APPS: ReadonlyArray<{ href: string; name: string; icon: ReactElement; also?: readonly string[] }> = [
-  { href: '/messages', name: 'Messages', icon: <IconMessageCircle />, also: ['/neighbors'] },
+  { href: '/messages', name: 'Messages', icon: <IconMessageCircle />, also: ['/neighbors', '/rooms'] },
   { href: '/governance', name: 'Governance', icon: <IconLandmark /> },
   { href: '/', name: 'Polls', icon: <IconListChecks />, also: ['/surveys', '/results'] },
 ];

@@ -1,6 +1,6 @@
 // How a conversation is laid out to be read. The people are made up.
 import { expect, test } from 'vitest';
-import { type Said, initials, joinedText, layOut, tileMark } from './messages';
+import { type Said, hueOf, initials, joinedText, layOut } from './messages';
 
 const now = new Date(2026, 5, 10, 18, 0);
 const at = (day: number, hour: number, minute = 0): string => new Date(2026, 5, day, hour, minute).toISOString();
@@ -8,11 +8,9 @@ let next = 0;
 const said = (byName: string, text: string, when: string, mine = false): Said => ({ id: ++next, kind: 'said', by: byName, byName, mine, text, at: when });
 const joined = (byName: string, when: string, invitedBy?: string): Said => ({ id: ++next, kind: 'joined', by: byName, byName, mine: false, text: '', at: when, invitedBy });
 
-test('a room’s tile carries its number, or else its first letter', () => {
-  expect(tileMark('Floor 24')).toBe('24');
-  expect(tileMark('Dog owners')).toBe('D');
-  expect(tileMark('24 hour gym')).toBe('24');
-  expect(tileMark('Class of 2019')).toBe('C');
+test('a person or a room keeps the same hue', () => {
+  expect(hueOf('room-1')).toBe(hueOf('room-1'));
+  expect(new Set(Array.from({ length: 40 }, (_, i) => hueOf(`room-${i}`)))).toEqual(new Set(['a', 'b', 'c', 'd']));
 });
 
 test('initials are the first and last names’ first letters', () => {

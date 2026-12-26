@@ -216,14 +216,10 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 
 /* A room's or a neighbor's own page, and the two things + starts. */
 .msg-form { width: 100%; max-width: 32.5rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-10); display: flex; flex-direction: column; gap: var(--space-5); }
-.msg-face { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
-.msg-face h2 { margin-top: var(--space-2); font: var(--font-title); font-size: 1.625rem; color: var(--text-strong); }
-.msg-face h2.msg-place { font: var(--font-marquee-h2); font-size: var(--text-xl); letter-spacing: var(--tracking-marquee); text-transform: uppercase; overflow-wrap: anywhere; }
-.msg-face > p:not(.msg-fine) { font: var(--font-row); color: var(--text-body); }
-.msg-face .es-btn { margin-top: var(--space-2); }
-.msg-act { margin: var(--space-3) 0 0; }
 .msg-label { margin: 0 0 var(--space-2); font: var(--font-row-strong); color: var(--text-strong); }
 .msg-optional { font-weight: var(--weight-regular); color: var(--text-muted); }
+.msg-link { color: inherit; text-decoration: none; }
+.msg-link:hover { text-decoration: underline; }
 .msg-new { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; color: var(--accent); }
 .msg-form .es-list { margin: 0 -12px; }
 .msg-picks { margin-top: var(--space-2); }
@@ -249,6 +245,8 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 /* Above the scrollwork, which the avatar covers part of on a phone. */
 .pf-top { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-top: -3.5rem; }
 .pf .pf-av { width: 7rem; height: 7rem; font-size: 2.25rem; box-shadow: 0 0 0 5px var(--surface-flat); }
+.pf .pf-tile { border-radius: 1.6rem; }
+.pf .pf-tile svg { width: 47%; height: 47%; }
 .pf-acts { display: flex; align-items: center; gap: var(--space-2); height: 3.5rem; }
 .pf-acts .es-btn { border-radius: var(--radius-pill); padding: 0 var(--space-5); }
 .pf-acts .es-iconbtn[aria-expanded="true"] { background: var(--surface-recessed); }
@@ -260,9 +258,9 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .pf-facts li { display: flex; align-items: center; gap: var(--space-4); min-height: 3.75rem; padding: var(--space-2) 0; border-bottom: var(--border-hair) solid var(--border-faint); font: var(--font-row); font-size: var(--text-base); color: var(--text-strong); }
 .pf-facts li > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .pf-facts svg { flex: none; color: var(--text-muted); }
-.pf input { display: block; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text-strong); }
-.pf input:focus { outline: none; box-shadow: none; border-radius: 0; }
-.pf input::placeholder { color: var(--text-faint); }
+.pf input:where(:not(.es-field *)) { display: block; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text-strong); }
+.pf input:where(:not(.es-field *)):focus { outline: none; box-shadow: none; border-radius: 0; }
+.pf input:where(:not(.es-field *))::placeholder { color: var(--text-faint); }
 .pf input.pf-name { margin-top: var(--space-4); border-bottom: var(--border-hair) solid var(--border-default); font: var(--weight-regular) var(--text-4xl)/1.1 var(--font-serif); }
 .pf input.pf-line { height: 2.25rem; margin-top: var(--space-2); border-bottom: var(--border-hair) solid transparent; font: italic var(--weight-regular) var(--text-lg)/1.4 var(--font-serif); }
 .pf input.pf-name:focus, .pf input.pf-line:focus { border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
@@ -270,6 +268,12 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .pf-facts li:focus-within:has(input) { border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
 .pf-in .box-failed { margin: var(--space-4) 0 0; }
 .pf-go { margin-top: var(--space-6); }
+.pf-ask { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-6); padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--surface-recessed); }
+.pf-ask p { flex: 1 1 16rem; margin: 0; font: var(--font-row); color: var(--text-strong); }
+.pf-invite { margin-top: var(--space-6); }
+.pf-invite .es-list { margin: var(--space-2) -12px 0; }
+.pf-invite-acts { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.pf-told { margin: var(--space-5) 0 0; color: var(--text-body); }
 .pf-rooms { margin-top: var(--space-8); }
 .pf-rooms h2 { margin: 0 0 var(--space-2); font: var(--font-heading); }
 .pf-rooms .es-list { margin: 0 -12px; }
@@ -280,6 +284,11 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   .pf-cover { height: 8.5rem; }
   .pf-cover .es-scrollwork__top { width: 16rem; }
   .pf-in { padding: 0 var(--space-4); }
+  /* A room can have three things to do, and they stay on one line. */
+  .pf-room .pf-top { gap: var(--space-2); margin-top: -2.5rem; }
+  .pf-room .pf-av { width: 6rem; height: 6rem; }
+  .pf-room .pf-acts { gap: var(--space-1); }
+  .pf-room .pf-acts .es-btn { padding: 0 var(--space-4); }
 }
 
 /* The membership, for whoever keeps it. */

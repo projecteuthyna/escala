@@ -33,6 +33,12 @@ public sealed record Found(FoundPerson[] People, FoundRoom[] Rooms);
 /// <summary>What one person sees of another: their name and whatever else they chose to show, whether they have blocked them, and the rooms both are in.</summary>
 public sealed record Card(Guid Id, string Name, string Unit, string Email, string Phone, string About, bool Blocked, FoundRoom[] Rooms);
 
+/// <summary>
+/// A room's own page. Role is empty for someone not in it, who is told how
+/// many people are and not who. InvitedBy is who has asked them in, if anyone.
+/// </summary>
+public sealed record RoomPage(Guid Id, string Name, string Purpose, bool Open, long Count, string Role, string? InvitedBy, Member[] People);
+
 public enum Outcome { Done, NotFound, Refused }
 
 /// <summary>
@@ -153,11 +159,7 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
             (kind, name, purpose, open, role, readTo, seesFrom) = (reader.GetString(0), reader.GetString(1), reader.GetString(2),
                 reader.GetBoolean(3), reader.GetString(4), reader.GetInt64(5), reader.GetInt64(6));
         }
-        var people = await Rows(Command(new NpgsqlCommand(
-            """
-            select p.account_id, p.name, m.role from members m join people p on p.account_id = m.account_id
-            where m.conversation = $1 order by (m.role = 'owner') desc, lower(p.name)
-            """, connection), conversation), row => new Member(row.GetGuid(0), row.GetString(1), row.GetString(2)), cancellationToken);
+        var people = await PeopleIn(connection, conversation, cancellationToken);
         var messages = await Rows(Command(new NpgsqlCommand(
             $"""
             select x.id, x.kind, x.author, p.name, x.body, x.at, ip.name
@@ -246,6 +248,55 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
         await transaction.CommitAsync(cancellationToken);
         return id;
     }
+
+    /// <summary>A room's page, or null to anyone it is not there for: a room by invitation is there for the people in it and the people asked in.</summary>
+    public async Task<RoomPage?> RoomAsync(Guid me, Guid room, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        var found = await Rows(Command(new NpgsqlCommand(
+            """
+            select c.name, c.purpose, c.open, (select count(*) from members n where n.conversation = c.id), coalesce(m.role, ''), a.name
+            from conversations c
+            left join members m on m.conversation = c.id and m.account_id = $1
+            left join invitations i on i.conversation = c.id and i.account_id = $1
+                and not exists (select 1 from blocks b where b.blocker = $1 and b.blocked = i.invited_by)
+            left join people a on a.account_id = i.invited_by
+            where c.id = $2 and c.kind = 'room' and (c.open or m.account_id is not null or i.account_id is not null)
+            """, connection), me, room),
+            row => new RoomPage(room, row.GetString(0), row.GetString(1), row.GetBoolean(2), row.GetInt64(3), row.GetString(4), row.IsDBNull(5) ? null : row.GetString(5), []),
+            cancellationToken);
+        if (found is not [var page])
+        {
+            return null;
+        }
+        return page.Role.Length == 0 ? page : page with { People = await PeopleIn(connection, room, cancellationToken) };
+    }
+
+    /// <summary>Changes what a room is called and what it is for, which is its owner's to do.</summary>
+    public async Task<Outcome> EditRoomAsync(Guid me, Guid room, string name, string purpose, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        if (await Scalar(connection,
+            "select m.role from members m join conversations c on c.id = m.conversation where m.account_id = $1 and c.id = $2 and c.kind = 'room'",
+            cancellationToken, me, room) is not string role)
+        {
+            return Outcome.NotFound;
+        }
+        if (role != Owner)
+        {
+            return Outcome.Refused;
+        }
+        await Run(connection, "update conversations set name = $2, purpose = $3 where id = $1", cancellationToken, room, name, purpose);
+        await Announce(connection, room, cancellationToken);
+        return Outcome.Done;
+    }
+
+    private static Task<Member[]> PeopleIn(NpgsqlConnection connection, Guid conversation, CancellationToken cancellationToken) =>
+        Rows(Command(new NpgsqlCommand(
+            """
+            select p.account_id, p.name, m.role from members m join people p on p.account_id = m.account_id
+            where m.conversation = $1 order by (m.role = 'owner') desc, lower(p.name)
+            """, connection), conversation), row => new Member(row.GetGuid(0), row.GetString(1), row.GetString(2)), cancellationToken);
 
     /// <summary>
     /// Asks people into a room. Anyone in an open room may; in a room by
