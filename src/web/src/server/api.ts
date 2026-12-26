@@ -4,7 +4,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import type { Asked, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
 import type { Kept, Mine, Profile } from '../membership';
-import type { Card, Listing } from '../messages';
+import type { Card, Listing, RoomPage } from '../messages';
 
 const api = process.env.ESCALA_API_URL ?? 'http://127.0.0.1:8081';
 
@@ -51,6 +51,9 @@ export const readMessages = (): Promise<Listing | null> => ask<Listing>('/api/me
 
 /** What this person sees of a neighbor, or null where there is no such neighbor. */
 export const readNeighbor = (id: string): Promise<Card | null> => ask<Card>(`/api/messages/people/${encodeURIComponent(id)}`);
+
+/** A room's page, or null where there is no such room for this person. */
+export const readRoom = (id: string): Promise<RoomPage | null> => ask<RoomPage>(`/api/messages/rooms/${encodeURIComponent(id)}`);
 
 /** Where this person's membership stands, or null where membership is not for them. */
 export const readMembership = (): Promise<Mine | null> => ask<Mine>('/api/membership');

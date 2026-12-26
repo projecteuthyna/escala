@@ -1,8 +1,8 @@
-// What a profile is made of, one's own and a neighbor's alike.
+// What a profile is made of: one's own, a neighbor's and a room's alike.
 
 import type { ReactNode } from 'react';
 import { Avatar } from '../../design/components/index.js';
-import { hueOf, initials } from '../messages';
+import { hueOf, initials, tileMark } from '../messages';
 
 function Glyph({ children }: { children: ReactNode }) {
   return <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
@@ -15,10 +15,12 @@ export const MoreGlyph = () => <Glyph><circle cx="5" cy="12" r="1" /><circle cx=
 export const Cover = () => <div className="pf-cover"><span className="es-scrollwork__top" aria-hidden="true" /></div>;
 
 /** The avatar over the band's edge, and what can be done here across from it. */
-export function ProfileTop({ id, name, children }: { id: string; name: string; children?: ReactNode }) {
+export function ProfileTop({ id, name, room = false, children }: { id: string; name: string; room?: boolean; children?: ReactNode }) {
   return (
     <div className="pf-top">
-      <Avatar name={name} mark={initials(name)} hue={hueOf(id)} size="lg" className="pf-av" />
+      {room
+        ? <Avatar name={name} mark={tileMark(name)} shape="tile" size="lg" className="pf-av pf-tile" />
+        : <Avatar name={name} mark={initials(name)} hue={hueOf(id)} size="lg" className="pf-av" />}
       <div className="pf-acts">{children}</div>
     </div>
   );

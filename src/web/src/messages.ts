@@ -30,6 +30,12 @@ export interface Found { people: FoundPerson[]; rooms: FoundRoom[] }
 /** What one neighbor sees of another. What they have not said is empty. */
 export interface Card { id: string; name: string; unit: string; email: string; phone: string; about: string; blocked: boolean; rooms: FoundRoom[] }
 
+/** A room's own page. `role` is empty for someone not in it, who isn't told who is. */
+export interface RoomPage {
+  id: string; name: string; purpose: string; open: boolean; count: number; role: 'owner' | 'member' | ''; invitedBy?: string; people: Member[];
+}
+export const peopleCount = (n: number): string => (n === 1 ? '1 person' : `${n} people`);
+
 /** Sends something and reads what comes back, or null when it didn't go in. */
 export async function ask<T>(path: string, body: unknown): Promise<T | null> {
   try {
