@@ -99,7 +99,7 @@ export default async function GovernancePage() {
             <Brief key={each.href} label={each.how} title={each.name} href={each.href} link={each.link}>{each.about}</Brief>
           ))}
         </Briefs>
-        <Briefs id="laws" title="The laws" note="The same for every condominium in Washington.">
+        <Briefs id="laws" title="The laws" note="State law comes before anything the Association writes.">
           {LAWS.map((each) => (
             <Brief key={each.name} label={each.when} title={each.name} href={each.href} link={each.href ? 'Read the act' : undefined}>{each.about}</Brief>
           ))}
