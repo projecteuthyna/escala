@@ -3,8 +3,8 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import type { Asked, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
-import type { Entry, Kept, Mine, Profile } from '../membership';
-import type { Listing } from '../messages';
+import type { Kept, Mine, Profile } from '../membership';
+import type { Card, Listing } from '../messages';
 
 const api = process.env.ESCALA_API_URL ?? 'http://127.0.0.1:8081';
 
@@ -49,6 +49,9 @@ export const readRule = (slug: string): Promise<OfficialPage | null> => ask<Offi
 /** This person's conversations, or null where messages are not for them. */
 export const readMessages = (): Promise<Listing | null> => ask<Listing>('/api/messages');
 
+/** What this person sees of a neighbor, or null where there is no such neighbor. */
+export const readNeighbor = (id: string): Promise<Card | null> => ask<Card>(`/api/messages/people/${encodeURIComponent(id)}`);
+
 /** Where this person's membership stands, or null where membership is not for them. */
 export const readMembership = (): Promise<Mine | null> => ask<Mine>('/api/membership');
 
@@ -58,9 +61,6 @@ export const readInvitation = async (code: string): Promise<'good' | 'over' | 'n
 
 /** What this member keeps about themselves, or null for someone who is not one. */
 export const readProfile = (): Promise<Profile | null> => ask<Profile>('/api/membership/profile');
-
-/** The members who chose to be listed, or null for someone who is not a member. */
-export const readDirectory = (): Promise<Entry[] | null> => ask<Entry[]>('/api/membership/directory');
 
 /** What whoever keeps the membership works from, or null for anyone else. */
 export const readKept = (): Promise<Kept | null> => ask<Kept>('/api/membership/kept');

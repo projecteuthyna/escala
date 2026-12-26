@@ -6,14 +6,15 @@
 import { usePathname } from 'next/navigation';
 import type { ReactElement, ReactNode } from 'react';
 import type { Me } from '../api';
-import { Button, Shell, ShellAccount, ShellApp } from '../../design/components/index.js';
-import { IconLandmark, IconListChecks, IconMessageCircle, IconUsers } from '../../design/components/Icons.jsx';
+import { Badge, Button, Shell, ShellAccount, ShellApp } from '../../design/components/index.js';
+import { IconLandmark, IconListChecks, IconMessageCircle } from '../../design/components/Icons.jsx';
+import { hueOf } from '../messages';
 import { useMe } from './Account';
+import { useUnread } from './unread';
 
 /** An app, and the addresses that are part of it besides its own. */
 const APPS: ReadonlyArray<{ href: string; name: string; icon: ReactElement; also?: readonly string[] }> = [
-  { href: '/messages', name: 'Messages', icon: <IconMessageCircle /> },
-  { href: '/directory', name: 'Directory', icon: <IconUsers /> },
+  { href: '/messages', name: 'Messages', icon: <IconMessageCircle />, also: ['/neighbors'] },
   { href: '/governance', name: 'Governance', icon: <IconLandmark /> },
   { href: '/', name: 'Polls', icon: <IconListChecks />, also: ['/surveys', '/results'] },
 ];
@@ -26,16 +27,19 @@ const within = (path: string, href: string): boolean => (href === '/' ? path ===
 export function Frame({ me: arrived, children }: { me: Me | null; children: ReactNode }) {
   const me = useMe(arrived);
   const path = usePathname();
+  const unread = useUnread(me?.member === true);
   // Signing in ends on the page it began on.
   const signIn = path === '/' ? '/signin' : `/signin?return=${encodeURIComponent(path)}`;
   return (
     <Shell
       mark={<img src="/assets/brand/wordmark-small-reverse.svg" alt="Inside Escala" width={102} height={34} />}
       apps={APPS.map((app) => (
-        <ShellApp key={app.href} href={app.href} icon={app.icon} label={app.name} current={[app.href, ...(app.also ?? [])].some((href) => within(path, href))} />
+        <ShellApp key={app.href} href={app.href} icon={app.icon} label={app.name}
+          badge={app.href === '/messages' && unread > 0 ? <Badge label={`${unread} new`}>{unread > 99 ? '99+' : unread}</Badge> : null}
+          current={[app.href, ...(app.also ?? [])].some((href) => within(path, href))} />
       ))}
       account={me
-        ? <ShellAccount href="/account" name={me.name || me.email || 'Signed in'} current={ACCOUNT.some((href) => within(path, href))} />
+        ? <ShellAccount href="/account" name={me.name || me.email || 'Signed in'} hue={me.id ? hueOf(me.id) : 'b'} current={ACCOUNT.some((href) => within(path, href))} />
         : <Button size="sm" block href={signIn}>Sign in</Button>}
     >
       {children}

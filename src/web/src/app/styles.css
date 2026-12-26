@@ -224,6 +224,8 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .msg-act { margin: var(--space-3) 0 0; }
 .msg-label { margin: 0 0 var(--space-2); font: var(--font-row-strong); color: var(--text-strong); }
 .msg-optional { font-weight: var(--weight-regular); color: var(--text-muted); }
+.msg-new { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; color: var(--accent); }
+.msg-form .es-list { margin: 0 -12px; }
 .msg-picks { margin-top: var(--space-2); }
 
 @media (max-width: 47.99rem) {
@@ -238,34 +240,47 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 /* The code keeps to the welcome's narrow column. */
 .door-code { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); width: 100%; max-width: 18rem; margin: 0; }
 
-/* A member's own page: what they keep, beside how it looks to a neighbor. */
-.profile-page { flex: 1; width: 100%; max-width: var(--width-wide); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-16); display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-8) var(--space-12); }
-.profile-page form { flex: 999 1 24rem; min-width: 0; max-width: 34rem; display: flex; flex-direction: column; gap: var(--space-6); }
-.profile-page form > h1, .profile-page form > p { margin: 0; }
-.profile-page section { display: flex; flex-direction: column; gap: var(--space-6); margin-top: var(--space-4); }
-.profile-page h2 { margin: 0; padding-bottom: var(--space-2); border-bottom: var(--border-hair) solid var(--border-default); font: var(--font-heading); color: var(--text-strong); }
-.profile-unit input { max-width: 7rem; }
-.profile-label { margin: 0 0 var(--space-2); font: var(--font-row-strong); color: var(--text-strong); }
-.profile-contact { margin-bottom: var(--space-2); }
-.profile-contact label { font: var(--font-small); color: var(--text-muted); }
-@media (max-width: 30rem) { .profile-contact { flex-direction: column; } }
-.profile-save { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-2); }
-.profile-save p { margin: 0; }
-.profile-status { font: var(--font-row-strong); color: var(--secondary-strong); }
-.profile-preview { flex: 1 1 18rem; max-width: 24rem; position: sticky; top: var(--space-8); }
-.profile-preview .es-eyebrow { margin: 0 0 var(--space-3); }
-.profile-card { margin: 0 0 var(--space-6); padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-sm); }
-.profile-card .es-turn { margin-top: 0; }
-.profile-card .es-turn__col { max-width: none; }
-.profile-unlisted { margin: 0; font: var(--font-row); color: var(--text-muted); }
-
-/* The directory: people on rules, no frame. */
-.directory { flex: 1; width: 100%; max-width: var(--width-read); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-16); display: flex; flex-direction: column; gap: var(--space-2); }
-.directory ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
-.directory li { padding: var(--space-3) 0; border-bottom: var(--border-hair) solid var(--border-faint); }
-.directory .es-person a { font-weight: var(--weight-medium); }
-.directory-me { font: var(--font-small); color: var(--text-muted); }
-.directory-search { margin: var(--space-4) 0 0; }
+/* A neighbor's profile, and one's own, which is the same page with its lines
+   open to be typed on. */
+.pf { flex: 1; width: 100%; padding-bottom: var(--space-16); }
+.pf-cover { height: 13rem; display: grid; place-items: center; overflow: hidden; background: var(--cobalt-900); }
+.pf-cover .es-scrollwork__top { width: 22rem; margin: 0; background-color: var(--cobalt-200); opacity: 0.55; }
+.pf-in { max-width: 44rem; margin: 0 auto; padding: 0 var(--space-6); }
+/* Above the scrollwork, which the avatar covers part of on a phone. */
+.pf-top { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-top: -3.5rem; }
+.pf .pf-av { width: 7rem; height: 7rem; font-size: 2.25rem; box-shadow: 0 0 0 5px var(--surface-flat); }
+.pf-acts { display: flex; align-items: center; gap: var(--space-2); height: 3.5rem; }
+.pf-acts .es-btn { border-radius: var(--radius-pill); padding: 0 var(--space-5); }
+.pf-acts .es-iconbtn[aria-expanded="true"] { background: var(--surface-recessed); }
+.pf-in h1 { margin: var(--space-4) 0 0; font: var(--weight-regular) var(--text-4xl)/1.1 var(--font-serif); overflow-wrap: anywhere; }
+.pf-about { margin: var(--space-2) 0 0; font: italic var(--weight-regular) var(--text-lg)/1.4 var(--font-serif); color: var(--text-body); }
+.pf-add { padding: 0; border: 0; background: none; font: inherit; color: var(--text-link); text-align: left; cursor: pointer; }
+.pf-add:hover { text-decoration: underline; }
+.pf ul.pf-facts { list-style: none; margin: var(--space-6) 0 0; padding: 0; border-top: var(--border-hair) solid var(--border-default); }
+.pf-facts li { display: flex; align-items: center; gap: var(--space-4); min-height: 3.75rem; padding: var(--space-2) 0; border-bottom: var(--border-hair) solid var(--border-faint); font: var(--font-row); font-size: var(--text-base); color: var(--text-strong); }
+.pf-facts li > :last-child { min-width: 0; overflow-wrap: anywhere; }
+.pf-facts svg { flex: none; color: var(--text-muted); }
+.pf input { display: block; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text-strong); }
+.pf input:focus { outline: none; box-shadow: none; border-radius: 0; }
+.pf input::placeholder { color: var(--text-faint); }
+.pf input.pf-name { margin-top: var(--space-4); border-bottom: var(--border-hair) solid var(--border-default); font: var(--weight-regular) var(--text-4xl)/1.1 var(--font-serif); }
+.pf input.pf-line { height: 2.25rem; margin-top: var(--space-2); border-bottom: var(--border-hair) solid transparent; font: italic var(--weight-regular) var(--text-lg)/1.4 var(--font-serif); }
+.pf input.pf-name:focus, .pf input.pf-line:focus { border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
+.pf-facts input { height: 2.5rem; font: var(--font-row); font-size: var(--text-base); }
+.pf-facts li:focus-within:has(input) { border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
+.pf-in .box-failed { margin: var(--space-4) 0 0; }
+.pf-go { margin-top: var(--space-6); }
+.pf-rooms { margin-top: var(--space-8); }
+.pf-rooms h2 { margin: 0 0 var(--space-2); font: var(--font-heading); }
+.pf-rooms .es-list { margin: 0 -12px; }
+.pf-welcome { padding: var(--space-6) var(--space-6) var(--space-5); text-align: center; }
+.pf-welcome h1 { font: var(--weight-regular) var(--text-3xl)/1.1 var(--font-serif); }
+.pf-welcome p { margin: var(--space-1) 0 0; color: var(--text-body); }
+@media (max-width: 40rem) {
+  .pf-cover { height: 8.5rem; }
+  .pf-cover .es-scrollwork__top { width: 16rem; }
+  .pf-in { padding: 0 var(--space-4); }
+}
 
 /* The membership, for whoever keeps it. */
 .kept { flex: 1; width: 100%; max-width: var(--width-wide); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-16); display: flex; flex-direction: column; gap: var(--space-5); }

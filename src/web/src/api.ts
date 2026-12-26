@@ -3,14 +3,13 @@
 import type { Answers, Definition, State } from './surveys';
 
 export interface Me {
+  id?: string;
   name: string;
   email: string;
   /** Whether this account may see the survey's results. */
   results: boolean;
   /** Whether this account may use messages. */
   messages: boolean;
-  /** Whether this account may see the directory. */
-  directory: boolean;
   /** Whether this account keeps the membership. */
   membership: boolean;
   /** Whether this account is a member. */

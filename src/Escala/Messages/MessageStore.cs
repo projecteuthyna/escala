@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Npgsql;
 
 namespace Escala.Messages;
@@ -24,10 +25,13 @@ public sealed record Conversation(
     Member[] People, Said[] Messages, long ReadTo, bool More);
 
 public sealed record FoundRoom(Guid Id, string Name, string Purpose, long People);
-public sealed record Found(Person[] People, FoundRoom[] Rooms);
 
-/// <summary>What one person sees of another: their name, whether they have blocked them, and the rooms both are in.</summary>
-public sealed record Card(Guid Id, string Name, bool Blocked, FoundRoom[] Rooms);
+/// <summary>Someone a search turned up. The unit is empty where they have not said.</summary>
+public sealed record FoundPerson(Guid Id, string Name, string Unit);
+public sealed record Found(FoundPerson[] People, FoundRoom[] Rooms);
+
+/// <summary>What one person sees of another: their name and whatever else they chose to show, whether they have blocked them, and the rooms both are in.</summary>
+public sealed record Card(Guid Id, string Name, string Unit, string Email, string Phone, string About, bool Blocked, FoundRoom[] Rooms);
 
 public enum Outcome { Done, NotFound, Refused }
 
@@ -42,7 +46,7 @@ public enum Outcome { Done, NotFound, Refused }
 /// Blocking is one rule: what a blocked person writes is not shown to whoever
 /// blocked them, anywhere, and nothing tells the blocked person so.
 /// </summary>
-public sealed class MessageStore(NpgsqlDataSource database)
+public sealed partial class MessageStore(NpgsqlDataSource database)
 {
     public const string Room = "room";
     public const string Direct = "direct";
@@ -56,6 +60,15 @@ public sealed class MessageStore(NpgsqlDataSource database)
 
     /// <summary>The channel a change is announced on, to every copy of the service.</summary>
     public const string Channel = "escala_messages";
+
+    /// <summary>Whether `p.account_id` is still a member. Someone who is not can't be found or written to.</summary>
+    private const string StillHere = "exists (select 1 from memberships s where s.account_id = p.account_id and s.state = 'member')";
+
+    /// <summary>A unit as it is kept and looked for: its number, without the word in front of it.</summary>
+    public static string UnitAlone(string? written) => UnitWord().Replace((written ?? "").Trim(), "");
+
+    [GeneratedRegex(@"^(unit\b|apt\b\.?|#)\s*(?=\S)", RegexOptions.IgnoreCase)]
+    private static partial Regex UnitWord();
 
     /// <summary>What whoever blocked the author ($1) is not shown, for a message `x`.</summary>
     private const string NotBlocked = "not exists (select 1 from blocks b where b.blocker = $1 and b.blocked = x.author)";
@@ -202,6 +215,22 @@ public sealed class MessageStore(NpgsqlDataSource database)
         await Run(connection,
             "delete from notices where account_id = $1 and message in (select id from messages where conversation = $2 and id <= $3)",
             cancellationToken, me, conversation, to);
+        // Their other pages show what is new too.
+        await Announce(connection, me, cancellationToken, toPerson: true);
+    }
+
+    /// <summary>How much is new to someone: messages they have not read, and rooms they are asked into.</summary>
+    public async Task<long> UnreadAsync(Guid me, CancellationToken cancellationToken)
+    {
+        await using var command = Command(database.CreateCommand(
+            $"""
+            select (select count(*) from members m join messages x on x.conversation = m.conversation
+                     where m.account_id = $1 and x.kind = 'said' and x.id > m.read_to and x.id > m.sees_from
+                       and x.author <> $1 and {NotBlocked})
+                 + (select count(*) from invitations i
+                     where i.account_id = $1 and not exists (select 1 from blocks b where b.blocker = $1 and b.blocked = i.invited_by))
+            """), me);
+        return (long)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
     /// <summary>Starts a room, with whoever starts it as its owner, and asks in the people named.</summary>
@@ -254,10 +283,10 @@ public sealed class MessageStore(NpgsqlDataSource database)
             return;
         }
         var invited = await Rows(Command(new NpgsqlCommand(
-            """
+            $"""
             insert into invitations (conversation, account_id, invited_by)
             select $2, p.account_id, $1 from people p
-            where p.account_id = any($3) and p.account_id <> $1
+            where p.account_id = any($3) and p.account_id <> $1 and {StillHere}
               and not exists (select 1 from members m where m.conversation = $2 and m.account_id = p.account_id)
               and not exists (select 1 from blocks b where b.blocker = p.account_id and b.blocked = $1)
             on conflict do nothing
@@ -278,7 +307,7 @@ public sealed class MessageStore(NpgsqlDataSource database)
         }
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (await Scalar(connection, "select 1 from people where account_id = $1", cancellationToken, other) is null)
+        if (await Scalar(connection, $"select 1 from people p where account_id = $1 and {StillHere}", cancellationToken, other) is null)
         {
             return null;
         }
@@ -381,25 +410,33 @@ public sealed class MessageStore(NpgsqlDataSource database)
     }
 
     /// <summary>
-    /// The people and the open rooms that match what was typed. With nothing
+    /// The people and the open rooms that match what was typed: a person by
+    /// name, or by how their unit starts. With nothing
     /// typed, the open rooms this person is not in. A room by invitation is
     /// never found.
     /// </summary>
-    public async Task<Found> FindAsync(Guid me, string typed, CancellationToken cancellationToken)
+    public async Task<Found> FindAsync(Guid me, string typed, bool all, CancellationToken cancellationToken)
     {
-        var like = $"%{typed.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+        static string Plain(string text) => text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+        var like = $"%{Plain(typed)}%";
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
-        var people = typed.Length == 0 ? [] : await Rows(Command(new NpgsqlCommand(
-            "select account_id, name from people where account_id <> $1 and name ilike $2 order by lower(name) limit 20", connection), me, like),
-            row => new Person(row.GetGuid(0), row.GetString(1)), cancellationToken);
+        var most = all ? int.MaxValue : 20;
+        var people = typed.Length == 0 && !all ? [] : await Rows(Command(new NpgsqlCommand(
+            """
+            select p.account_id, p.name, s.unit from people p
+            join memberships s on s.account_id = p.account_id and s.state = 'member'
+            where p.account_id <> $1 and (p.name ilike $2 or s.unit ilike $3)
+            order by lower(p.name), p.account_id limit $4
+            """, connection), me, like, $"{Plain(UnitAlone(typed))}%", most),
+            row => new FoundPerson(row.GetGuid(0), row.GetString(1), row.GetString(2)), cancellationToken);
         var rooms = await Rows(Command(new NpgsqlCommand(
             """
             select c.id, c.name, c.purpose, (select count(*) from members n where n.conversation = c.id)
             from conversations c
             where c.kind = 'room' and c.open and (c.name ilike $2 or c.purpose ilike $2)
               and not exists (select 1 from members m where m.conversation = c.id and m.account_id = $1)
-            order by c.last_at desc limit 20
-            """, connection), me, like), AsRoom, cancellationToken);
+            order by c.last_at desc limit $3
+            """, connection), me, like, most), AsRoom, cancellationToken);
         return new Found(people, rooms);
     }
 
@@ -407,7 +444,14 @@ public sealed class MessageStore(NpgsqlDataSource database)
     public async Task<Card?> CardAsync(Guid me, Guid other, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
-        if (me == other || await Scalar(connection, "select name from people where account_id = $1", cancellationToken, other) is not string name)
+        var shown = await Rows(Command(new NpgsqlCommand(
+            """
+            select p.name, s.unit, s.shown_email, s.phone, s.about from people p
+            join memberships s on s.account_id = p.account_id and s.state = 'member'
+            where p.account_id = $1
+            """, connection), other),
+            row => (Name: row.GetString(0), Unit: row.GetString(1), Email: row.GetString(2), Phone: row.GetString(3), About: row.GetString(4)), cancellationToken);
+        if (me == other || shown is not [var they])
         {
             return null;
         }
@@ -420,7 +464,7 @@ public sealed class MessageStore(NpgsqlDataSource database)
             join members b on b.conversation = c.id and b.account_id = $2
             where c.kind = 'room' order by lower(c.name)
             """, connection), me, other), AsRoom, cancellationToken);
-        return new Card(other, name, blocked, rooms);
+        return new Card(other, they.Name, they.Unit, they.Email, they.Phone, they.About, blocked, rooms);
     }
 
     /// <summary>Blocks someone, or stops blocking them.</summary>

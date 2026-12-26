@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import type { Me } from '../../api';
 import { Avatar, Button, List, Row } from '../../../design/components/index.js';
+import { hueOf } from '../../messages';
 import { DeleteAccount } from '../../site/Account';
 
 export function Account({ me }: { me: Me }) {
@@ -14,7 +15,7 @@ export function Account({ me }: { me: Me }) {
   return (
     <main className="account-page">
       <header className="account-who">
-        <Avatar name={name} hue="b" size="lg" />
+        <Avatar name={name} hue={me.id ? hueOf(me.id) : 'b'} size="lg" />
         <div>
           <h1>{name}</h1>
           {me.email && me.email !== name ? <p>{me.email}</p> : null}

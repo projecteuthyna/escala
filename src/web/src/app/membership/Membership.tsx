@@ -279,7 +279,7 @@ export function Membership({ arrived }: { arrived: Kept | null }) {
                 <div>
                   <p><b>{m.name}</b> <span className="es-value--small">{m.email}</span></p>
                   <p className="es-value--small">
-                    Member since {dayOf(m.memberAt)} · {m.listed ? 'Listed' : 'Not listed'}{m.unit ? ` · Unit ${m.unit}` : ''}
+                    Member since {dayOf(m.memberAt)}{m.unit ? ` · Unit ${m.unit}` : ''}
                     {m.invitation ? ` · Invitation ${spaced(m.invitation)}` : ''}
                   </p>
                 </div>

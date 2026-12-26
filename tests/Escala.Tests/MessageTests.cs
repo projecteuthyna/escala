@@ -124,6 +124,7 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
     }
 
     private sealed record Started(Guid Id);
+    private sealed record Count([property: System.Text.Json.Serialization.JsonPropertyName("count")] long Value);
     private sealed record Me(string Name, bool Messages);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -341,6 +342,31 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
         Assert.Equal("owner", read.Role);
         Assert.DoesNotContain((await grace.List()).Conversations, c => c.Id == direct);
         Assert.Equal(HttpStatusCode.NotFound, await grace.Status($"/people/{ada.Id}"));
+    }
+
+    [Fact]
+    public async Task What_is_new_is_counted_until_it_is_read_and_never_from_someone_blocked()
+    {
+        NeedsPostgres();
+        var (ada, grace) = (Someone("Ada"), Someone("Grace"));
+        async Task<long> New() => (await grace.Get<Count>("/unread")).Value;
+        Assert.Equal(0, await New());
+
+        var direct = (await ada.Post<Started>("/direct", new { person = grace.Id })).Id;
+        await ada.Say(direct, "One.");
+        await ada.Say(direct, "Two.");
+        await ada.StartRoom($"Asked {Guid.NewGuid():N}", open: false, grace);
+        Assert.Equal(3, await New());
+
+        await grace.Post($"/people/{ada.Id}/block");
+        Assert.Equal(0, await New());
+        await grace.Post($"/people/{ada.Id}/unblock");
+
+        var last = (await grace.Read(direct)).Messages[^1].Id;
+        await grace.Post($"/conversations/{direct}/read", new { to = last });
+        Assert.Equal(1, await New());
+        await grace.Say(direct, "Mine is not new to me.");
+        Assert.Equal(1, await New());
     }
 
     [Fact]

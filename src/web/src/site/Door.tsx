@@ -11,8 +11,8 @@ import { type Mine, refused } from '../membership';
 import { Scrollwork } from './Page';
 
 /**
- * `feature` is the app's name as it ends the sentence: "Messages", "the
- * directory". Someone who was sent a code before invitations were the only
+ * `feature` is the app's name as it ends the sentence: "Messages", "your
+ * profile". Someone who was sent a code before invitations were the only
  * way in may still enter it here.
  */
 export function Door({ mine, feature }: { mine: Mine; feature: string }) {

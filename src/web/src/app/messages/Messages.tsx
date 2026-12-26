@@ -3,21 +3,23 @@
 // Messages: the conversations someone is in beside the one they are reading.
 // On a narrow screen it is one or the other.
 
+import { useRouter } from 'next/navigation';
 import { type FormEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { IconPlus, IconUser, IconUsers } from '../../../design/components/Icons.jsx';
+import { IconPlus } from '../../../design/components/Icons.jsx';
 import {
-  Avatar, Badge, Bar, Bubble, Button, Chip, Composer, Field, IconButton, List, Marker, Menu, MenuItem, Options, Row,
+  Avatar, Badge, Bar, Bubble, Button, Chip, Composer, Field, IconButton, List, Marker, Options, Row,
   Scroll, Scrollwork, Search, Split, Thread, Turn,
 } from '../../../design/components/index.js';
 import { read, send } from '../../api';
 import {
-  type Card, type Conversation, type Found, type FoundRoom, type Invited, type Listed, type Listing, type Person,
+  type Conversation, type Found, type FoundPerson, type FoundRoom, type Invited, type Listed, type Listing, type Person,
   ask, clock, hueOf, initials, layOut, listWhen, tileMark, titleOf,
 } from '../../messages';
+import { hearChanges, refreshUnread } from '../../site/unread';
 
 const API = '/api/messages';
 
-type Panel = 'thread' | 'details' | 'person' | 'new-message' | 'new-room';
+type Panel = 'thread' | 'details' | 'new-message' | 'new-room';
 
 /** A person is round and takes a hue; a room is a stone tile. */
 function Av({ id, name, room = false, size }: { id: string; name: string; room?: boolean; size?: 'xs' | 'sm' | 'lg' }) {
@@ -35,12 +37,12 @@ function When({ at }: { at: string }) {
 
 const peopleCount = (n: number): string => (n === 1 ? '1 person' : `${n} people`);
 
-/** Finds neighbors by name, and keeps the ones chosen. With `one`, choosing is the whole act. */
-function PeoplePicker({ chosen, onChange, one = false, label, without = [] }: {
-  chosen: Person[]; onChange: (people: Person[]) => void; one?: boolean; label: ReactNode; without?: string[];
+/** Finds neighbors by name or unit, and keeps the ones chosen. */
+function PeoplePicker({ chosen, onChange, label, without = [] }: {
+  chosen: Person[]; onChange: (people: Person[]) => void; label: ReactNode; without?: string[];
 }) {
   const [typed, setTyped] = useState('');
-  const [found, setFound] = useState<Person[]>([]);
+  const [found, setFound] = useState<FoundPerson[]>([]);
   useEffect(() => {
     const q = typed.trim();
     if (!q) {
@@ -62,7 +64,7 @@ function PeoplePicker({ chosen, onChange, one = false, label, without = [] }: {
   return (
     <div>
       <Field
-        label={label} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={chosen.length ? '' : 'Type a name'} autoComplete="off"
+        label={label} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={chosen.length ? '' : 'Name or unit'} autoComplete="off"
         before={chosen.map((p) => (
           <Chip key={p.id} leading={<Av id={p.id} name={p.name} size="xs" />} removeLabel={`Remove ${p.name}`} onRemove={() => onChange(chosen.filter((c) => c.id !== p.id))}>{p.name}</Chip>
         ))}
@@ -70,11 +72,11 @@ function PeoplePicker({ chosen, onChange, one = false, label, without = [] }: {
       {typed.trim() ? (
         <List className="msg-picks">
           {offered.map((p) => (
-            <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} onClick={() => { onChange(one ? [p] : [...chosen, p]); setTyped(''); }} />
+            <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} line={p.unit ? `Unit ${p.unit}` : null} onClick={() => { onChange([...chosen, p]); setTyped(''); }} />
           ))}
         </List>
       ) : null}
-      {typed.trim() && offered.length === 0 ? <p className="msg-fine">Nobody by that name has opened Messages yet.</p> : null}
+      {typed.trim() && offered.length === 0 ? <p className="msg-fine">No neighbors match.</p> : null}
     </div>
   );
 }
@@ -174,35 +176,49 @@ function Details({ conversation, me, onPerson, onChanged, onLeft }: {
   );
 }
 
-/** What one neighbor sees of another: their name, the rooms they share, and the ways to write to them or stop hearing from them. */
-function PersonCard({ id, onMessage, onRoom }: { id: string; onMessage: (person: string) => void; onRoom: (room: string) => void }) {
-  const [card, setCard] = useState<Card | null | undefined>(undefined);
-  const load = useCallback(() => void read<Card>(`${API}/people/${id}`).then(setCard), [id]);
-  useEffect(load, [load]);
-  if (card === undefined) return <div className="msg-form" />;
-  if (card === null) return <div className="msg-form"><p className="msg-quiet">This person isn’t here any more.</p></div>;
+/** Who a message is to: a neighbor, or a room. All of them are here to look through, and typing narrows them. */
+function NewMessage({ listing, onNeighbor, onRoom, onJoin, onNewRoom }: {
+  listing: Listing; onNeighbor: (id: string) => void; onRoom: (id: string) => void; onJoin: (id: string) => void; onNewRoom: () => void;
+}) {
+  const [typed, setTyped] = useState('');
+  // Undefined until it is read, and null when it couldn't be.
+  const [all, setAll] = useState<Found | null | undefined>(undefined);
+  useEffect(() => {
+    let gone = false;
+    void read<Found>(`${API}/find?all=true`).then((now) => {
+      if (!gone) setAll(now);
+    });
+    return () => { gone = true; };
+  }, []);
 
-  async function block(on: boolean): Promise<void> {
-    if ((await send(`${API}/people/${id}/${on ? 'block' : 'unblock'}`)) === null) load();
-  }
+  const q = typed.trim().toLowerCase();
+  const unit = q.replace(/^(unit\b|apt\b\.?|#)\s*(?=\S)/, '');
+  const mine = listing.conversations.filter((c) => c.kind === 'room' && `${c.name}\n${c.purpose}`.toLowerCase().includes(q));
+  const others = (all?.rooms ?? []).filter((r) => `${r.name}\n${r.purpose}`.toLowerCase().includes(q) && !listing.conversations.some((c) => c.id === r.id));
+  const people = (all?.people ?? []).filter((p) => p.name.toLowerCase().includes(q) || p.unit.toLowerCase().startsWith(unit));
+  const noRooms = mine.length + others.length === 0;
   return (
     <div className="msg-form">
-      <div className="msg-face">
-        <Av id={card.id} name={card.name} size="lg" />
-        <h2>{card.name}</h2>
-        <Button onClick={() => onMessage(card.id)}>Message</Button>
-      </div>
-      {card.rooms.length ? (
-        <List card label="Rooms you’re both in" level={3}>
-          {card.rooms.map((r) => <Row key={r.id} leading={<Av id={r.id} name={r.name} room size="sm" />} title={r.name} go onClick={() => onRoom(r.id)} />)}
+      <Field label="To" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="A neighbor, a unit or a room" autoComplete="off"
+        autoFocus={window.matchMedia?.('(pointer: fine)').matches} />
+      {all === null ? <p className="msg-failed" role="alert">Your neighbors can’t be reached right now. Try again in a moment.</p> : null}
+      {all && q && noRooms && people.length === 0 ? <p className="msg-quiet">No neighbors or rooms match.</p> : null}
+      {q && noRooms && people.length ? null : (
+        <List label="Rooms">
+          {mine.map((r) => <Row key={r.id} leading={<Av id={r.id} name={r.name} room />} name={r.name} line={r.purpose || peopleCount(r.people)} onClick={() => onRoom(r.id)} />)}
+          {others.map((r) => (
+            <Row key={r.id} wrap leading={<Av id={r.id} name={r.name} room />} name={r.name} line={r.purpose || peopleCount(r.people)}>
+              <Button variant="secondary" size="sm" onClick={() => onJoin(r.id)}>Join</Button>
+            </Row>
+          ))}
+          <Row key="new" leading={<span className="msg-new"><IconPlus /></span>} title="Start a room" line="Don’t see the one you want?" onClick={onNewRoom} />
+        </List>
+      )}
+      {people.length ? (
+        <List label="Neighbors">
+          {people.map((p) => <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} line={p.unit ? `Unit ${p.unit}` : null} onClick={() => onNeighbor(p.id)} />)}
         </List>
       ) : null}
-      <section>
-        <List card>
-          <Row title={card.blocked ? `Stop blocking ${card.name}` : `Block ${card.name}`} tone={card.blocked ? undefined : 'critical'} onClick={() => block(!card.blocked)} />
-        </List>
-        <p className="msg-fine">{card.blocked ? 'You don’t see what they write, in rooms or to you. They aren’t told.' : 'You won’t see what they write, in rooms or to you. They aren’t told.'}</p>
-      </section>
     </div>
   );
 }
@@ -249,7 +265,7 @@ function Conversations({ listing, current, typed, found, onOpen, onJoin, onDecli
   onOpen: (id: string) => void; onJoin: (id: string) => void; onDecline: (id: string) => void; onPerson: (id: string) => void;
 }) {
   const q = typed.trim().toLowerCase();
-  const mine = listing.conversations.filter((c) => !q || titleOf(c).toLowerCase().includes(q));
+  const mine = listing.conversations.filter((c) => !q || titleOf(c).toLowerCase().includes(q) || found?.people.some((p) => p.id === c.with?.id));
   // What was found a moment ago can name a room joined since.
   const rooms: FoundRoom[] = (found?.rooms ?? []).filter((r) => !listing.conversations.some((c) => c.id === r.id));
   const people = (found?.people ?? []).filter((p) => !listing.conversations.some((c) => c.with?.id === p.id));
@@ -275,10 +291,10 @@ function Conversations({ listing, current, typed, found, onOpen, onJoin, onDecli
           ))}
         </List>
       ) : null}
-      {!q && mine.length === 0 && listing.invitations.length === 0 ? <p className="msg-quiet">No conversations yet. Use + to message a neighbor or start a room.</p> : null}
+      {!q && mine.length === 0 && listing.invitations.length === 0 ? <p className="msg-quiet">No conversations yet. Use + to start one.</p> : null}
       {q && people.length ? (
         <List label="Neighbors">
-          {people.map((p) => <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} onClick={() => onPerson(p.id)} />)}
+          {people.map((p) => <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} line={p.unit ? `Unit ${p.unit}` : null} onClick={() => onPerson(p.id)} />)}
         </List>
       ) : null}
       {rooms.length ? (
@@ -290,7 +306,7 @@ function Conversations({ listing, current, typed, found, onOpen, onJoin, onDecli
           ))}
         </List>
       ) : null}
-      {q && mine.length === 0 && people.length === 0 && rooms.length === 0 && found ? <p className="msg-quiet">Nothing by that name.</p> : null}
+      {q && mine.length === 0 && people.length === 0 && rooms.length === 0 && found ? <p className="msg-quiet">No neighbors or rooms match.</p> : null}
     </Scroll>
   );
 }
@@ -298,11 +314,11 @@ function Conversations({ listing, current, typed, found, onOpen, onJoin, onDecli
 const EMPTY: Listing = { me: { id: '', name: '' }, conversations: [], invitations: [] };
 
 export function Messages({ arrived, first }: { arrived: Listing | null; first: string | null }) {
+  const router = useRouter();
   const [listing, setListing] = useState<Listing>(arrived ?? EMPTY);
   const [reached, setReached] = useState(arrived !== null);
   const [current, setCurrent] = useState<string | null>(first);
   const [panel, setPanel] = useState<Panel>('thread');
-  const [person, setPerson] = useState<string | null>(null);
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [newAfter, setNewAfter] = useState<number | null>(null);
   const [typed, setTyped] = useState('');
@@ -350,8 +366,18 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
     if (last > now.readTo && document.visibilityState === 'visible') {
       await send(`${API}/conversations/${id}/read`, { to: last });
       void refreshList();
+      void refreshUnread();
     }
   }, [refreshList]);
+
+  // Coming back to the page finds it as it was drawn first; the address has the place it was left at.
+  useEffect(() => {
+    const left = new URLSearchParams(window.location.search).get('c');
+    if (left && left !== first) {
+      setCurrent(left);
+      setInPane(true);
+    }
+  }, [first]);
 
   // Opening a conversation reads it; its address keeps the place across a reload.
   useEffect(() => {
@@ -367,18 +393,15 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
       void refreshList();
       if (currentRef.current) void refreshConversation(currentRef.current);
     };
-    const events = typeof EventSource === 'undefined' ? null : new EventSource(`${API}/events`);
-    if (events) {
-      events.onmessage = (event) => {
-        void refreshList();
-        if (event.data === currentRef.current) void refreshConversation(event.data);
-      };
-    }
+    const stopHearing = hearChanges((what) => {
+      void refreshList();
+      if (what === currentRef.current) void refreshConversation(what);
+    });
     document.addEventListener('visibilitychange', catchUp);
     const now = setInterval(catchUp, 60_000);
     void refreshList();
     return () => {
-      events?.close();
+      stopHearing();
       document.removeEventListener('visibilitychange', catchUp);
       clearInterval(now);
     };
@@ -443,6 +466,7 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
   async function join(id: string): Promise<void> {
     if ((await send(`${API}/conversations/${id}/join`)) === null) {
       await refreshList();
+      void refreshUnread();
       setTyped('');
       open(id);
     } else {
@@ -452,6 +476,7 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
   async function decline(id: string): Promise<void> {
     await send(`${API}/conversations/${id}/decline`);
     void refreshList();
+    void refreshUnread();
   }
   async function message(other: string): Promise<void> {
     const started = await ask<{ id: string }>(`${API}/direct`, { person: other });
@@ -460,10 +485,7 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
     setTyped('');
     open(started.id);
   }
-  function seePerson(id: string): void {
-    setPerson(id);
-    show('person');
-  }
+  const seePerson = (id: string): void => router.push(`/neighbors/${id}`);
 
   const room = conversation?.kind === 'room';
   const toList = (): void => setInPane(false);
@@ -472,21 +494,14 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
     pane = (
       <>
         <Bar onBack={toList} backLabel="Conversations" title="New message" />
-        <Scroll key="s2"><div className="msg-form"><PeoplePicker one label="To" chosen={[]} onChange={(people) => people[0] && void message(people[0].id)} /><p className="msg-fine">You can write to any neighbor who has opened Messages.</p></div></Scroll>
+        <Scroll key="s2"><NewMessage listing={listing} onNeighbor={(id) => void message(id)} onRoom={open} onJoin={(id) => void join(id)} onNewRoom={() => show('new-room')} /></Scroll>
       </>
     );
   } else if (panel === 'new-room') {
     pane = (
       <>
-        <Bar onBack={toList} backLabel="Conversations" title="New room" />
+        <Bar backOn="always" backLabel="Back to the new message" onBack={() => show('new-message')} title="New room" />
         <Scroll key="s3"><NewRoom onStarted={(id) => { void refreshList(); open(id); }} /></Scroll>
-      </>
-    );
-  } else if (panel === 'person' && person) {
-    pane = (
-      <>
-        <Bar backOn="always" backLabel="Back" onBack={() => (current ? setPanel('thread') : setInPane(false))} title="Neighbor" />
-        <Scroll key="s4"><PersonCard id={person} onMessage={(id) => void message(id)} onRoom={open} /></Scroll>
       </>
     );
   } else if (panel === 'details' && conversation && room) {
@@ -520,10 +535,7 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
       <>
         <div className="msg-top">
           <h1 className="msg-title">Messages</h1>
-          <Menu button={<IconButton icon={<IconPlus />} label="New" tone="accent" />}>
-            <MenuItem icon={<IconUser />} title="Message a neighbor" line="Between the two of you" onSelect={() => show('new-message')} />
-            <MenuItem icon={<IconUsers />} title="Start a room" line="A conversation for a group" onSelect={() => show('new-room')} />
-          </Menu>
+          <IconButton icon={<IconPlus />} label="New message" tone="accent" onClick={() => show('new-message')} />
         </div>
         <Search className="msg-search" value={typed} onChange={(e) => setTyped(e.target.value)} label="Search conversations, neighbors and open rooms" />
         {reached ? null : <p className="msg-failed" role="alert">Messages can’t be reached right now.</p>}
