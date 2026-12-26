@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { send } from '../../../api';
 import { IconMail, IconPhone } from '../../../../design/components/Icons.jsx';
 import { Avatar, Button, IconButton, List, Menu, MenuItem, Row } from '../../../../design/components/index.js';
-import { type Card, ask, tileMark } from '../../../messages';
+import { type Card, ask, hueOf } from '../../../messages';
 import { Cover, DoorGlyph, MoreGlyph, ProfileTop } from '../../../site/Profile';
 
 export function Neighbor({ arrived: card }: { arrived: Card }) {
@@ -59,7 +59,7 @@ export function Neighbor({ arrived: card }: { arrived: Card }) {
             <h2>Rooms you’re both in</h2>
             <List>
               {card.rooms.map((r) => (
-                <Row key={r.id} leading={<Avatar name={r.name} shape="tile" mark={tileMark(r.name)} />} name={r.name} line={r.purpose || null} go onClick={() => router.push(`/messages?c=${r.id}`)} />
+                <Row key={r.id} leading={<Avatar name={r.name} shape="tile" hue={hueOf(r.id)} />} name={r.name} line={r.purpose || null} go onClick={() => router.push(`/messages?c=${r.id}`)} />
               ))}
             </List>
           </section>

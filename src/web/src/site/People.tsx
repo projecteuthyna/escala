@@ -5,12 +5,12 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { read } from '../api';
 import { Avatar, Chip, Field, List, Row } from '../../design/components/index.js';
-import { type Found, type FoundPerson, type Person, hueOf, initials, tileMark } from '../messages';
+import { type Found, type FoundPerson, type Person, hueOf, initials } from '../messages';
 
-/** A person is round and takes a hue; a room is a stone tile. */
+/** A person is round, with their initials; a room is a tile. */
 export function Av({ id, name, room = false, size }: { id: string; name: string; room?: boolean; size?: 'xs' | 'sm' | 'lg' }) {
   return room
-    ? <Avatar name={name} shape="tile" mark={tileMark(name)} size={size} />
+    ? <Avatar name={name} shape="tile" hue={hueOf(id)} size={size} />
     : <Avatar name={name} mark={initials(name)} hue={hueOf(id)} size={size} />;
 }
 

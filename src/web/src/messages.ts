@@ -49,19 +49,14 @@ export async function ask<T>(path: string, body: unknown): Promise<T | null> {
 /** What a conversation is called in the list and at its head. */
 export const titleOf = (c: { kind: string; name: string; with?: Person }): string => (c.kind === 'direct' ? c.with?.name ?? 'A neighbor' : c.name);
 
-/** The letters that stand for a person or a room where there is no picture. */
+/** The letters that stand for a person where there is no picture. */
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter((w) => /\p{L}|\p{N}/u.test(w));
   const first = (w?: string): string => [...(w ?? '')].find((ch) => /\p{L}|\p{N}/u.test(ch))?.toUpperCase() ?? '';
   return words.length > 1 ? first(words[0]) + first(words[words.length - 1]) : first(words[0]) || '?';
 }
 
-/** What stands on a room's tile: its floor or other number where it has one, or else its first letter. */
-export function tileMark(name: string): string {
-  return /(?:^|\s)(\d{1,2})(?:\s|$)/.exec(name)?.[1] ?? initials(name)[0] ?? '?';
-}
-
-/** One of four hues, always the same for the same person. */
+/** One of four hues, always the same for the same person or room. */
 export function hueOf(id: string): 'a' | 'b' | 'c' | 'd' {
   let sum = 0;
   for (const ch of id) sum = (sum * 31 + ch.charCodeAt(0)) % 9973;

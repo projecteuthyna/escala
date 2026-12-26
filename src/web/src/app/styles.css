@@ -245,7 +245,8 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 /* Above the scrollwork, which the avatar covers part of on a phone. */
 .pf-top { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-top: -3.5rem; }
 .pf .pf-av { width: 7rem; height: 7rem; font-size: 2.25rem; box-shadow: 0 0 0 5px var(--surface-flat); }
-.pf .pf-tile { border: 0; border-radius: var(--radius-2xl); font-size: 3.25rem; }
+.pf .pf-tile { border-radius: 1.6rem; }
+.pf .pf-tile svg { width: 47%; height: 47%; }
 .pf-acts { display: flex; align-items: center; gap: var(--space-2); height: 3.5rem; }
 .pf-acts .es-btn { border-radius: var(--radius-pill); padding: 0 var(--space-5); }
 .pf-acts .es-iconbtn[aria-expanded="true"] { background: var(--surface-recessed); }

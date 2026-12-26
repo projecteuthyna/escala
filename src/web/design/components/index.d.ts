@@ -419,16 +419,16 @@ export function Person(props: PersonProps): JSX.Element;
 
 // ---- Avatar ----
 /**
- * Who or what a row is about, where there is no picture. A person is round,
- * in one of four inks, with their initials. A room or any other place is a
- * stone tile with one marquee capital.
+ * Who or what a row is about, where there is no picture, in one of four inks.
+ * A person is round, with their initials. A room or any other place is a tile
+ * with the people glyph.
  */
 export interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'children'> {
-  /** The person's or the place's name. The mark is made from it. */
+  /** The person's or the place's name. A person's initials are made from it. */
   name?: string;
-  /** The letters shown. A person's initials, or a place's first letter, when not given. */
+  /** A person's letters, when not the initials of the name. A tile has none. */
   mark?: string;
-  /** A person's ink. The page gives a person the same one everywhere. @default 'a' */
+  /** The ink. The page gives a person or a room the same one everywhere. @default 'a' */
   hue?: 'a' | 'b' | 'c' | 'd';
   /** Round for a person; a tile for a room or a place. @default 'round' */
   shape?: 'round' | 'tile';

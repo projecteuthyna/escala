@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Avatar } from '../../design/components/index.js';
-import { hueOf, initials, tileMark } from '../messages';
+import { hueOf, initials } from '../messages';
 
 function Glyph({ children }: { children: ReactNode }) {
   return <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
@@ -19,7 +19,7 @@ export function ProfileTop({ id, name, room = false, children }: { id: string; n
   return (
     <div className="pf-top">
       {room
-        ? <Avatar name={name} mark={tileMark(name)} shape="tile" size="lg" className="pf-av pf-tile" />
+        ? <Avatar name={name} hue={hueOf(id)} shape="tile" size="lg" className="pf-av pf-tile" />
         : <Avatar name={name} mark={initials(name)} hue={hueOf(id)} size="lg" className="pf-av" />}
       <div className="pf-acts">{children}</div>
     </div>
