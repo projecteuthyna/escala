@@ -149,12 +149,8 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .gov-top .es-eyebrow { margin: 0 0 var(--space-4); }
 .gov-top h1 { font: var(--font-display); letter-spacing: var(--tracking-tight); max-width: 20ch; text-wrap: balance; }
 .gov-top p:last-child { font: var(--font-lead); margin: var(--space-4) 0 0; max-width: 38ch; text-wrap: pretty; }
-.gov-part { display: flex; flex-wrap: wrap; gap: var(--space-6) var(--space-12); padding: var(--space-10) 0; border-top: var(--border-hair) solid var(--border-default); }
-.gov-part-head { flex: 1 1 220px; max-width: 260px; }
-.gov-part-head h2 { font: var(--font-title); }
-.gov-part-head p { margin: var(--space-2) 0 0; font: var(--font-note); color: var(--text-muted); }
-.gov-law { flex: 999 1 520px; min-width: 0; }
-.gov-law p { max-width: var(--width-prose); margin: 0; font: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-serif); }
+/* The way to a page a whole section is about, under the section's note. */
+.gov-go { display: flex; width: fit-content; }
 
 /* One of our own pages: the others beside it, and above it on a narrow screen. */
 .gov-role { flex: 1; width: 100%; max-width: var(--width-wide); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-12); }
@@ -164,9 +160,6 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .gov-read { flex: 999 1 560px; min-width: 0; }
 .gov-side > * + * { margin-top: var(--space-10); }
 @media (max-width: 760px) { .gov-parts { display: none; } }
-
-/* A heading the front page leads to stops short of the window's edge. */
-.gov-read h2[id] { scroll-margin-top: var(--space-6); }
 
 /* The rules: a few lines on each, two across in the reading width. */
 .gov-rules { max-width: var(--width-prose); }

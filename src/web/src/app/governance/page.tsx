@@ -1,23 +1,25 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Brief, Briefs } from '../../../design/components/index.js';
+import { IconArrowRight } from '../../../design/components/Icons.jsx';
 import { RULES_HREF, type RoleSlug, documentHref, pageHref } from '../../governance';
 import { whoIsHere } from '../../server/api';
 import { Page } from '../../site/Page';
 
 export const metadata: Metadata = { title: 'Governance · Inside Escala' };
 
-/** An owner's part: when each thing comes up, what it is, and the words on the way to it. */
-const PART: ReadonlyArray<{ part: string; when: string; name: string; about: string; link: string }> = [
+/** An owner's part, in brief: when each thing comes up, and what it is. They are all on the one page. */
+const PART: ReadonlyArray<{ when: string; name: string; about: string }> = [
   {
-    part: 'keep-up', when: 'Any time', name: 'Keep up', link: 'How to keep up',
+    when: 'Any time', name: 'Keep up',
     about: 'Owners can go to Board meetings, read the minutes, and see the budget, the accounts and the contracts.',
   },
   {
-    part: 'have-your-say', when: 'At every meeting', name: 'Have your say', link: 'Ways to be heard',
+    when: 'At every meeting', name: 'Have your say',
     about: 'Part of every Board meeting is set aside for owners to speak. You can also join a committee or run for the Board.',
   },
   {
-    part: 'decide', when: 'When there is a vote', name: 'Decide', link: 'What owners decide',
+    when: 'When there is a vote', name: 'Decide',
     about: 'The owners choose the directors, can turn down a budget, and have the final say on the Declaration and the Bylaws.',
   },
 ];
@@ -54,6 +56,22 @@ const DOCUMENTS: ReadonlyArray<{ href: string; how: string; name: string; about:
   },
 ];
 
+/** The laws: when each applies, what it is, and where the Legislature keeps it. */
+const LAWS: ReadonlyArray<{ when: string; name: string; about: string; href?: string }> = [
+  {
+    when: 'Before all three documents', name: 'What the law gives you',
+    about: 'Board meetings that are open to you, records you can see, and a budget that comes to the owners before it takes effect. Nothing in the documents can take these away.',
+  },
+  {
+    when: 'Until 2028', name: 'Washington Condominium Act', href: 'https://app.leg.wa.gov/RCW/default.aspx?cite=64.34',
+    about: 'The law Escala was set up under. It covers how the Association is run and the records it keeps.',
+  },
+  {
+    when: 'Partly now, fully from 2028', name: 'Common Interest Ownership Act', href: 'https://app.leg.wa.gov/RCW/default.aspx?cite=64.90',
+    about: 'The newer law. Its rules on meetings and budgets already apply to Escala, and the rest follows in 2028.',
+  },
+];
+
 // For everyone, signed in or not.
 export default async function GovernancePage() {
   const me = await whoIsHere();
@@ -65,10 +83,11 @@ export default async function GovernancePage() {
           <h1>Escala belongs to its owners.</h1>
           <p>The owners elect a Board to run the building on their behalf, and the Board hires a company to do the daily work. Here is how that works, and where you come in.</p>
         </div>
-        <Briefs id="your-part" title="Your part in it" note="As much or as little as you like.">
-          {PART.map((each) => (
-            <Brief key={each.part} label={each.when} title={each.name} href={pageHref('your-part', each.part)} link={each.link}>{each.about}</Brief>
-          ))}
+        <Briefs
+          id="your-part" title="Your part in it"
+          note={<>As much or as little as you like.<Link prefetch={false} className="es-brief__go gov-go" href={pageHref('your-part')}>Your part in it <IconArrowRight size={16} /></Link></>}
+        >
+          {PART.map((each) => <Brief key={each.name} label={each.when} title={each.name}>{each.about}</Brief>)}
         </Briefs>
         <Briefs id="who" title="Who does what" note="Each answers to the one before it.">
           {WHO.map((role) => (
@@ -80,17 +99,11 @@ export default async function GovernancePage() {
             <Brief key={each.href} label={each.how} title={each.name} href={each.href} link={each.link}>{each.about}</Brief>
           ))}
         </Briefs>
-        <section className="gov-part" aria-labelledby="laws">
-          <div className="gov-part-head">
-            <h2 id="laws">The laws</h2>
-            <p>The same for every condominium in Washington.</p>
-          </div>
-          <div className="gov-law">
-          <p>
-            State law comes before all three documents, and nothing in them can take away what it gives an owner. It is why Board meetings are open to you, why you can see the Association’s records, and why each budget comes to the owners before it takes effect. Until 2028 Escala is under the <a href="https://app.leg.wa.gov/RCW/default.aspx?cite=64.34">Washington Condominium Act</a>, with parts of the newer <a href="https://app.leg.wa.gov/RCW/default.aspx?cite=64.90">Common Interest Ownership Act</a>. From 2028 the newer act applies in full. Both links go to the Legislature’s own site.
-          </p>
-          </div>
-        </section>
+        <Briefs id="laws" title="The laws" note="The same for every condominium in Washington.">
+          {LAWS.map((each) => (
+            <Brief key={each.name} label={each.when} title={each.name} href={each.href} link={each.href ? 'Read the act' : undefined}>{each.about}</Brief>
+          ))}
+        </Briefs>
       </main>
     </Page>
   );
