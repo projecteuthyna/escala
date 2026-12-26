@@ -313,7 +313,7 @@ button.inv-who { color: var(--text-link); cursor: pointer; }
 button.inv-who::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px var(--space-2); border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
 button.inv-who[aria-expanded="true"]::after { transform: rotate(-135deg); margin-bottom: -1px; }
 button.inv-who:hover { text-decoration: underline; }
-.inv-acts { flex: 0 0 9.5rem; justify-content: flex-end; }
+.inv-acts { flex: 0 0 auto; justify-content: flex-end; }
 .kept ul.inv-used { margin: var(--space-4) 0 0; padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: var(--surface-recessed); columns: 14rem; column-gap: var(--space-8); font: var(--font-row); color: var(--text-strong); }
 .inv-used li { break-inside: avoid; padding: 3px 0; }
 .inv-used span { margin-left: var(--space-2); }

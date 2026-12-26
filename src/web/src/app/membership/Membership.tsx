@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, type ReactNode, useCallback, useState } from 'react';
 import { read, send } from '../../api';
 import { Button, Facts, Field, Tabs } from '../../../design/components/index.js';
-import { type Asking, type Invitation, type Kept, longDay, spaced } from '../../membership';
+import { type Asking, type Invitation, type Kept, joinPath, longDay, spaced } from '../../membership';
 import { Act, count, dayOf, moment } from '../../site/results';
 
 type Tab = 'asking' | 'waiting' | 'members' | 'closed' | 'invitations';
@@ -107,10 +107,20 @@ function MakeInvitation({ make }: { make: (max: number, note: string) => Promise
   );
 }
 
+/** Copies something, and says so. */
+function Copy({ label, what }: { label: string; what: () => string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      variant="secondary" size="sm"
+      onClick={() => void navigator.clipboard?.writeText(what()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => undefined)}
+    >{copied ? 'Copied' : label}</Button>
+  );
+}
+
 /** An invitation code: how much of it is used, by whom, and until when it is good. */
 function Invited({ invitation, fresh, cancel }: { invitation: Invitation; fresh: boolean; cancel: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const { code, note, max, used, over, expiresOn } = invitation;
   const uses = `${used.length} of ${max} used`;
   const stands = over === 'full' ? 'Full' : over === 'canceled' ? 'Canceled' : over === 'expired' ? `Expired ${longDay(expiresOn)}` : `Good until ${longDay(expiresOn)}`;
@@ -130,10 +140,8 @@ function Invited({ invitation, fresh, cancel }: { invitation: Invitation; fresh:
         <div className="kept-acts inv-acts">
           {over ? null : (
             <>
-              <Button
-                variant="secondary" size="sm"
-                onClick={() => void navigator.clipboard?.writeText(spaced(code)).then(() => setCopied(true), () => undefined)}
-              >{copied ? 'Copied' : 'Copy'}</Button>
+              <Copy label="Copy code" what={() => spaced(code)} />
+              <Copy label="Copy link" what={() => `${window.location.origin}${joinPath(code)}`} />
               <Act variant="quiet" act={cancel}>Cancel</Act>
             </>
           )}
@@ -293,6 +301,11 @@ export function Membership({ arrived }: { arrived: Kept | null }) {
                   <p><b>{c.name}</b> <span className="es-value--small">{c.email}</span></p>
                   <p className="es-value--small">{OVER[c.note]} · {dayOf(c.closedAt)}</p>
                 </div>
+                {c.note === 'ended' ? (
+                  <div className="kept-acts">
+                    <Act variant="quiet" act={() => act(`${c.id}/let-back`, undefined, `Let ${c.name} back in?`)}>Let back in</Act>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

@@ -33,6 +33,17 @@ export interface Kept { asking: Asking[]; waiting: Waiting[]; members: Joined[];
 /** A code as it is read off paper: in fours. */
 export const spaced = (code: string): string => code.replace(/(.{4})(?=.)/g, '$1 ');
 
+/** Where an invitation code's link leads: whoever follows it and signs in has entered the code. */
+export const joinPath = (code: string): string => `/join/${encodeURIComponent(code)}`;
+
+/** What to say when an invitation code didn't let someone in, by the status the server answered. */
+export const refused = (status: number): string =>
+  status === 400 ? 'That code didn’t match. Check it and try again.'
+    : status === 403 ? 'This account can’t use an invitation code.'
+      : status === 410 ? 'That code can’t be used anymore.'
+        : status === 429 ? 'That’s too many tries. Try again later.'
+          : 'Something went wrong. Try again in a moment.';
+
 /** A day, written out: January 22. */
 export const longDay = (date: string): string =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
