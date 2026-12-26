@@ -17,9 +17,6 @@ export interface Mine {
 /** What a member keeps about themselves. */
 export interface Profile { id: string; name: string; unit: string; email: string; phone: string; about: string; signedInWith: string }
 
-/** A member as another member finds them. */
-export interface Entry { id: string; name: string; unit: string; email: string; phone: string; about: string; mine: boolean }
-
 export interface Asking { id: string; name: string; email: string; way: 'email' | 'desk'; wrote: string; askedAt: string }
 export interface Waiting extends Omit<Asking, 'askedAt'> { code: string; codeTo: string; expiresOn: string; readyAt?: string }
 /** `invitation` is the invitation code they came in by, when they did. */

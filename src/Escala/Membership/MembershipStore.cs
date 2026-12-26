@@ -9,9 +9,6 @@ public sealed record Mine(string State, string? Way, string? Note, string? Expir
 /// <summary>What a member keeps about themselves: their name, and what neighbors see of them.</summary>
 public sealed record Profile(Guid Id, string Name, string Unit, string Email, string Phone, string About, string SignedInWith);
 
-/// <summary>A member as another member finds them.</summary>
-public sealed record Entry(Guid Id, string Name, string Unit, string Email, string Phone, string About, bool Mine);
-
 public sealed record Asking(Guid Id, string Name, string Email, string Way, string Wrote, DateTimeOffset AskedAt);
 public sealed record Waiting(Guid Id, string Name, string Email, string Way, string Wrote, string Code, string CodeTo, string ExpiresOn, DateTimeOffset? ReadyAt);
 public sealed record Joined(Guid Id, string Name, string Email, DateTimeOffset MemberAt, string Unit, string Invitation);
@@ -283,14 +280,6 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         }
         await transaction.CommitAsync(cancellationToken);
         return true;
-    }
-
-    /// <summary>The members, by name, with what each chose to show.</summary>
-    public async Task<Entry[]> DirectoryAsync(Guid me, CancellationToken cancellationToken)
-    {
-        await using var command = Command(database.CreateCommand(
-            "select account_id, name, unit, shown_email, phone, about from memberships where state = 'member' order by lower(name), account_id"));
-        return await Rows(command, row => new Entry(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5), row.GetGuid(0) == me), cancellationToken);
     }
 
     public async Task<Overview> OverviewAsync(CancellationToken cancellationToken)

@@ -27,7 +27,7 @@ public static class SignIn
         public const string SignOutHint = "login_hint";
     }
 
-    private sealed record Me(Guid? Id, string Name, string Email, bool Results, bool Messages, bool Directory, bool Membership, bool Member);
+    private sealed record Me(Guid? Id, string Name, string Email, bool Results, bool Messages, bool Membership, bool Member);
 
     public static void AddSignIn(this WebApplicationBuilder builder)
     {
@@ -172,7 +172,7 @@ public static class SignIn
                 : null;
             return Results.Ok(new Me(SurveyEndpoints.AccountOf(user), memberAs ?? user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? "",
                 Access.MaySeeResults(user), Access.MayUseMessages(user),
-                Access.MayBecomeAMember(user), Access.MayKeepTheMembership(user), memberAs is not null));
+                Access.MayKeepTheMembership(user), memberAs is not null));
         });
 
         // Deletes the account of whoever is signed in, and no other: the id

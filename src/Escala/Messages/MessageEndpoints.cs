@@ -60,8 +60,9 @@ public static class MessageEndpoints
         allowed.MapGet("/unread", async (HttpContext context, CancellationToken cancellationToken) =>
             Results.Ok(new { count = await Store(context).UnreadAsync(Id(context), cancellationToken) }));
 
-        allowed.MapGet("/find", (string? q, HttpContext context, CancellationToken cancellationToken) =>
-            Store(context).FindAsync(Id(context), Trimmed(q, 80) ?? "", cancellationToken));
+        // What matches what was typed; with `all`, however many, which with nothing typed is everyone and every room there is to join.
+        allowed.MapGet("/find", (string? q, bool? all, HttpContext context, CancellationToken cancellationToken) =>
+            Store(context).FindAsync(Id(context), Trimmed(q, 80) ?? "", all ?? false, cancellationToken));
 
         allowed.MapPost("/rooms", async (RoomGiven given, HttpContext context, CancellationToken cancellationToken) =>
         {

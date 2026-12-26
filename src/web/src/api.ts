@@ -10,8 +10,6 @@ export interface Me {
   results: boolean;
   /** Whether this account may use messages. */
   messages: boolean;
-  /** Whether this account may see the directory. */
-  directory: boolean;
   /** Whether this account keeps the membership. */
   membership: boolean;
   /** Whether this account is a member. */

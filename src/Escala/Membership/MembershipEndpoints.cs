@@ -100,12 +100,6 @@ public static class MembershipEndpoints
             return Done(await Store(context).KeepProfileAsync(Id(context), name, unit, email, phone, about, cancellationToken));
         });
 
-        // The directory is for members.
-        mine.MapGet("/directory", async (HttpContext context, CancellationToken cancellationToken) =>
-            await Store(context).NameOfMemberAsync(Id(context), cancellationToken) is null
-                ? Results.NotFound()
-                : Results.Ok(await Store(context).DirectoryAsync(Id(context), cancellationToken)));
-
         // For whoever keeps the membership.
         var kept = mine.MapGroup("/kept").AddEndpointFilter(async (context, next) =>
             Access.MayKeepTheMembership(context.HttpContext.User) ? await next(context) : Results.NotFound());

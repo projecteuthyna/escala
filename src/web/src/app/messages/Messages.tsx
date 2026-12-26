@@ -5,9 +5,9 @@
 
 import { useRouter } from 'next/navigation';
 import { type FormEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { IconPlus, IconUser, IconUsers } from '../../../design/components/Icons.jsx';
+import { IconPlus } from '../../../design/components/Icons.jsx';
 import {
-  Avatar, Badge, Bar, Bubble, Button, Chip, Composer, Field, IconButton, List, Marker, Menu, MenuItem, Options, Row,
+  Avatar, Badge, Bar, Bubble, Button, Chip, Composer, Field, IconButton, List, Marker, Options, Row,
   Scroll, Scrollwork, Search, Split, Thread, Turn,
 } from '../../../design/components/index.js';
 import { read, send } from '../../api';
@@ -37,9 +37,9 @@ function When({ at }: { at: string }) {
 
 const peopleCount = (n: number): string => (n === 1 ? '1 person' : `${n} people`);
 
-/** Finds neighbors by name or unit, and keeps the ones chosen. With `one`, choosing is the whole act. */
-function PeoplePicker({ chosen, onChange, one = false, label, without = [] }: {
-  chosen: Person[]; onChange: (people: Person[]) => void; one?: boolean; label: ReactNode; without?: string[];
+/** Finds neighbors by name or unit, and keeps the ones chosen. */
+function PeoplePicker({ chosen, onChange, label, without = [] }: {
+  chosen: Person[]; onChange: (people: Person[]) => void; label: ReactNode; without?: string[];
 }) {
   const [typed, setTyped] = useState('');
   const [found, setFound] = useState<FoundPerson[]>([]);
@@ -72,7 +72,7 @@ function PeoplePicker({ chosen, onChange, one = false, label, without = [] }: {
       {typed.trim() ? (
         <List className="msg-picks">
           {offered.map((p) => (
-            <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} line={p.unit ? `Unit ${p.unit}` : null} onClick={() => { onChange(one ? [p] : [...chosen, p]); setTyped(''); }} />
+            <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} line={p.unit ? `Unit ${p.unit}` : null} onClick={() => { onChange([...chosen, p]); setTyped(''); }} />
           ))}
         </List>
       ) : null}
@@ -176,6 +176,53 @@ function Details({ conversation, me, onPerson, onChanged, onLeft }: {
   );
 }
 
+/** Who a message is to: a neighbor, or a room. All of them are here to look through, and typing narrows them. */
+function NewMessage({ listing, onNeighbor, onRoom, onJoin, onNewRoom }: {
+  listing: Listing; onNeighbor: (id: string) => void; onRoom: (id: string) => void; onJoin: (id: string) => void; onNewRoom: () => void;
+}) {
+  const [typed, setTyped] = useState('');
+  // Undefined until it is read, and null when it couldn't be.
+  const [all, setAll] = useState<Found | null | undefined>(undefined);
+  useEffect(() => {
+    let gone = false;
+    void read<Found>(`${API}/find?all=true`).then((now) => {
+      if (!gone) setAll(now);
+    });
+    return () => { gone = true; };
+  }, []);
+
+  const q = typed.trim().toLowerCase();
+  const unit = q.replace(/^(unit\b|apt\b\.?|#)\s*(?=\S)/, '');
+  const mine = listing.conversations.filter((c) => c.kind === 'room' && `${c.name}\n${c.purpose}`.toLowerCase().includes(q));
+  const others = (all?.rooms ?? []).filter((r) => `${r.name}\n${r.purpose}`.toLowerCase().includes(q) && !listing.conversations.some((c) => c.id === r.id));
+  const people = (all?.people ?? []).filter((p) => p.name.toLowerCase().includes(q) || p.unit.toLowerCase().startsWith(unit));
+  const noRooms = mine.length + others.length === 0;
+  return (
+    <div className="msg-form">
+      <Field label="To" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="A neighbor, a unit or a room" autoComplete="off"
+        autoFocus={window.matchMedia?.('(pointer: fine)').matches} />
+      {all === null ? <p className="msg-failed" role="alert">Your neighbors can’t be reached right now. Try again in a moment.</p> : null}
+      {all && q && noRooms && people.length === 0 ? <p className="msg-quiet">No neighbors or rooms match.</p> : null}
+      {q && noRooms && people.length ? null : (
+        <List label="Rooms">
+          {mine.map((r) => <Row key={r.id} leading={<Av id={r.id} name={r.name} room />} name={r.name} line={r.purpose || peopleCount(r.people)} onClick={() => onRoom(r.id)} />)}
+          {others.map((r) => (
+            <Row key={r.id} wrap leading={<Av id={r.id} name={r.name} room />} name={r.name} line={r.purpose || peopleCount(r.people)}>
+              <Button variant="secondary" size="sm" onClick={() => onJoin(r.id)}>Join</Button>
+            </Row>
+          ))}
+          <Row key="new" leading={<span className="msg-new"><IconPlus /></span>} title="Start a room" line="Don’t see the one you want?" onClick={onNewRoom} />
+        </List>
+      )}
+      {people.length ? (
+        <List label="Neighbors">
+          {people.map((p) => <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} line={p.unit ? `Unit ${p.unit}` : null} onClick={() => onNeighbor(p.id)} />)}
+        </List>
+      ) : null}
+    </div>
+  );
+}
+
 function NewRoom({ onStarted }: { onStarted: (id: string) => void }) {
   const [name, setName] = useState('');
   const [purpose, setPurpose] = useState('');
@@ -244,7 +291,7 @@ function Conversations({ listing, current, typed, found, onOpen, onJoin, onDecli
           ))}
         </List>
       ) : null}
-      {!q && mine.length === 0 && listing.invitations.length === 0 ? <p className="msg-quiet">No conversations yet. Use + to message a neighbor or start a room.</p> : null}
+      {!q && mine.length === 0 && listing.invitations.length === 0 ? <p className="msg-quiet">No conversations yet. Use + to start one.</p> : null}
       {q && people.length ? (
         <List label="Neighbors">
           {people.map((p) => <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} line={p.unit ? `Unit ${p.unit}` : null} onClick={() => onPerson(p.id)} />)}
@@ -447,13 +494,13 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
     pane = (
       <>
         <Bar onBack={toList} backLabel="Conversations" title="New message" />
-        <Scroll key="s2"><div className="msg-form"><PeoplePicker one label="To" chosen={[]} onChange={(people) => people[0] && void message(people[0].id)} /><p className="msg-fine">Look for a neighbor by name or unit.</p></div></Scroll>
+        <Scroll key="s2"><NewMessage listing={listing} onNeighbor={(id) => void message(id)} onRoom={open} onJoin={(id) => void join(id)} onNewRoom={() => show('new-room')} /></Scroll>
       </>
     );
   } else if (panel === 'new-room') {
     pane = (
       <>
-        <Bar onBack={toList} backLabel="Conversations" title="New room" />
+        <Bar backOn="always" backLabel="Back to the new message" onBack={() => show('new-message')} title="New room" />
         <Scroll key="s3"><NewRoom onStarted={(id) => { void refreshList(); open(id); }} /></Scroll>
       </>
     );
@@ -488,10 +535,7 @@ export function Messages({ arrived, first }: { arrived: Listing | null; first: s
       <>
         <div className="msg-top">
           <h1 className="msg-title">Messages</h1>
-          <Menu button={<IconButton icon={<IconPlus />} label="New" tone="accent" />}>
-            <MenuItem icon={<IconUser />} title="Message a neighbor" line="Between the two of you" onSelect={() => show('new-message')} />
-            <MenuItem icon={<IconUsers />} title="Start a room" line="A conversation for a group" onSelect={() => show('new-room')} />
-          </Menu>
+          <IconButton icon={<IconPlus />} label="New message" tone="accent" onClick={() => show('new-message')} />
         </div>
         <Search className="msg-search" value={typed} onChange={(e) => setTyped(e.target.value)} label="Search conversations, neighbors and open rooms" />
         {reached ? null : <p className="msg-failed" role="alert">Messages can’t be reached right now.</p>}

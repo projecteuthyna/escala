@@ -415,18 +415,19 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
     /// typed, the open rooms this person is not in. A room by invitation is
     /// never found.
     /// </summary>
-    public async Task<Found> FindAsync(Guid me, string typed, CancellationToken cancellationToken)
+    public async Task<Found> FindAsync(Guid me, string typed, bool all, CancellationToken cancellationToken)
     {
         static string Plain(string text) => text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
         var like = $"%{Plain(typed)}%";
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
-        var people = typed.Length == 0 ? [] : await Rows(Command(new NpgsqlCommand(
+        var most = all ? int.MaxValue : 20;
+        var people = typed.Length == 0 && !all ? [] : await Rows(Command(new NpgsqlCommand(
             """
             select p.account_id, p.name, s.unit from people p
             join memberships s on s.account_id = p.account_id and s.state = 'member'
             where p.account_id <> $1 and (p.name ilike $2 or s.unit ilike $3)
-            order by lower(p.name) limit 20
-            """, connection), me, like, $"{Plain(UnitAlone(typed))}%"),
+            order by lower(p.name), p.account_id limit $4
+            """, connection), me, like, $"{Plain(UnitAlone(typed))}%", most),
             row => new FoundPerson(row.GetGuid(0), row.GetString(1), row.GetString(2)), cancellationToken);
         var rooms = await Rows(Command(new NpgsqlCommand(
             """
@@ -434,8 +435,8 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
             from conversations c
             where c.kind = 'room' and c.open and (c.name ilike $2 or c.purpose ilike $2)
               and not exists (select 1 from members m where m.conversation = c.id and m.account_id = $1)
-            order by c.last_at desc limit 20
-            """, connection), me, like), AsRoom, cancellationToken);
+            order by c.last_at desc limit $3
+            """, connection), me, like, most), AsRoom, cancellationToken);
         return new Found(people, rooms);
     }
 

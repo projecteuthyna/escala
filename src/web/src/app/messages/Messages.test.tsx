@@ -85,6 +85,23 @@ test('accepting an invitation joins the room', async () => {
   await waitFor(() => expect(sent.map((s) => s.path)).toContain('/api/messages/conversations/r2/join'));
 });
 
+test('a new message goes to a neighbor or a room, and a room can be started from there', async () => {
+  render(<Messages arrived={listing} first={null} />);
+  await user.click(screen.getByRole('button', { name: 'New message' }));
+
+  // Everyone is there before anything is typed, and a unit narrows it.
+  await screen.findByRole('button', { name: /Grace Example/ });
+  await user.type(screen.getByLabelText('To'), 'unit 99');
+  expect(screen.queryByRole('button', { name: /Grace Example/ })).toBeNull();
+  expect(screen.getByText('No neighbors or rooms match.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /Start a room/ })).toBeTruthy();
+  await user.clear(screen.getByLabelText('To'));
+  await user.type(screen.getByLabelText('To'), 'unit 12');
+  await user.click(screen.getByRole('button', { name: /Grace Example/ }));
+
+  await waitFor(() => expect(sent).toContainEqual({ path: '/api/messages/direct', body: { person: 'g1' } }));
+});
+
 test('a neighbor found by unit opens their profile', async () => {
   render(<Messages arrived={listing} first={null} />);
 
@@ -96,7 +113,7 @@ test('a neighbor found by unit opens their profile', async () => {
 
 test('what is new shows on Messages from any page, and in the title', async () => {
   document.title = 'Polls · Inside Escala';
-  const me = { id: 'a1', name: 'Ada Example', email: 'ada@example.com', results: false, messages: true, directory: true, membership: false, member: true };
+  const me = { id: 'a1', name: 'Ada Example', email: 'ada@example.com', results: false, messages: true, membership: false, member: true };
   const { unmount } = render(<Frame me={me}>The page</Frame>);
 
   expect(await screen.findByLabelText('3 new')).toBeTruthy();
@@ -106,12 +123,12 @@ test('what is new shows on Messages from any page, and in the title', async () =
 
 test('Every app is in the frame for everyone, signed in or not, and the account takes the place of Sign in', () => {
   const { unmount } = render(<Frame me={null}>The page</Frame>);
-  for (const app of ['Messages', 'Directory', 'Governance', 'Polls']) expect(screen.getByRole('link', { name: app })).toBeTruthy();
+  for (const app of ['Messages', 'Governance', 'Polls']) expect(screen.getByRole('link', { name: app })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
   expect(screen.queryByText('Membership')).toBeNull();
 
   unmount();
-  render(<Frame me={{ name: 'Ada Example', email: 'ada@example.com', results: false, messages: true, directory: true, membership: false, member: false }}>The page</Frame>);
+  render(<Frame me={{ name: 'Ada Example', email: 'ada@example.com', results: false, messages: true, membership: false, member: false }}>The page</Frame>);
   expect(screen.getByRole('link', { name: 'Messages' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Your account, Ada Example' }).getAttribute('href')).toBe('/account');
   expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();

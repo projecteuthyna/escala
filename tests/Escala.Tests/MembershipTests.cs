@@ -43,7 +43,7 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
             Post("/profile", new { name, unit, email, phone, about });
     }
 
-    private sealed record Me(string Name, bool Member, bool Directory, bool Membership);
+    private sealed record Me(string Name, bool Member, bool Messages, bool Membership);
     private sealed record Made(string Code);
     private sealed record Stands(string Standing);
 
@@ -65,7 +65,7 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         Assert.Equal(HttpStatusCode.NotFound, await resident.Post($"/kept/{resident.Id}/confirm"));
         Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().GetAsync("/api/membership", Ct)).StatusCode);
         var me = (await resident.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!;
-        Assert.True(me.Directory);
+        Assert.True(me.Messages);
         Assert.False(me.Membership || me.Member);
     }
 
@@ -75,7 +75,7 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         NeedsPostgres();
         var (ada, keeper) = (Someone("Ada"), Someone("Keeper"));
         Assert.Equal("none", (await ada.Mine()).State);
-        Assert.Equal(HttpStatusCode.NotFound, await ada.Status("/directory"));
+        Assert.Equal(HttpStatusCode.NotFound, (await ada.Browser.GetAsync("/api/messages/find?all=true", Ct)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, await ada.Ask("email"));
         var mine = await ada.Mine();
@@ -248,16 +248,24 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
             await keeper.Post($"/kept/{person.Id}/confirm");
         }
 
-        // Every member is there by name, and nothing else is until they say so.
-        var before = Assert.Single(await grace.Get<Entry[]>("/directory"), e => e.Id == ada.Id);
+        // Every member who has kept a profile is there by name, and nothing else is until they say so.
+        async Task<Messages.Card> Seen()
+        {
+            var all = (await grace.Browser.GetFromJsonAsync<Messages.Found>("/api/messages/find?all=true", Ct))!;
+            Assert.Single(all.People, p => p.Id == ada.Id);
+            Assert.DoesNotContain(all.People, p => p.Id == grace.Id);
+            return (await grace.Browser.GetFromJsonAsync<Messages.Card>($"/api/messages/people/{ada.Id}", Ct))!;
+        }
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Keep(ada.Name));
+        var before = await Seen();
         Assert.Equal((ada.Name, "", "", "", ""), (before.Name, before.Unit, before.Email, before.Phone, before.About));
         Assert.Equal(HttpStatusCode.BadRequest, await ada.Keep(""));
         Assert.Equal(HttpStatusCode.BadRequest, await ada.Keep(ada.Name, email: "not an address"));
 
         var renamed = $"{ada.Name} Lovelace";
         Assert.Equal(HttpStatusCode.NoContent, await ada.Keep(renamed, unit: "Unit 1204", email: "ada@example.com", phone: "206 555 0142", about: "Walks a made-up dog"));
-        var entry = Assert.Single(await grace.Get<Entry[]>("/directory"), e => e.Id == ada.Id);
-        Assert.Equal((renamed, "1204", "ada@example.com", false), (entry.Name, entry.Unit, entry.Email, entry.Mine));
+        var entry = await Seen();
+        Assert.Equal((renamed, "1204", "ada@example.com"), (entry.Name, entry.Unit, entry.Email));
         Assert.Equal(("206 555 0142", "Walks a made-up dog"), (entry.Phone, entry.About));
         Assert.Equal(HttpStatusCode.BadRequest, await ada.Keep(renamed, about: new string('a', 81)));
         Assert.True((await ada.Mine()).Welcomed);
@@ -303,7 +311,7 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         Assert.Equal(HttpStatusCode.NotFound, (await grace.Browser.GetAsync($"/api/messages/people/{ada.Id}", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await grace.Browser.PostAsJsonAsync("/api/messages/direct", new { person = ada.Id }, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ada.Browser.GetAsync("/api/messages", Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, await ada.Status("/directory"));
+        Assert.Equal(HttpStatusCode.NotFound, (await ada.Browser.GetAsync("/api/messages/find?all=true", Ct)).StatusCode);
         var mine = await ada.Mine();
         Assert.Equal(("none", "ended"), (mine.State, mine.Note));
     }
