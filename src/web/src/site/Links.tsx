@@ -9,7 +9,7 @@ import { type ComponentProps, type ReactNode, forwardRef } from 'react';
 import { DSLinkProvider } from '../../design/components/DSLink.jsx';
 
 /** The paths the .NET service answers, not a page here: the browser has to go to them itself. */
-const SERVED_ELSEWHERE = /^\/(signin|signout|api)(\/|$)/;
+const SERVED_ELSEWHERE = /^\/(signin|signout|api)([/?]|$)/;
 
 const SiteLink = forwardRef<HTMLAnchorElement, ComponentProps<'a'> & { href: string }>(function SiteLink({ href, ...rest }, ref) {
   return SERVED_ELSEWHERE.test(href) ? <a ref={ref} href={href} {...rest} /> : <NextLink ref={ref} href={href} prefetch={false} {...rest} />;

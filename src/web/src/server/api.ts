@@ -52,6 +52,10 @@ export const readMessages = (): Promise<Listing | null> => ask<Listing>('/api/me
 /** Where this person's membership stands, or null where membership is not for them. */
 export const readMembership = (): Promise<Mine | null> => ask<Mine>('/api/membership');
 
+/** Whether an invitation can still be used, or null when the service doesn't answer. */
+export const readInvitation = async (code: string): Promise<'good' | 'over' | 'none' | null> =>
+  (await ask<{ standing: 'good' | 'over' | 'none' }>(`/api/invitations/${encodeURIComponent(code)}`))?.standing ?? null;
+
 /** What this member keeps about themselves, or null for someone who is not one. */
 export const readProfile = (): Promise<Profile | null> => ask<Profile>('/api/membership/profile');
 

@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { send } from '../api';
 import { Button, Field } from '../../design/components/index.js';
-import type { Mine } from '../membership';
+import { type Mine, refused } from '../membership';
 import { Scrollwork } from './Page';
 
 /**
@@ -29,10 +29,7 @@ export function Door({ mine, feature }: { mine: Mine; feature: string }) {
     if (status === 400 && mine.state === 'code') status = await send('/api/membership/code', { code });
     // Someone who has entered one already is in, whatever they typed. The page is drawn again from what the server now says.
     if (status === null || status === 409) return router.refresh();
-    setProblem(status === 400 ? 'That code didn’t match. Check it and try again.'
-      : status === 410 ? 'That code can’t be used anymore.'
-        : status === 429 ? 'That’s too many tries. Try again later.'
-          : 'Something went wrong. Try again in a moment.');
+    setProblem(refused(status));
     setBusy(false);
   }
 
