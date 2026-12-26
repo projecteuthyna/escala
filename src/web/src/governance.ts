@@ -19,26 +19,19 @@ export type PageSlug = (typeof PAGES)[number]['slug'];
 
 export const isPage = (slug: string): slug is PageSlug => PAGES.some((page) => page.slug === slug);
 
-/** Where one of our own pages is, or a part of it by its heading's address. */
-export const pageHref = (slug: PageSlug, part?: string): string => `/governance/${slug}${part ? `#${part}` : ''}`;
+/** Where one of our own pages is. */
+export const pageHref = (slug: PageSlug): string => `/governance/${slug}`;
 
 // A page is kept as Markdown. Any HTML written into it is shown as text, not run.
 const markdown = new MarkdownIt({ html: false, typographer: true });
 
-/** A heading's address: its words in lower case, with hyphens. */
-const address = (words: string): string => words.toLowerCase().replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
 /**
  * A page as it is shown: its title, which is its first heading where that is
- * a top-level one, and the rest as HTML, where each second-level heading has
- * an address.
+ * a top-level one, and the rest as HTML.
  */
 export function readPage(source: string, fallbackTitle: string): { title: string; html: string } {
   const tokens = markdown.parse(source, {});
   const titled = tokens[0]?.type === 'heading_open' && tokens[0].tag === 'h1' && tokens[1]?.type === 'inline';
-  tokens.forEach((token, at) => {
-    if (token.type === 'heading_open' && token.tag === 'h2') token.attrSet('id', address(tokens[at + 1]!.content));
-  });
   return {
     title: titled ? tokens[1]!.content.trim() || fallbackTitle : fallbackTitle,
     html: markdown.renderer.render(titled ? tokens.slice(3) : tokens, markdown.options, {}),

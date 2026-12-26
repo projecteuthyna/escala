@@ -1,6 +1,6 @@
 // How a page kept as Markdown, an Association document and the list of rules are read. All of them are made up.
 import { expect, test } from 'vitest';
-import { isPage, pageHref, readOfficial, readPage, readRules } from './governance';
+import { isPage, readOfficial, readPage, readRules } from './governance';
 
 test('the first heading is the title, and the rest is the body', () => {
   const page = readPage('# The Committee\n\nA made-up committee.\n\n## What it does\n\n- **Meets.** Once a year.\n', 'Fallback');
@@ -8,7 +8,7 @@ test('the first heading is the title, and the rest is the body', () => {
   expect(page.title).toBe('The Committee');
   expect(page.html).not.toContain('<h1>');
   expect(page.html).toContain('<p>A made-up committee.</p>');
-  expect(page.html).toContain('<h2 id="what-it-does">What it does</h2>');
+  expect(page.html).toContain('<h2>What it does</h2>');
   expect(page.html).toContain('<li><strong>Meets.</strong> Once a year.</li>');
 });
 
@@ -33,7 +33,6 @@ test('only an owner\u2019s part and the three roles have a page', () => {
   expect(isPage('board')).toBe(true);
   expect(isPage('treasurer')).toBe(false);
   expect(isPage('../board')).toBe(false);
-  expect(pageHref('your-part', 'keep-up')).toBe('/governance/your-part#keep-up');
 });
 
 const kept = `<article data-title="Kite &amp; Balloon Policy" data-short="Kites" data-source="source/policies/kites.pdf" data-effective="2024-08-17" data-revision="02">

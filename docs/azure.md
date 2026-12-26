@@ -199,8 +199,7 @@ address is in `src/Escala/appsettings.json`.
 A page whose document isn't in the container is not found.
 
 Our own pages, the ones under `site/roles/`, are Markdown, and a page's first
-heading is its title. The front page leads to the headings Keep up, Have your
-say and Decide in `your-part.md`, by their words.
+heading is its title.
 
 The Declaration, the Bylaws and each rule are the Association's own documents,
 kept as HTML in a small form: an `article` that carries the document's title
