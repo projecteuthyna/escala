@@ -7,7 +7,8 @@ import type { Conversation, Listing } from '../../messages';
 import { Frame } from '../../site/Frame';
 import { Messages } from './Messages';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
+const pushed = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ push: pushed, refresh: () => {} }) }));
 vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 
 const ada = { id: 'a1', name: 'Ada Example' };
@@ -22,6 +23,7 @@ let sent: Array<{ path: string; body: unknown }>;
 
 beforeEach(() => {
   sent = [];
+  pushed.mockClear();
   conversation = {
     id: room, kind: 'room', name: 'Dog owners', purpose: 'Walks and sitters', open: true, role: 'member', readTo: 1, more: false,
     people: [{ id: 'g1', name: 'Grace Example', role: 'owner' }, { ...ada, role: 'member' }],
@@ -42,7 +44,8 @@ beforeEach(() => {
       return new Response(null, { status: 204 });
     }
     if (path.startsWith('/api/messages/conversations/')) return json(conversation);
-    if (path.startsWith('/api/messages/find')) return json({ people: [], rooms: [] });
+    if (path === '/api/messages/unread') return json({ count: 3 });
+    if (path.startsWith('/api/messages/find')) return json({ people: [{ id: 'g1', name: 'Grace Example', unit: '1204' }], rooms: [] });
     return json(listing);
   });
 });
@@ -80,6 +83,25 @@ test('accepting an invitation joins the room', async () => {
   await user.click(screen.getByRole('button', { name: 'Join' }));
 
   await waitFor(() => expect(sent.map((s) => s.path)).toContain('/api/messages/conversations/r2/join'));
+});
+
+test('a neighbor found by unit opens their profile', async () => {
+  render(<Messages arrived={listing} first={null} />);
+
+  await user.type(screen.getByRole('searchbox'), '1204');
+  await user.click(await screen.findByRole('button', { name: /Grace Example.*Unit 1204/ }));
+
+  expect(pushed).toHaveBeenCalledWith('/neighbors/g1');
+});
+
+test('what is new shows on Messages from any page, and in the title', async () => {
+  document.title = 'Polls · Inside Escala';
+  const me = { id: 'a1', name: 'Ada Example', email: 'ada@example.com', results: false, messages: true, directory: true, membership: false, member: true };
+  const { unmount } = render(<Frame me={me}>The page</Frame>);
+
+  expect(await screen.findByLabelText('3 new')).toBeTruthy();
+  expect(document.title).toBe('(3) Polls · Inside Escala');
+  unmount();
 });
 
 test('Every app is in the frame for everyone, signed in or not, and the account takes the place of Sign in', () => {

@@ -24,8 +24,11 @@ export interface Conversation {
 }
 
 export interface FoundRoom { id: string; name: string; purpose: string; people: number }
-export interface Found { people: Person[]; rooms: FoundRoom[] }
-export interface Card { id: string; name: string; blocked: boolean; rooms: FoundRoom[] }
+/** Someone a search turned up. The unit is empty where they have not said. */
+export interface FoundPerson extends Person { unit: string }
+export interface Found { people: FoundPerson[]; rooms: FoundRoom[] }
+/** What one neighbor sees of another. What they have not said is empty. */
+export interface Card { id: string; name: string; unit: string; email: string; phone: string; about: string; blocked: boolean; rooms: FoundRoom[] }
 
 /** Sends something and reads what comes back, or null when it didn't go in. */
 export async function ask<T>(path: string, body: unknown): Promise<T | null> {

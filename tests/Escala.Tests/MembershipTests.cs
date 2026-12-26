@@ -39,8 +39,8 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
             (await (await Browser.PostAsJsonAsync("/api/membership/kept/invitations", new { max, note }, Ct)).Content.ReadFromJsonAsync<Made>(Ct))!.Code;
         public Task<HttpStatusCode> Ask(string way) => Post("/ask", new { way, wrote = $"{Name}, 0000" });
         public Task<Overview> Kept() => Get<Overview>("/kept");
-        public Task<HttpStatusCode> Keep(string name, bool listed = false, string unit = "", string email = "", string phone = "", string about = "") =>
-            Post("/profile", new { name, listed, unit, email, phone, about });
+        public Task<HttpStatusCode> Keep(string name, string unit = "", string email = "", string phone = "", string about = "") =>
+            Post("/profile", new { name, unit, email, phone, about });
     }
 
     private sealed record Me(string Name, bool Member, bool Directory, bool Membership);
@@ -238,7 +238,7 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
     }
 
     [Fact]
-    public async Task A_member_chooses_what_the_directory_shows_and_a_changed_name_or_unit_is_noted()
+    public async Task A_member_chooses_what_neighbors_see_and_a_changed_name_or_unit_is_noted()
     {
         NeedsPostgres();
         var (ada, grace, keeper) = (Someone("Ada"), Someone("Grace"), Someone("Keeper"));
@@ -248,13 +248,14 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
             await keeper.Post($"/kept/{person.Id}/confirm");
         }
 
-        // Nobody is listed until they say so.
-        Assert.DoesNotContain(await grace.Get<Entry[]>("/directory"), e => e.Id == ada.Id);
+        // Every member is there by name, and nothing else is until they say so.
+        var before = Assert.Single(await grace.Get<Entry[]>("/directory"), e => e.Id == ada.Id);
+        Assert.Equal((ada.Name, "", "", "", ""), (before.Name, before.Unit, before.Email, before.Phone, before.About));
         Assert.Equal(HttpStatusCode.BadRequest, await ada.Keep(""));
         Assert.Equal(HttpStatusCode.BadRequest, await ada.Keep(ada.Name, email: "not an address"));
 
         var renamed = $"{ada.Name} Lovelace";
-        Assert.Equal(HttpStatusCode.NoContent, await ada.Keep(renamed, listed: true, unit: "1204", email: "ada@example.com", phone: "206 555 0142", about: "Walks a made-up dog"));
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Keep(renamed, unit: "Unit 1204", email: "ada@example.com", phone: "206 555 0142", about: "Walks a made-up dog"));
         var entry = Assert.Single(await grace.Get<Entry[]>("/directory"), e => e.Id == ada.Id);
         Assert.Equal((renamed, "1204", "ada@example.com", false), (entry.Name, entry.Unit, entry.Email, entry.Mine));
         Assert.Equal(("206 555 0142", "Walks a made-up dog"), (entry.Phone, entry.About));
@@ -283,9 +284,24 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         await ada.Ask("desk");
         await keeper.Post($"/kept/{ada.Id}/confirm");
         Assert.Equal(HttpStatusCode.OK, (await ada.Browser.GetAsync("/api/messages", Ct)).StatusCode);
-        await ada.Keep(ada.Name, listed: true);
+
+        // A neighbor finds her, by name or unit, and sees what she chose to show.
+        var grace = Someone("Grace");
+        await grace.Ask("desk");
+        await keeper.Post($"/kept/{grace.Id}/confirm");
+        var unit = $"9{Random.Shared.Next(100000, 999999)}";
+        await ada.Keep(ada.Name, unit: unit, about: "Walks a made-up dog");
+        async Task<bool> Finds(string typed) => (await grace.Browser.GetFromJsonAsync<Messages.Found>($"/api/messages/find?q={Uri.EscapeDataString(typed)}", Ct))!
+            .People.Any(p => p.Id == ada.Id && p.Unit == unit);
+        Assert.True(await Finds(ada.Name) && await Finds(unit) && await Finds($"Unit {unit[..5]}"));
+        Assert.False(await Finds(unit[1..]));
+        var card = (await grace.Browser.GetFromJsonAsync<Messages.Card>($"/api/messages/people/{ada.Id}", Ct))!;
+        Assert.Equal((ada.Name, unit, "", "Walks a made-up dog"), (card.Name, card.Unit, card.Email, card.About));
 
         Assert.Equal(HttpStatusCode.NoContent, await keeper.Post($"/kept/{ada.Id}/end"));
+        Assert.False(await Finds(ada.Name) || await Finds(unit));
+        Assert.Equal(HttpStatusCode.NotFound, (await grace.Browser.GetAsync($"/api/messages/people/{ada.Id}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await grace.Browser.PostAsJsonAsync("/api/messages/direct", new { person = ada.Id }, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ada.Browser.GetAsync("/api/messages", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, await ada.Status("/directory"));
         var mine = await ada.Mine();

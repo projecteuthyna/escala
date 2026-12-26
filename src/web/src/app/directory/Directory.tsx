@@ -1,7 +1,6 @@
 'use client';
 
-// The directory: the members who chose to be listed, by name, with what each
-// chose to show.
+// The directory: the members, by name, with what each chose to show.
 
 import Link from 'next/link';
 import { useState } from 'react';
@@ -18,13 +17,11 @@ export function Directory({ arrived }: { arrived: Entry[] | null }) {
   }
   const wanted = typed.trim().toLowerCase();
   const shown = wanted ? arrived.filter((entry) => `${entry.name} ${entry.unit} ${entry.about}`.toLowerCase().includes(wanted)) : arrived;
-  const listed = arrived.some((entry) => entry.mine);
 
   return (
     <main className="directory">
       <h1 className="sv-display">Directory</h1>
       <p className="es-value--small">{count(arrived.length, 'neighbor', 'neighbors')}</p>
-      {listed ? null : <p className="directory-me">You’re not listed. <Link href="/profile" prefetch={false}>Change that in your profile.</Link></p>}
       {arrived.length > 0 ? (
         <Search className="directory-search" label="Search the directory" value={typed} onChange={(event) => setTyped(event.target.value)} />
       ) : null}
@@ -40,7 +37,7 @@ export function Directory({ arrived }: { arrived: Entry[] | null }) {
           </li>
         ))}
       </ul>
-      {wanted && shown.length === 0 ? <p className="results-none">Nobody listed matches “{typed.trim()}”.</p> : null}
+      {wanted && shown.length === 0 ? <p className="results-none">Nobody matches “{typed.trim()}”.</p> : null}
     </main>
   );
 }

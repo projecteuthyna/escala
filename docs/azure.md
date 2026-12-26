@@ -144,7 +144,7 @@ says what each role allows.
 
 | Role | ID | Allows |
 |---|---|---|
-| `Admin` | `5a60e835-4084-448a-ba1c-d5af0c5ba07b` | The surveys' results, and what goes with them. The governance section. Messages. |
+| `Admin` | `5a60e835-4084-448a-ba1c-d5af0c5ba07b` | The surveys' results, and what goes with them. The governance section. |
 
 An account needs no role to sign in: the enterprise application does not
 require assignment.
@@ -215,17 +215,15 @@ is in the list.
 
 ## Messages
 
-Messages are at `/messages`, for the accounts that hold the `Admin` role and
-no others while they are being tried out; to anyone else there is nothing at
-that address or under `/api/messages`, and the navigation doesn't show it. See
-[Roles](#roles).
+Messages are at `/messages`, for members. To anyone else there is nothing under
+`/api/messages`, and the page says how to come in.
 
 A conversation is a room or a direct one between two people. A room is open,
 or by invitation: an open room can be found and joined, and whoever joins
 reads what was said before; a room by invitation is known only to the people
-in it and the people asked in, who read only what is said after they join. An
-account is known to messages, and can be found by name, once it has opened
-them. What a blocked person writes is not shown to whoever blocked them.
+in it and the people asked in, who read only what is said after they join. A
+member can be found by name, and by unit if they gave one, and has a profile at
+`/neighbors/` and their account's id. What a blocked person writes is not shown to whoever blocked them.
 Deleting an account deletes what it wrote.
 
 Everything is in the `escala` database: `people`, `conversations`, `members`,

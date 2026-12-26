@@ -15,15 +15,15 @@ export interface Mine {
 }
 
 /** What a member keeps about themselves. */
-export interface Profile { id: string; name: string; listed: boolean; unit: string; email: string; phone: string; about: string; signedInWith: string }
+export interface Profile { id: string; name: string; unit: string; email: string; phone: string; about: string; signedInWith: string }
 
-/** A member as the directory lists them. */
+/** A member as another member finds them. */
 export interface Entry { id: string; name: string; unit: string; email: string; phone: string; about: string; mine: boolean }
 
 export interface Asking { id: string; name: string; email: string; way: 'email' | 'desk'; wrote: string; askedAt: string }
 export interface Waiting extends Omit<Asking, 'askedAt'> { code: string; codeTo: string; expiresOn: string; readyAt?: string }
 /** `invitation` is the invitation code they came in by, when they did. */
-export interface Joined { id: string; name: string; email: string; memberAt: string; listed: boolean; unit: string; invitation: string }
+export interface Joined { id: string; name: string; email: string; memberAt: string; unit: string; invitation: string }
 export interface Closed { id: string; name: string; email: string; note: 'no-email' | 'declined' | 'ended'; closedAt: string }
 export interface Change { id: number; account: string; name: string; what: 'name' | 'unit'; was: string; became: string; at: string }
 /** An invitation code and who has used it. `over` says why it can no longer be used, when it can't. A name is empty once the account is gone. */

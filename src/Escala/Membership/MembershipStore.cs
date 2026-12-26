@@ -6,15 +6,15 @@ namespace Escala.Membership;
 /// <summary>Where someone's membership stands, as they see it.</summary>
 public sealed record Mine(string State, string? Way, string? Note, string? ExpiresOn, bool Welcomed);
 
-/// <summary>What a member keeps about themselves: their name, and what the directory shows of them.</summary>
-public sealed record Profile(Guid Id, string Name, bool Listed, string Unit, string Email, string Phone, string About, string SignedInWith);
+/// <summary>What a member keeps about themselves: their name, and what neighbors see of them.</summary>
+public sealed record Profile(Guid Id, string Name, string Unit, string Email, string Phone, string About, string SignedInWith);
 
-/// <summary>A member as the directory lists them.</summary>
+/// <summary>A member as another member finds them.</summary>
 public sealed record Entry(Guid Id, string Name, string Unit, string Email, string Phone, string About, bool Mine);
 
 public sealed record Asking(Guid Id, string Name, string Email, string Way, string Wrote, DateTimeOffset AskedAt);
 public sealed record Waiting(Guid Id, string Name, string Email, string Way, string Wrote, string Code, string CodeTo, string ExpiresOn, DateTimeOffset? ReadyAt);
-public sealed record Joined(Guid Id, string Name, string Email, DateTimeOffset MemberAt, bool Listed, string Unit, string Invitation);
+public sealed record Joined(Guid Id, string Name, string Email, DateTimeOffset MemberAt, string Unit, string Invitation);
 public sealed record Closed(Guid Id, string Name, string Email, string Note, DateTimeOffset ClosedAt);
 
 /// <summary>A name or a unit that a member changed, until whoever keeps the membership has seen it.</summary>
@@ -242,10 +242,10 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     public async Task<Profile?> ProfileAsync(Guid account, CancellationToken cancellationToken)
     {
         await using var command = Command(database.CreateCommand(
-            "select name, listed, unit, shown_email, phone, about, email from memberships where account_id = $1 and state = 'member'"), account);
+            "select name, unit, shown_email, phone, about, email from memberships where account_id = $1 and state = 'member'"), account);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? new Profile(account, reader.GetString(0), reader.GetBoolean(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetString(5), reader.GetString(6))
+            ? new Profile(account, reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetString(5))
             : null;
     }
 
@@ -254,7 +254,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     /// noted for whoever keeps the membership, and a changed name is the name
     /// their messages carry from then on. False for an account that is not a member.
     /// </summary>
-    public async Task<bool> KeepProfileAsync(Guid account, string name, bool listed, string unit, string email, string phone, string about, CancellationToken cancellationToken)
+    public async Task<bool> KeepProfileAsync(Guid account, string name, string unit, string email, string phone, string about, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
@@ -269,13 +269,14 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             (wasName, wasUnit) = (reader.GetString(0), reader.GetString(1));
         }
         await Run(connection,
-            "update memberships set name = $2, listed = $3, unit = $4, shown_email = $5, phone = $6, about = $7, welcomed_at = coalesce(welcomed_at, now()) where account_id = $1",
-            cancellationToken, account, name, listed, unit, email, phone, about);
+            "update memberships set name = $2, unit = $3, shown_email = $4, phone = $5, about = $6, welcomed_at = coalesce(welcomed_at, now()) where account_id = $1",
+            cancellationToken, account, name, unit, email, phone, about);
         if (wasName != name)
         {
             await Run(connection, "insert into membership_changes (account_id, what, was, became) values ($1, 'name', $2, $3)", cancellationToken, account, wasName, name);
-            await Run(connection, "update people set name = $2 where account_id = $1", cancellationToken, account, name);
         }
+        // Neighbors can find them from now on, whether or not they have opened messages.
+        await Run(connection, "insert into people (account_id, name) values ($1, $2) on conflict (account_id) do update set name = excluded.name", cancellationToken, account, name);
         if (wasUnit != unit)
         {
             await Run(connection, "insert into membership_changes (account_id, what, was, became) values ($1, 'unit', $2, $3)", cancellationToken, account, wasUnit, unit);
@@ -284,11 +285,11 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         return true;
     }
 
-    /// <summary>The members who chose to be listed, by name.</summary>
+    /// <summary>The members, by name, with what each chose to show.</summary>
     public async Task<Entry[]> DirectoryAsync(Guid me, CancellationToken cancellationToken)
     {
         await using var command = Command(database.CreateCommand(
-            "select account_id, name, unit, shown_email, phone, about from memberships where state = 'member' and listed order by lower(name), account_id"));
+            "select account_id, name, unit, shown_email, phone, about from memberships where state = 'member' order by lower(name), account_id"));
         return await Rows(command, row => new Entry(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5), row.GetGuid(0) == me), cancellationToken);
     }
 
@@ -306,8 +307,8 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             row => new Waiting(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5), row.GetString(6), row.GetString(7),
                 row.IsDBNull(8) ? null : row.GetFieldValue<DateTimeOffset>(8)), cancellationToken);
         var members = await Rows(new NpgsqlCommand(
-            "select account_id, name, email, member_at, listed, unit, invitation from memberships where state = 'member' order by lower(name), account_id", connection),
-            row => new Joined(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetFieldValue<DateTimeOffset>(3), row.GetBoolean(4), row.GetString(5), row.GetString(6)), cancellationToken);
+            "select account_id, name, email, member_at, unit, invitation from memberships where state = 'member' order by lower(name), account_id", connection),
+            row => new Joined(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetFieldValue<DateTimeOffset>(3), row.GetString(4), row.GetString(5)), cancellationToken);
         var closed = await Rows(new NpgsqlCommand(
             "select account_id, name, email, note, closed_at from memberships where state = 'closed' order by closed_at desc", connection),
             row => new Closed(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetFieldValue<DateTimeOffset>(4)), cancellationToken);
@@ -361,7 +362,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
 
     /// <summary>Ends a membership. The person keeps their account, and no code lets them back in.</summary>
     public Task<bool> EndAsync(Guid account, CancellationToken cancellationToken) =>
-        Changed("update memberships set state = 'closed', note = 'ended', closed_at = now(), listed = false where account_id = $1 and state = 'member'", cancellationToken, account);
+        Changed("update memberships set state = 'closed', note = 'ended', closed_at = now() where account_id = $1 and state = 'member'", cancellationToken, account);
 
     /// <summary>Lets someone whose membership was ended be a member again.</summary>
     public Task<bool> LetBackAsync(Guid account, CancellationToken cancellationToken) =>

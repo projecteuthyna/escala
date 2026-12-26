@@ -3,6 +3,7 @@
 import type { Answers, Definition, State } from './surveys';
 
 export interface Me {
+  id?: string;
   name: string;
   email: string;
   /** Whether this account may see the survey's results. */

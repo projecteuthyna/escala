@@ -1,99 +1,107 @@
 'use client';
 
-// What a member keeps about themselves: their name, and what the directory
-// shows of them, beside how it looks to a neighbor. The first time in, it is
-// the last step of becoming a member.
+// One's own profile: what neighbors see, on the page they see it on, with its
+// lines open to be typed on. The first time in it is already open, and is the
+// last step before Messages.
 
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { send } from '../api';
-import { Avatar, Bubble, Button, Field, Options, Person, Turn } from '../../design/components/index.js';
+import { IconMail, IconPhone } from '../../design/components/Icons.jsx';
+import { Button } from '../../design/components/index.js';
 import type { Profile } from '../membership';
-import { hueOf, initials } from '../messages';
+import { Cover, DoorGlyph, ProfileTop } from './Profile';
+
+type Line = 'name' | 'about' | 'unit' | 'email' | 'phone';
+type Words = Record<Line, string>;
+
+const LINES: Record<Line, { label: string; holder: string; longest: number; type?: string; fill: string; className?: string }> = {
+  name: { label: 'Name', holder: 'Your name', longest: 80, fill: 'name', className: 'pf-name' },
+  about: { label: 'About you', holder: 'A line about you', longest: 80, fill: 'off', className: 'pf-line' },
+  unit: { label: 'Unit', holder: 'Unit number', longest: 20, fill: 'off' },
+  email: { label: 'Email', holder: 'Email', longest: 254, type: 'email', fill: 'email' },
+  phone: { label: 'Phone', holder: 'Phone', longest: 30, type: 'tel', fill: 'tel' },
+};
+const wordsOf = ({ name, about, unit, email, phone }: Profile): Words => ({ name, about, unit, email, phone });
 
 export function ProfileForm({ arrived, first = false }: { arrived: Profile; first?: boolean }) {
   const router = useRouter();
-  const [name, setName] = useState(arrived.name);
-  const [listed, setListed] = useState(arrived.listed);
-  const [unit, setUnit] = useState(arrived.unit);
-  const [email, setEmail] = useState(arrived.email);
-  const [phone, setPhone] = useState(arrived.phone);
-  const [about, setAbout] = useState(arrived.about);
-  const [status, setStatus] = useState<'' | 'saved' | 'failed' | 'refused'>('');
+  const [kept, setKept] = useState(wordsOf(arrived));
+  const [words, setWords] = useState(kept);
+  // The line someone pressed to begin, which is where the typing starts.
+  const [editing, setEditing] = useState<Line | null>(first ? 'name' : null);
+  const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
-  const changed = (set: (value: string) => void) => (event: { target: { value: string } }): void => {
-    set(event.target.value);
-    setStatus('');
-  };
 
+  function edit(line: Line): void {
+    setWords(kept);
+    setProblem('');
+    setEditing(line);
+  }
   async function keep(event: FormEvent): Promise<void> {
     event.preventDefault();
+    if (busy || !words.name.trim()) return;
     setBusy(true);
-    const problem = await send('/api/membership/profile', { name, listed, unit, email, phone, about });
+    setProblem('');
+    const status = await send('/api/membership/profile', words);
     setBusy(false);
-    setStatus(problem === null ? 'saved' : problem === 400 ? 'refused' : 'failed');
-    // The masthead, and the page this was a step toward, follow what was kept.
-    if (problem === null) router.refresh();
+    if (status !== null) {
+      setProblem(status === 400 ? 'Check the email address and try again.' : 'Your changes weren’t saved. Try again in a moment.');
+      return;
+    }
+    if (first) router.push('/messages');
+    else {
+      const now = Object.fromEntries(Object.entries(words).map(([line, text]) => [line, text.trim()])) as Words;
+      now.unit = now.unit.replace(/^(unit\b|apt\b\.?|#)\s*(?=\S)/i, '');
+      setKept(now);
+      setEditing(null);
+    }
+    // The frame, and the page this was a step toward, follow what was kept.
+    router.refresh();
   }
 
-  const shownName = name.trim() || arrived.name;
-  const hue = hueOf(arrived.id);
+  const input = (line: Line): ReactNode => {
+    const { label, holder, longest, type = 'text', fill, className } = LINES[line];
+    return (
+      <input
+        type={type} className={className} aria-label={label} placeholder={holder} maxLength={longest} autoComplete={fill}
+        required={line === 'name'} autoFocus={!first && editing === line}
+        value={words[line]} onChange={(event) => { setWords({ ...words, [line]: event.target.value }); setProblem(''); }}
+      />
+    );
+  };
+  const add = (line: Line, ask: string): ReactNode => <button type="button" className="pf-add" onClick={() => edit(line)}>{ask}</button>;
+  const fact = (line: Line, icon: ReactNode, ask: string, before = ''): ReactNode => (
+    <li>{icon}{editing ? input(line) : kept[line] ? <span>{before}{kept[line]}</span> : add(line, ask)}</li>
+  );
 
   return (
-    <main className="profile-page">
-      <form onSubmit={(event) => void keep(event)}>
-        <h1 className="sv-display">{first ? 'You’re in' : 'Profile'}</h1>
-        {first ? <p className="sv-prose">Choose what your neighbors can see about you. You can change this anytime from Profile, under your name.</p> : null}
-
-        <Field label="Name" required maxLength={80} autoComplete="name" value={name} onChange={changed(setName)} />
-
-        <section aria-labelledby="profile-directory">
-          <h2 id="profile-directory">The directory</h2>
-          <Options
-            aria-labelledby="profile-directory" defaultValue={arrived.listed ? 'listed' : 'not'}
-            options={[
-              { value: 'not', label: 'Not listed', line: 'Neighbors see your name only on your messages.' },
-              { value: 'listed', label: 'Listed', line: 'Neighbors can look you up by name.' },
-            ]}
-            onChange={(value) => { setListed(value === 'listed'); setStatus(''); }}
-          />
-          {listed ? (
+    <main className="pf">
+      {first ? <div className="pf-welcome"><h1>You’re in</h1><p>This is how neighbors will see you.</p></div> : null}
+      <Cover />
+      <form className="pf-in" onSubmit={(event) => void keep(event)}>
+        <ProfileTop id={arrived.id} name={(editing ? words.name.trim() : '') || kept.name}>
+          {first ? null : editing ? (
             <>
-              <Field label="Unit" hint="Optional" className="profile-unit" maxLength={20} autoComplete="off" value={unit} onChange={changed(setUnit)} />
-              <div>
-                <p className="profile-label" id="profile-contact">Contact info</p>
-                <div className="es-fields profile-contact" role="group" aria-labelledby="profile-contact">
-                  <Field label="Email" type="email" maxLength={254} autoComplete="email" value={email} onChange={changed(setEmail)} />
-                  <Field label="Phone" type="tel" maxLength={30} autoComplete="tel" value={phone} onChange={changed(setPhone)} />
-                </div>
-                <p className="es-field__hint">Optional</p>
-              </div>
-              <Field label="About you" hint="Optional" maxLength={80} autoComplete="off" placeholder="Walks Biscuit, the grey whippet" value={about} onChange={changed(setAbout)} />
+              <Button key="cancel" variant="quiet" disabled={busy} onClick={() => setEditing(null)}>Cancel</Button>
+              <Button key="save" type="submit" disabled={busy || !words.name.trim()}>Save</Button>
             </>
-          ) : null}
-        </section>
-
-        <div className="profile-save">
-          <Button type="submit" size={first ? 'lg' : 'md'} disabled={busy || !name.trim()}>{first ? 'Save and continue' : 'Save'}</Button>
-          {status === 'saved' ? <p className="profile-status" role="status">Saved.</p> : null}
-          {status === 'refused' ? <p className="box-failed" role="alert">Check the email address and try again.</p> : null}
-          {status === 'failed' ? <p className="box-failed" role="alert">Your changes weren’t saved. Try again in a moment.</p> : null}
-        </div>
+          ) : <Button key="edit" variant="secondary" onClick={() => edit('name')}>Edit profile</Button>}
+        </ProfileTop>
+        {editing ? <>{input('name')}{input('about')}</> : (
+          <>
+            <h1>{kept.name}</h1>
+            <p className="pf-about">{kept.about || add('about', 'Add a line about you')}</p>
+          </>
+        )}
+        <ul className="pf-facts">
+          {fact('unit', <DoorGlyph />, 'Add your unit', 'Unit ')}
+          {fact('email', <IconMail size={22} />, 'Add an email')}
+          {fact('phone', <IconPhone size={22} />, 'Add a phone number')}
+        </ul>
+        {problem ? <p className="box-failed" role="alert">{problem}</p> : null}
+        {first ? <Button className="pf-go" type="submit" size="lg" block disabled={busy || !words.name.trim()}>Continue to Messages</Button> : null}
       </form>
-
-      <aside className="profile-preview" aria-label="Preview">
-        <p className="es-eyebrow">In the directory</p>
-        <div className="profile-card">
-          {listed
-            ? <Person name={shownName} hue={hue} line={about.trim()} unit={unit.trim()} contact={[email.trim(), phone.trim()]} />
-            : <p className="profile-unlisted">You’re not listed.</p>}
-        </div>
-        <p className="es-eyebrow">In Messages</p>
-        <div className="profile-card">
-          <Turn from={shownName} avatar={<Avatar name={shownName} mark={initials(shownName)} hue={hue} size="sm" />}><Bubble>Is the roof deck open again?</Bubble></Turn>
-        </div>
-        <p className="es-field__hint">Your name is always shown on your messages.</p>
-      </aside>
     </main>
   );
 }

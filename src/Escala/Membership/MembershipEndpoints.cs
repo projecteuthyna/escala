@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Escala.Accounts;
+using Escala.Messages;
 using Escala.Surveys;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,7 +10,7 @@ public static class MembershipEndpoints
 {
     private sealed record AskGiven(string? Way, string? Wrote);
     private sealed record CodeGiven(string? Code);
-    private sealed record ProfileGiven(string? Name, bool? Listed, string? Unit, string? Email, string? Phone, string? About);
+    private sealed record ProfileGiven(string? Name, string? Unit, string? Email, string? Phone, string? About);
     private sealed record ToGiven(string? To);
     private sealed record InvitationGiven(int? Max, string? Note);
 
@@ -88,7 +89,7 @@ public static class MembershipEndpoints
         mine.MapPost("/profile", async (ProfileGiven given, HttpContext context, CancellationToken cancellationToken) =>
         {
             if (Trimmed(given.Name, MembershipStore.LongestName) is not { Length: > 0 } name
-                || Trimmed(given.Unit, MembershipStore.LongestUnit) is not { } unit
+                || Trimmed(MessageStore.UnitAlone(given.Unit), MembershipStore.LongestUnit) is not { } unit
                 || Trimmed(given.Email, MembershipStore.LongestEmail) is not { } email
                 || Trimmed(given.Phone ?? "", MembershipStore.LongestPhone) is not { } phone
                 || Trimmed(given.About ?? "", MembershipStore.LongestAbout) is not { } about
@@ -96,7 +97,7 @@ public static class MembershipEndpoints
             {
                 return Results.BadRequest();
             }
-            return Done(await Store(context).KeepProfileAsync(Id(context), name, given.Listed ?? false, unit, email, phone, about, cancellationToken));
+            return Done(await Store(context).KeepProfileAsync(Id(context), name, unit, email, phone, about, cancellationToken));
         });
 
         // The directory is for members.
