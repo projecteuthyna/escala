@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace Escala.Governance;
 
@@ -22,23 +23,178 @@ public static class Kinds
 /// <summary>
 /// A meeting as it is kept, or the day nominations close. `Time` and `Place` are missing until they are known, and
 /// `Line` is for everyone. The minutes are in once there is a list of what was decided. `Form` and `Package`,
-/// what the directors were sent to read, are files under `site/`.
+/// what the directors were sent to read, are files under `site/` in the documents container.
 /// </summary>
 public sealed record Meeting(
     DateOnly Date, TimeOnly? Time, string? Place, string? Earlier, Part[]? Parts, Item[]? Agenda, Item[]? Decided, string? Raised, Zoom? Zoom = null,
     string Kind = Kinds.Board, string? Line = null, string? Email = null, string? Form = null, string? Package = null);
 
 /// <summary>The dates, and the agenda a Board meeting has until its own is out.</summary>
-public sealed record MeetingList(Item[] Usual, Meeting[] Meetings)
-{
-    private static readonly JsonSerializerOptions Form = new(JsonSerializerDefaults.Web);
+public sealed record MeetingList(Item[] Usual, Meeting[] Meetings);
 
-    public static async Task<MeetingList> ReadAsync(IDocuments? documents, CancellationToken cancellationToken) =>
-        documents is not null
-        && await documents.ReadAsync("site/meetings.json", cancellationToken) is { } kept
-        && JsonSerializer.Deserialize<MeetingList>(kept, Form) is { } list
-            ? list with { Meetings = [.. list.Meetings.OrderBy(m => m.Date)] }
-            : new([], []);
+/// <summary>What a meeting may say, checked before it is kept.</summary>
+public static partial class MeetingRules
+{
+    public const int Title = 200;
+    public const int Words = 2000;
+    public const int Most = 60;
+
+    /// <summary>A file's path under `site/` in the documents container: lower-case names, and a PDF.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*\.pdf$")]
+    private static partial System.Text.RegularExpressions.Regex Path();
+
+    /// <summary>What is wrong with a meeting, in words for whoever is keeping it, or null where nothing is.</summary>
+    public static string? Problem(Meeting meeting)
+    {
+        if (meeting.Kind is not (Kinds.Board or Kinds.Annual or Kinds.Nominations))
+        {
+            return $"kind is '{Kinds.Board}', '{Kinds.Annual}' or '{Kinds.Nominations}'.";
+        }
+        foreach (var (name, path) in new[] { ("form", meeting.Form), ("package", meeting.Package) })
+        {
+            if (path is not null && (path.Length > Title || !Path().IsMatch(path)))
+            {
+                return $"{name} is a PDF's path under site/ in the documents container, such as packages/2031-05-06.pdf.";
+            }
+        }
+        foreach (var (name, said) in new[] { ("line", meeting.Line), ("place", meeting.Place), ("email", meeting.Email) })
+        {
+            if (said?.Length > Title)
+            {
+                return $"{name} is at most {Title} characters.";
+            }
+        }
+        foreach (var (name, said) in new[] { ("earlier", meeting.Earlier), ("raised", meeting.Raised) })
+        {
+            if (said?.Length > Words)
+            {
+                return $"{name} is at most {Words} characters.";
+            }
+        }
+        foreach (var (name, items) in new[] { ("agenda", meeting.Agenda), ("decided", meeting.Decided) })
+        {
+            if (Problem(name, items) is { } problem)
+            {
+                return problem;
+            }
+        }
+        if (meeting.Parts?.Length > Most)
+        {
+            return $"parts has at most {Most}.";
+        }
+        foreach (var part in meeting.Parts ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(part.Title) || part.Title.Length > Title || part.Text?.Length > Words)
+            {
+                return $"A part has a title of at most {Title} characters, and text of at most {Words}.";
+            }
+            if (Problem($"The part '{part.Title}'", part.Items) is { } problem)
+            {
+                return problem;
+            }
+        }
+        return null;
+    }
+
+    public static string? Problem(string name, Item[]? items) =>
+        items?.Length > Most ? $"{name} has at most {Most} items."
+        : items?.Any(i => string.IsNullOrWhiteSpace(i.Title) || i.Title.Length > Title || i.Note?.Length > Words || i.Outcome?.Length > Title) == true
+            ? $"{name}: each item has a title of at most {Title} characters, a note of at most {Words} and an outcome of at most {Title}."
+            : null;
+}
+
+/// <summary>
+/// The dates as they are kept in the database. How to join on Zoom is kept
+/// apart, in meeting_zoom, and a meeting is read with it.
+/// </summary>
+public sealed class MeetingStore(NpgsqlDataSource database)
+{
+    private static readonly JsonSerializerOptions Form = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    public async Task<MeetingList> ReadAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        Item[] usual = [];
+        await using (var read = new NpgsqlCommand("select items::text from usual_agenda where kind = 'board'", connection))
+        {
+            if (await read.ExecuteScalarAsync(cancellationToken) is string kept)
+            {
+                usual = JsonSerializer.Deserialize<Item[]>(kept, Form) ?? [];
+            }
+        }
+        await using var command = new NpgsqlCommand(
+            """
+            select m.held_on, m.kind, m.starts, m.line, m.place, m.earlier, m.email, m.raised, m.form, m.package,
+                   m.agenda::text, m.decided::text, m.parts::text, z.link, z.number, z.passcode, z.phone
+            from meetings m left join meeting_zoom z on z.meeting_on = m.held_on and z.link <> ''
+            order by m.held_on
+            """, connection);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var meetings = new List<Meeting>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            string? Said(int at) => reader.IsDBNull(at) ? null : reader.GetString(at);
+            T? Kept<T>(int at) where T : class => reader.IsDBNull(at) ? null : JsonSerializer.Deserialize<T>(reader.GetString(at), Form);
+            meetings.Add(new Meeting(
+                reader.GetFieldValue<DateOnly>(0), reader.IsDBNull(2) ? null : reader.GetFieldValue<TimeOnly>(2), Said(4), Said(5),
+                Kept<Part[]>(12), Kept<Item[]>(10), Kept<Item[]>(11), Said(7),
+                reader.IsDBNull(13) ? null : new Zoom(reader.GetString(13), reader.GetString(14), reader.GetString(15), reader.GetString(16)),
+                reader.GetString(1), Said(3), Said(6), Said(8), Said(9)));
+        }
+        return new(usual, [.. meetings]);
+    }
+
+    /// <summary>Keeps a meeting in place of the one on its day, or as a new one. How to join on Zoom is not touched.</summary>
+    public async Task KeepAsync(Meeting meeting, CancellationToken cancellationToken)
+    {
+        await using var command = database.CreateCommand(
+            """
+            insert into meetings (held_on, kind, starts, line, place, earlier, email, raised, form, package, agenda, decided, parts)
+            values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+            on conflict (held_on) do update set
+                kind = excluded.kind, starts = excluded.starts, line = excluded.line, place = excluded.place, earlier = excluded.earlier,
+                email = excluded.email, raised = excluded.raised, form = excluded.form, package = excluded.package,
+                agenda = excluded.agenda, decided = excluded.decided, parts = excluded.parts, changed_at = now()
+            """);
+        void Add(NpgsqlDbType type, object? value) => command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = type, Value = value ?? DBNull.Value });
+        Add(NpgsqlDbType.Date, meeting.Date);
+        Add(NpgsqlDbType.Text, meeting.Kind);
+        Add(NpgsqlDbType.Time, meeting.Time);
+        foreach (var said in new[] { meeting.Line, meeting.Place, meeting.Earlier, meeting.Email, meeting.Raised, meeting.Form, meeting.Package })
+        {
+            Add(NpgsqlDbType.Text, said);
+        }
+        Add(NpgsqlDbType.Jsonb, meeting.Agenda is null ? null : JsonSerializer.Serialize(meeting.Agenda, Form));
+        Add(NpgsqlDbType.Jsonb, meeting.Decided is null ? null : JsonSerializer.Serialize(meeting.Decided, Form));
+        Add(NpgsqlDbType.Jsonb, meeting.Parts is null ? null : JsonSerializer.Serialize(meeting.Parts, Form));
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>Takes a date away, with how to join it. False where there was none on that day.</summary>
+    public async Task<bool> RemoveAsync(DateOnly day, CancellationToken cancellationToken)
+    {
+        await using var batch = database.CreateBatch();
+        foreach (var sql in new[] { "delete from meeting_zoom where meeting_on = $1", "delete from meetings where held_on = $1" })
+        {
+            var command = new NpgsqlBatchCommand(sql);
+            command.Parameters.AddWithValue(day);
+            batch.BatchCommands.Add(command);
+        }
+        await batch.ExecuteNonQueryAsync(cancellationToken);
+        return batch.BatchCommands[1].RecordsAffected > 0;
+    }
+
+    /// <summary>Keeps the agenda a Board meeting shows until it has one of its own.</summary>
+    public async Task KeepUsualAsync(Item[] items, CancellationToken cancellationToken)
+    {
+        await using var command = database.CreateCommand(
+            "insert into usual_agenda (kind, items) values ('board', $1) on conflict (kind) do update set items = excluded.items");
+        command.Parameters.AddWithValue(NpgsqlDbType.Jsonb, JsonSerializer.Serialize(items, Form));
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
 }
 
 /// <summary>How to join a meeting on Zoom.</summary>
@@ -54,23 +210,10 @@ public sealed record Zoom(string Link, string Number = "", string Passcode = "",
 }
 
 /// <summary>
-/// What an admin has put in about joining a meeting on Zoom, by the meeting's day. It is used in place of what
-/// the list of meetings says, and with no link it says there is no way to join.
+/// How to join a meeting on Zoom, by the meeting's day. With no link there is no way to join.
 /// </summary>
 public sealed class ZoomStore(NpgsqlDataSource database)
 {
-    public async Task<Dictionary<DateOnly, Zoom>> ReadAsync(CancellationToken cancellationToken)
-    {
-        await using var command = database.CreateCommand("select meeting_on, link, number, passcode, phone from meeting_zoom");
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var kept = new Dictionary<DateOnly, Zoom>();
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            kept[reader.GetFieldValue<DateOnly>(0)] = new(reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4));
-        }
-        return kept;
-    }
-
     /// <summary>Keeps the same details for each of these days, in place of what was there.</summary>
     public async Task KeepAsync(DateOnly[] days, Zoom zoom, CancellationToken cancellationToken)
     {

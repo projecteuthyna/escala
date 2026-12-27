@@ -21,13 +21,9 @@ public static class MeetingEndpoints
     {
         var meetings = app.MapGroup("/api/governance/meetings").WithMetadata(new RequestSizeLimitAttribute(16 * 1024));
 
-        // The meetings as they are kept, each with what an admin has since put in about Zoom.
-        static async Task<MeetingList> Read(HttpContext context, CancellationToken cancellationToken)
-        {
-            var list = await MeetingList.ReadAsync(context.RequestServices.GetService<IDocuments>(), cancellationToken);
-            var changed = context.RequestServices.GetService<ZoomStore>() is { } store ? await store.ReadAsync(cancellationToken) : [];
-            return list with { Meetings = [.. list.Meetings.Select(m => m with { Zoom = changed.GetValueOrDefault(m.Date, m.Zoom!) is { Link.Length: > 0 } zoom ? zoom : null })] };
-        }
+        // The dates as they are kept, or none where there is no database.
+        static async Task<MeetingList> Read(HttpContext context, CancellationToken cancellationToken) =>
+            context.RequestServices.GetService<MeetingStore>() is { } store ? await store.ReadAsync(cancellationToken) : new([], []);
 
         static async Task<bool> IsMember(HttpContext context, CancellationToken cancellationToken) =>
             SurveyEndpoints.AccountOf(context.User) is { } account

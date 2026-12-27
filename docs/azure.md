@@ -188,7 +188,6 @@ address is in `src/Escala/appsettings.json`.
 
 | Page | Blob |
 |---|---|
-| `/governance`, `/governance/meetings/<date>` | `site/meetings.json` |
 | `/governance/your-part` | `site/roles/your-part.md` |
 | `/governance/association` | `site/roles/association.md` |
 | `/governance/board` | `site/roles/board.md` |
@@ -200,23 +199,22 @@ address is in `src/Escala/appsettings.json`.
 
 A page whose document isn't in the container is not found.
 
-`site/meetings.json` is the dates: `{"usual": [item], "meetings":
-[{"date", "kind", "time", "line", "place", "earlier", "parts", "agenda",
-"decided", "raised", "zoom", "email", "form", "package"}]}`, with the time as Seattle
-keeps it. `kind` is `board` for a Board meeting, which it is when it isn't
-given, `annual` for the owners' annual meeting, or `nominations` for the day
-nominations for the Board close. An item is `{"title", "note", "speak",
-"outcome"}`. `usual` is the agenda a Board meeting shows until it has one of
-its own, and the minutes are in once a meeting has `decided`. For
-nominations, `place` and `email` are where the form goes, and `form` is the
-form itself, a PDF under `site/`. `package` is what the directors were sent
-to read before a meeting, also a PDF there. A part is `{"title", "text",
-"items"}`, with words, a list of items, or both. `/governance` opens on the next date, and
-on `/governance/how-it-works` where there is none. Anyone may know what a
-date is, when it is, its `line`, and whether its agenda, a way to join on
-Zoom and its minutes are there. The rest is sent to members only. `zoom` is how to join on Zoom: `{"link", "number", "passcode",
-"phone"}`. What an admin puts in on the meeting's page is used in its place,
-and is in the `escala` database, in `meeting_zoom`.
+The dates are not in the container. They are in the `escala` database, in
+`meetings`, one row for each day: a Board meeting, the owners' annual meeting,
+or the day nominations for the Board close. A date has a kind, a time as
+Seattle keeps it, a `line`, a place, and what is on its agenda, what was
+decided and its other parts, each kept as it was written. `usual_agenda` is
+the agenda a Board meeting shows until it has one of its own, and the minutes
+are in once a meeting has something decided. For nominations, the place and
+the email address are where the form goes. The form, and what the directors
+were sent to read before a meeting, are still files: PDFs under `site/` in the
+container, which the row names by path. How to join on Zoom is in
+`meeting_zoom`, and an admin can change it on the meeting's page.
+`/governance` opens on the next date, and on `/governance/how-it-works` where
+there is none. Anyone may know what a date is, when it is, its `line`, and
+whether its agenda, a way to join on Zoom and its minutes are there. The rest
+is sent to members only. The dates are kept through
+[the connector](#the-connector).
 
 Our own pages, the ones under `site/roles/`, are Markdown, and a page's first
 heading is its title.
@@ -232,6 +230,49 @@ anything else written into a document as text.
 "blurb"}]}`, where `slug` is the rule's name in its address and its blob, and
 `blurb` is a few lines on what the rule covers. A rule is on the page once it
 is in the list.
+
+## The home page
+
+The question the home page asks is a survey of one question, in `surveys` with
+`home` set; the page asks the one opened last. What it says is good to know is
+in `good_to_know`: a line, a sentence or two under it, and the days it is shown
+from and until, where it has them. The page shows the newest whose days take
+today in, and leaves the part out when there is none. Both are kept through
+[the connector](#the-connector).
+
+## The connector
+
+The service has an MCP server at `/mcp`, for the people and agents who keep
+what changes often on the site: the dates in Governance, what is good to know,
+and the home page's question. Its tools and what it tells an agent are in
+`src/Escala/Connector`. It is stateless, and speaks Streamable HTTP.
+
+A caller needs an Entra ID token carrying the app role `Content.Write` on the
+connector's Entra app. That app is in Project Euthyna's own tenant, not the
+one residents sign in through, so a resident's account is no way in. No token
+is a 401 that points to `/.well-known/oauth-protected-resource/mcp`; a token
+without the role is a 403.
+
+Claude and Copilot Studio register themselves and send a `resource`
+parameter, and Entra takes neither, so the service stands in front of Entra as
+Project Euthyna's other connectors do (`ConnectorSignIn.cs`):
+`/.well-known/oauth-authorization-server` names `/api/connector/register`,
+which hands every client the same public client, `/api/connector/authorize`,
+which redirects to Entra's, and `/api/connector/token`, which is Entra's with
+`resource` taken out.
+
+The connector's app is `inside-escala-mcp` (client ID
+`5850e5fa-2ce8-44c0-a6d6-2c29c783ae67`), with the scope `access_as_user` and
+the role `Content.Write`, and assignment is required, so only a principal that
+holds the role gets a token. The public client is `inside-escala-mcp-client`
+(client ID `b5e351ee-fe17-45f0-a45d-01c9f09aa2a9`), pre-authorized on that
+scope. A callback a client uses has to be a redirect URI on it, in its
+public-client platform, and in `ConnectorSignIn.RedirectUris`. `Connector` in
+`src/Escala/appsettings.json` names the tenant and the two apps; a service
+with no `Connector` has no connector, and `/mcp` is not found.
+
+To connect Claude, add a custom connector with the address
+`https://insideescala.com/mcp` and nothing else.
 
 ## Messages
 

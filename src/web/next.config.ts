@@ -51,6 +51,9 @@ const config: NextConfig = {
         { source: '/api/:path*', destination: `${api}/api/:path*` },
         { source: '/api', destination: `${api}/api` },
         ...['/signin', '/signout', '/signin-oidc', '/signout-callback-oidc'].map((path) => ({ source: path, destination: `${api}${path}` })),
+        // The connector, and the two documents a client reads to find where to sign in to it.
+        ...['/mcp', '/.well-known/oauth-authorization-server', '/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/:path*']
+          .map((path) => ({ source: path, destination: `${api}${path}` })),
       ],
     };
   },

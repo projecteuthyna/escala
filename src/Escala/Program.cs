@@ -2,7 +2,9 @@ using Azure.Core;
 using Azure.Identity;
 using Azure.Storage.Blobs;
 using Escala.Accounts;
+using Escala.Connector;
 using Escala.Governance;
+using Escala.Home;
 using Escala.Membership;
 using Escala.Messages;
 using Escala.Storage;
@@ -45,6 +47,8 @@ if (database.Configured)
     builder.Services.AddSingleton<SourceNamer>();
     builder.Services.AddSingleton<MessageStore>();
     builder.Services.AddSingleton<MembershipStore>();
+    builder.Services.AddSingleton<MeetingStore>();
+    builder.Services.AddSingleton<GoodToKnowStore>();
     builder.Services.AddSingleton<ZoomStore>();
     builder.Services.AddSingleton<MessageHub>();
     builder.Services.AddHostedService<MessageListener>();
@@ -72,6 +76,22 @@ if (documents.Container.Length > 0)
     builder.Services.AddSingleton<IDocuments>(new BlobDocuments(new BlobContainerClient(new Uri(documents.Container), azure)));
 }
 
+// The connector: what Claude and other agents keep the site's changing parts
+// through. Stateless, so any copy of the service answers any request.
+var connector = builder.Configuration.GetSection("Connector").Get<ConnectorOptions>() ?? new();
+if (connector.Configured && database.Configured)
+{
+    builder.Services.AddConnectorAccess(connector);
+    builder.Services
+        .AddMcpServer(o =>
+        {
+            o.ServerInfo = ServerIdentity.Implementation(version);
+            o.ServerInstructions = ServerIdentity.Instructions;
+        })
+        .WithHttpTransport(o => o.Stateless = true)
+        .WithTools<ContentTools>();
+}
+
 var app = builder.Build();
 if (database.Configured)
 {
@@ -93,6 +113,12 @@ app.MapSignIn();
 app.MapSurvey();
 app.MapGovernance();
 app.MapMeetings();
+app.MapHome();
+if (connector.Configured && database.Configured)
+{
+    app.MapConnectorSignIn(connector);
+    app.MapMcp("/mcp").RequireAuthorization(ConnectorAccess.Policy);
+}
 app.MapMembership();
 app.MapMessages();
 

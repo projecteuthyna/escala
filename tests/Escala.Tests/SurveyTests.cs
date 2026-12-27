@@ -505,4 +505,33 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
         Assert.True((await Browser("ada").GetFromJsonAsync<Me>("/api/me", Ct))!.Results);
         Assert.False((await Browser("other").GetFromJsonAsync<Me>("/api/me", Ct))!.Results);
     }
+
+    [Fact]
+    public async Task The_connector_asks_a_question_at_home_and_closes_the_one_before_it()
+    {
+        await NeedsPostgres();
+        var before = await AskAtHome();
+        var tools = ActivatorUtilities.CreateInstance<Escala.Connector.ContentTools>(factory.Services);
+        var slug = $"kites-{Guid.NewGuid():N}"[..20];
+
+        await tools.AskHomeQuestionAsync(slug, "How many kites do you own?", ["None yet", "One or two", "3 or more"], Ct);
+
+        var asked = (await Browser().GetFromJsonAsync<HomeQuestion>("/api/question", Ct))!;
+        Assert.Equal(slug, asked.Slug);
+        await Browser().PostAsJsonAsync($"/api/question/{slug}", new { pick = "one-or-two" }, Ct);
+        var kept = await tools.HomeQuestionsAsync(Ct);
+        var mine = kept.Single(q => q.Slug == slug);
+        Assert.Equal((true, "open", 1L), (mine.OnHomePage, mine.State, mine.Answers));
+        Assert.Equal(["none-yet", "one-or-two", "o-3-or-more"], mine.Options.Select(o => o.Id));
+        Assert.Equal("closed", kept.Single(q => q.Slug == before).State);
+
+        // A name is used once, and a question has more than one answer to pick.
+        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => tools.AskHomeQuestionAsync(slug, "Again?", ["Yes", "No"], Ct));
+        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => tools.AskHomeQuestionAsync($"{slug}-2", "Only one?", ["Yes"], Ct));
+        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => tools.AskHomeQuestionAsync($"{slug}-3", "The same?", ["Yes!", "yes"], Ct));
+
+        await tools.CloseHomeQuestionAsync(slug, Ct);
+        Assert.Equal("closed", (await tools.HomeQuestionsAsync(Ct)).Single(q => q.Slug == slug).State);
+        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => tools.CloseHomeQuestionAsync("no-such-question", Ct));
+    }
 }

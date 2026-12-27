@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Listed } from '../meetings';
-import type { HomeQuestion } from '../api';
+import type { GoodToKnow, HomeQuestion } from '../api';
 import { Home, type Who } from './Home';
 
 let sent: unknown[];
@@ -28,9 +28,20 @@ const asked: HomeQuestion = {
   slug: 'pets', ask: 'How many pets do you have?', taken: false, shownAt: 25,
   options: [{ id: 'no-pets', label: 'None' }, { id: 'one', label: 'One' }],
 };
-const home = (more: { who?: Who; question?: HomeQuestion | null; soon?: Listed[] } = {}) => (
-  <Home who="out" question={asked} rooms={[{ id: 'r1', name: 'Pets', purpose: 'Any kind', in: false }]} soon={[]} now={now} {...more} />
+const fact: GoodToKnow = { title: 'Kites are allowed on the roof.', body: 'Bring your own string.' };
+const home = (more: { who?: Who; question?: HomeQuestion | null; know?: GoodToKnow | null; soon?: Listed[] } = {}) => (
+  <Home who="out" question={asked} rooms={[{ id: 'r1', name: 'Pets', purpose: 'Any kind', in: false }]} know={fact} soon={[]} now={now} {...more} />
 );
+
+test('what is good to know is shown as it is kept, and left out when there is nothing', () => {
+  const { rerender } = render(home());
+  expect(screen.getByRole('heading', { name: 'Good to know' })).toBeTruthy();
+  expect(screen.getByText('Kites are allowed on the roof.')).toBeTruthy();
+  expect(screen.getByText('Bring your own string.')).toBeTruthy();
+
+  rerender(home({ know: null }));
+  expect(screen.queryByRole('heading', { name: 'Good to know' })).toBeNull();
+});
 
 test('an answer is sent with one press, and the way to bring a neighbor follows', async () => {
   answer = 200;

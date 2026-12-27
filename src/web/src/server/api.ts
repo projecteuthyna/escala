@@ -2,7 +2,7 @@
 // as the person whose request it is: their cookies go along.
 import 'server-only';
 import { cookies } from 'next/headers';
-import type { Asked, HomeQuestion, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
+import type { Asked, GoodToKnow, HomeQuestion, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
 import type { Listed as Meet, Meeting } from '../meetings';
 import type { Kept, Mine, Profile } from '../membership';
 import type { Card, Listing, RoomPage, StandingRoom } from '../messages';
@@ -30,6 +30,9 @@ export const listSurveys = async (): Promise<Listed[]> => (await ask<Listed[]>('
 
 /** The home page's question, or null when there is none. */
 export const readQuestion = (): Promise<HomeQuestion | null> => ask<HomeQuestion>('/api/question');
+
+/** What the home page says is good to know today, or null when there is nothing. */
+export const readGoodToKnow = (): Promise<GoodToKnow | null> => ask<GoodToKnow>('/api/good-to-know');
 
 /** The rooms the site keeps. */
 export const listRooms = async (): Promise<StandingRoom[]> => (await ask<StandingRoom[]>('/api/rooms')) ?? [];
