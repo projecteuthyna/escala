@@ -82,9 +82,6 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .home-bars i { display: block; height: 8px; margin-top: 6px; border-radius: 4px; background: var(--cobalt-200); }
 .home-bars .home-mine i { background: var(--cobalt-700); }
 .home-next { margin-top: var(--space-5); padding-top: var(--space-5); border-top: var(--border-hair) solid var(--border-default); }
-.home-link { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border: var(--border-hair) solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-page); }
-.home-link > span { flex: 1; min-width: 0; font: var(--font-row); color: var(--text-strong); overflow-wrap: anywhere; }
-.home-code { white-space: nowrap; }
 /* On its sheet the box is a line and not a sheet of its own. */
 .home-box .es-composer { border: var(--border-hair) solid var(--border-default); box-shadow: none; }
 .home-box .es-composer:focus-within { border-color: var(--accent); box-shadow: var(--ring); }
@@ -101,7 +98,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .home-room:hover { box-shadow: var(--shadow-md-active); text-decoration: none; }
 .home-room:focus-visible { outline: none; box-shadow: var(--shadow-md), var(--ring); }
 .home-room > :first-child { flex: none; }
-.home-plus { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: color-mix(in srgb, var(--cobalt-200) 60%, var(--surface-raised)); color: var(--cobalt-700); }
+.home-plus, .msg-new { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: color-mix(in srgb, var(--cobalt-200) 60%, var(--surface-raised)); color: var(--cobalt-700); }
 .home-room b { display: block; font: var(--weight-medium) var(--text-lg)/1.2 var(--font-serif); color: var(--text-strong); }
 .home-room small { display: block; margin-top: 3px; font: var(--font-small); color: var(--text-muted); }
 .home-know h3 { margin: 0; font: var(--weight-medium) var(--text-lg)/1.3 var(--font-serif); color: var(--text-strong); }
@@ -280,9 +277,22 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 :root { --scrollwork-top: url("/assets/brand/ornament-top-ink.png"); --scrollwork-bottom: url("/assets/brand/ornament-bottom-ink.png"); }
 :where(.msg) :is(p, h1, h2, h3) { margin: 0; }
 
-/* The list's head: its name, the one way to start something, and the search. */
-.msg-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.msg-title { font: var(--font-app-title); color: var(--text-strong); }
+/* The cobalt goes across both sides at one height: over the list, its name and
+   the one way to start something; over the rest, what is open. A hairline parts them. */
+.msg { --msg-head: 84px; }
+.msg > .es-split__side { padding-top: 0; }
+.msg-top { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--msg-head);
+  margin: 0 calc(-1 * var(--space-4) - var(--border-hair)) 0 calc(-1 * var(--space-4)); padding: 0 var(--space-4) 0 var(--space-6); border-right: var(--border-hair) solid rgb(255 255 255 / 0.14); }
+.msg-title { font: var(--weight-regular) 1.875rem/1.1 var(--font-serif); color: var(--text-strong); }
+.msg-bar.es-bar { position: relative; min-height: var(--msg-head); overflow: hidden; background: var(--cobalt-900); border-bottom: 0; }
+.msg-work { position: absolute; right: 28px; bottom: 8px; pointer-events: none; }
+/* What is open keeps clear of the scrollwork, which gives way where there isn't room for both. */
+.msg > .es-split__main { container-type: inline-size; }
+.msg-bar > .es-bar__head { margin-right: 200px; }
+@container (max-width: 39.99rem) {
+  .msg-work { display: none; }
+  .msg-bar > .es-bar__head { margin-right: 0; }
+}
 .msg-search { margin: var(--space-4) 0 var(--space-2); }
 .msg-quiet { padding: var(--space-6) 12px; font: var(--font-small); line-height: 1.45; color: var(--text-muted); text-align: center; }
 .msg-rest { margin: auto; padding: var(--space-6); }
@@ -315,11 +325,21 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .msg-optional { font-weight: var(--weight-regular); color: var(--text-muted); }
 .msg-link { color: inherit; text-decoration: none; }
 .msg-link:hover { text-decoration: underline; }
-.msg-new { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; color: var(--accent); }
 .msg-form .es-list { margin: 0 -12px; }
 .msg-picks { margin-top: var(--space-2); }
 
+/* A sign-up link, ready to copy. */
+.link { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border: var(--border-hair) solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-page); }
+.link > span { flex: 1; min-width: 0; font: var(--font-row); color: var(--text-strong); overflow-wrap: anywhere; }
+.link-code { white-space: nowrap; }
+:is(.home-next, .link-in-list) .link-line { margin: var(--space-4) 0 0; font: var(--font-small); color: var(--text-muted); }
+.link-in-list { padding: var(--space-2) 12px; }
+.link-in-list .link { background: var(--surface-raised); }
+.link-failed { margin: var(--space-3) 0 0; font: var(--font-small); color: var(--critical-strong); }
+.link-failed:is(li *) { margin: 0; padding: var(--space-1) 12px var(--space-2); }
+
 @media (max-width: 47.99rem) {
+  .msg { --msg-head: 68px; }
   .msg-said { padding: 0 var(--space-3) var(--space-2); }
   .msg-write { padding: 10px var(--space-3) 14px; }
 }

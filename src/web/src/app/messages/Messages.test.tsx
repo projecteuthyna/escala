@@ -42,6 +42,7 @@ beforeEach(() => {
         conversation.messages.push({ id: 3, kind: 'said', by: ada.id, byName: ada.name, mine: true, text: body.text, at: '2026-06-10T17:01:00Z' });
         return json({ id: 3 });
       }
+      if (path === '/api/membership/link') return json({ code: 'ABCD2345', expiresOn: '2030-03-31', left: 6 });
       return new Response(null, { status: 204 });
     }
     if (path.startsWith('/api/messages/conversations/')) return json(conversation);
@@ -187,4 +188,27 @@ test('a message deleted from an earlier page goes from the screen', async () => 
 
   await waitFor(() => expect(screen.queryByText('Long ago.')).toBeNull());
   expect(screen.getByText('A while ago.')).toBeTruthy();
+});
+
+test('a neighbor who is not here yet can be sent a sign-up link', async () => {
+  render(<Messages arrived={listing} first={null} />);
+  await user.click(screen.getByRole('button', { name: 'New message' }));
+  await user.type(screen.getByLabelText('To'), 'nobody');
+  await user.click(await screen.findByRole('button', { name: /Don’t see them/ }));
+
+  expect(sent).toEqual([{ path: '/api/membership/link', body: {} }]);
+  expect((await screen.findByText('ABCD2345')).parentElement?.textContent).toMatch(/\/join\/ABCD2345$/);
+  expect(screen.getByText('Send it to a neighbor so they can sign up.')).toBeTruthy();
+  // The row that was pressed is gone, so the keyboard's place moves to what came of it.
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Copy' }));
+});
+
+test('looking for someone to ask into a new room offers the link without starting the room', async () => {
+  render(<Messages arrived={listing} first={null} start />);
+  await user.type(screen.getByLabelText('Name'), 'Bridge night');
+  await user.type(screen.getByLabelText(/Invite neighbors/), 'gr');
+  await user.click(await screen.findByRole('button', { name: /Don’t see them/ }));
+
+  expect(await screen.findByText('Send it to a neighbor so they can sign up. Then you can invite them.')).toBeTruthy();
+  expect(sent).toEqual([{ path: '/api/membership/link', body: {} }]);
 });
