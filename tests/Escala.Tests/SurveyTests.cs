@@ -313,7 +313,7 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
     {
         var slug = $"home-{Guid.NewGuid():N}";
         await using var ask = factory.Services.GetRequiredService<Npgsql.NpgsqlDataSource>().CreateCommand(
-            "insert into surveys (slug, definition, state, opened_at, home) select $1, definition, 'open', clock_timestamp(), true from surveys where slug = 'neighbors-by-name'");
+            "insert into surveys (slug, definition, state, opened_at, home) select $1, definition, 'open', clock_timestamp(), true from surveys where slug = 'good-neighbor'");
         ask.Parameters.AddWithValue(slug);
         await ask.ExecuteNonQueryAsync(Ct);
         return slug;
@@ -329,23 +329,23 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
         Assert.Equal((slug, false), (asked.Slug, asked.Taken));
 
         Assert.Equal(HttpStatusCode.BadRequest, (await browser.PostAsJsonAsync($"/api/question/{slug}", new { pick = "dozens" }, Ct)).StatusCode);
-        var answered = await browser.PostAsJsonAsync($"/api/question/{slug}", new { pick = "a-handful" }, Ct);
+        var answered = await browser.PostAsJsonAsync($"/api/question/{slug}", new { pick = "little-quiet" }, Ct);
         var after = (await answered.Content.ReadFromJsonAsync<HomeQuestion>(Ct))!;
         Assert.True(after.Taken);
         Assert.Null(after.Counts);
 
         // The browser that has answered is remembered, and a second answer isn't counted.
         browser.DefaultRequestHeaders.Add("Cookie", answered.Headers.GetValues("Set-Cookie").Single().Split(';')[0]);
-        await browser.PostAsJsonAsync($"/api/question/{slug}", new { pick = "none-yet" }, Ct);
+        await browser.PostAsJsonAsync($"/api/question/{slug}", new { pick = "friendly-hello" }, Ct);
         for (var n = 2; n < SurveyEndpoints.AnswersBeforeShown; n++)
         {
-            await Browser().PostAsJsonAsync($"/api/question/{slug}", new { pick = "none-yet" }, Ct);
+            await Browser().PostAsJsonAsync($"/api/question/{slug}", new { pick = "friendly-hello" }, Ct);
         }
         Assert.Null((await browser.GetFromJsonAsync<HomeQuestion>("/api/question", Ct))!.Counts);
 
-        await Browser().PostAsJsonAsync($"/api/question/{slug}", new { pick = "none-yet" }, Ct);
+        await Browser().PostAsJsonAsync($"/api/question/{slug}", new { pick = "friendly-hello" }, Ct);
         var counts = (await browser.GetFromJsonAsync<HomeQuestion>("/api/question", Ct))!.Counts!;
-        Assert.Equal([("none-yet", SurveyEndpoints.AnswersBeforeShown - 1), ("one-or-two", 0), ("a-handful", 1), ("more-than-ten", 0)], counts.Select(c => (c.Key, (int)c.Count)));
+        Assert.Equal([("friendly-hello", SurveyEndpoints.AnswersBeforeShown - 1), ("helping-hand", 0), ("little-quiet", 1), ("good-recommendation", 0)], counts.Select(c => (c.Key, (int)c.Count)));
         // Someone who hasn't answered isn't shown them.
         Assert.Null((await Browser().GetFromJsonAsync<HomeQuestion>("/api/question", Ct))!.Counts);
     }
@@ -355,11 +355,11 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
     {
         await NeedsPostgres();
         var slug = await AskAtHome();
-        await Browser().PostAsJsonAsync($"/api/question/{slug}", new { pick = "none-yet" }, Ct);
+        await Browser().PostAsJsonAsync($"/api/question/{slug}", new { pick = "friendly-hello" }, Ct);
 
         Assert.DoesNotContain((await Browser().GetFromJsonAsync<Listed[]>("/api/surveys", Ct))!, s => s.Slug == slug);
         Assert.Equal(HttpStatusCode.NotFound, (await Browser().GetAsync($"/api/surveys/{slug}", Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Browser().PostAsJsonAsync($"/api/question/{Open}", new { pick = "none-yet" }, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Browser().PostAsJsonAsync($"/api/question/{Open}", new { pick = "friendly-hello" }, Ct)).StatusCode);
         Assert.Equal(1, Assert.Single((await Everything()).Surveys, s => s.Slug == slug).Responses);
     }
 

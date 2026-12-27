@@ -91,7 +91,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .home-sent { font: var(--font-row-strong); color: var(--secondary-strong); }
 .home-failed { font: var(--font-small); color: var(--critical-strong); margin: var(--space-3) 0 0; }
 .home-under { display: grid; gap: var(--space-10); padding-top: 6.5rem; padding-bottom: var(--space-12); }
-.home-under section { min-width: 0; scroll-margin-top: var(--space-6); }
+.home-under section { min-width: 0; }
 .home-under section > h2 { margin: 0 0 var(--space-4); font: var(--font-title); color: var(--text-strong); }
 .home-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .home-three li { display: grid; min-width: 0; }

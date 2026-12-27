@@ -256,11 +256,11 @@ public static class Database
         """
         alter table surveys add column home boolean not null default false;
         insert into surveys (slug, definition, state, opened_at, home) values (
-            'neighbors-by-name',
-            '{"title": "How many neighbors do you know by name?", "steps": [{"questions": [{"id": "answer", "kind": "choose-one",
-              "ask": "How many neighbors do you know by name?", "options": [
-                {"id": "none-yet", "label": "None yet"}, {"id": "one-or-two", "label": "One or two"},
-                {"id": "a-handful", "label": "A handful"}, {"id": "more-than-ten", "label": "More than ten"}]}]}]}',
+            'good-neighbor',
+            '{"title": "What makes a good neighbor?", "steps": [{"questions": [{"id": "answer", "kind": "choose-one",
+              "ask": "What makes a good neighbor?", "options": [
+                {"id": "friendly-hello", "label": "A friendly hello"}, {"id": "helping-hand", "label": "A helping hand"},
+                {"id": "little-quiet", "label": "A little quiet"}, {"id": "good-recommendation", "label": "A good recommendation"}]}]}]}',
             'open', now(), true);
         alter table conversations add column standing int unique;
         insert into conversations (id, kind, name, purpose, standing) values

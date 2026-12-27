@@ -26,27 +26,28 @@ const date = (day: string): Listed => ({ date: day, kind: 'board', time: '17:00'
 
 const asked: HomeQuestion = {
   slug: 'pets', ask: 'How many pets do you have?', taken: false, shownAt: 25,
-  options: [{ id: 'none-yet', label: 'None yet' }, { id: 'one', label: 'One' }],
+  options: [{ id: 'no-pets', label: 'None' }, { id: 'one', label: 'One' }],
 };
 const home = (more: { who?: Who; question?: HomeQuestion | null; soon?: Listed[] } = {}) => (
   <Home who="out" question={asked} rooms={[{ id: 'r1', name: 'Pets', purpose: 'Any kind', in: false }]} soon={[]} now={now} {...more} />
 );
 
-test('an answer is sent with one press, and what comes next follows from it', async () => {
+test('an answer is sent with one press, and the way to bring a neighbor follows', async () => {
   answer = 200;
   reply = { ...asked, taken: true };
   render(home({ who: 'member' }));
-  await user.click(screen.getByRole('button', { name: 'None yet' }));
+  await user.click(screen.getByRole('button', { name: 'None' }));
 
-  expect(sent).toEqual([{ path: '/api/question/pets', body: { pick: 'none-yet' } }]);
+  expect(sent).toEqual([{ path: '/api/question/pets', body: { pick: 'no-pets' } }]);
   expect(screen.getByText('Your answer is in.')).toBeTruthy();
   expect(screen.getByText('We’ll show everyone’s at 25 answers.')).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'See the rooms' }).getAttribute('href')).toBe('#rooms');
+  expect(screen.getByText('Know one? Bring them along.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Get a sign-up link' })).toBeTruthy();
 });
 
 test('the counts are shown when there are enough', async () => {
   answer = 200;
-  reply = { ...asked, taken: true, counts: [{ key: 'none-yet', count: 20 }, { key: 'one', count: 7 }] };
+  reply = { ...asked, taken: true, counts: [{ key: 'no-pets', count: 20 }, { key: 'one', count: 7 }] };
   render(home());
   await user.click(screen.getByRole('button', { name: 'One' }));
 

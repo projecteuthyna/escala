@@ -75,9 +75,8 @@ function PassOn() {
   );
 }
 
-/** What someone who has answered can do next. `pick` is their answer, known only until they leave the page. */
-function Next({ who, pick }: { who: Who; pick: string | null }) {
-  const none = pick === 'none-yet';
+/** What someone who has answered can do next. */
+function Next({ who }: { who: Who }) {
   let way: ReactNode;
   if (who === 'out') {
     way = (
@@ -89,11 +88,11 @@ function Next({ who, pick }: { who: Who; pick: string | null }) {
   } else if (who === 'unfinished') {
     way = <Button size="lg" shape="pill" block href={createPath('/')}>Finish signing up</Button>;
   } else {
-    way = none ? <Button size="lg" shape="pill" block href="#rooms">See the rooms</Button> : <PassOn />;
+    way = <PassOn />;
   }
   return (
     <div className="home-next">
-      <h3>{none ? 'Meet a few.' : pick ? 'Bring one along.' : 'Bring a neighbor.'}</h3>
+      <h3>Know one? Bring them along.</h3>
       {way}
     </div>
   );
@@ -146,7 +145,7 @@ function QuestionBox({ asked, who }: { asked: HomeQuestion; who: Who }) {
           </ul>
         ) : <p>We’ll show everyone’s at {question.shownAt} answers.</p>}
       </div>
-      <Next who={who} pick={pick} />
+      <Next who={who} />
     </Sheet>
   );
 }
@@ -165,8 +164,8 @@ export function Home({ who, question, rooms, soon, now }: { who: Who; question: 
         </div>
       </div>
       <div className="home-under">
-        <section id="rooms" aria-labelledby="rooms-title">
-          <h2 id="rooms-title">Rooms</h2>
+        <section aria-labelledby="rooms">
+          <h2 id="rooms">Rooms</h2>
           <ul className="home-three">
             {rooms.map((r) => (
               <li key={r.id}>
