@@ -8,6 +8,10 @@
 .es-pill:hover { border-color: var(--border-strong); color: var(--text-strong); }
 .es-pill[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .es-pill[aria-current] svg { color: inherit; }
+/* On cobalt the open one is outlined, as an open date card is. Filled, it
+   would be marble, which is how the cards that are not open look. */
+.es-cobalt .es-pill[aria-current] { background: var(--surface-recessed); border-width: var(--border-thick); color: var(--text-strong);
+  padding: 0 calc(var(--space-4) - var(--border-hair)) 0 calc(var(--space-3) - var(--border-hair)); }
 .es-pill:focus-visible { outline: none; border-radius: var(--radius-pill); box-shadow: var(--ring); }
 @media (pointer: coarse) { .es-pill { height: var(--control-lg); } }
 /* On a phone they stay on one line and run off its edge. The padding and the
