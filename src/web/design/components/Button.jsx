@@ -6,6 +6,8 @@ import { DSLink } from './DSLink.jsx';
 export function Button({
   variant = 'primary',
   size = 'md',
+  shape = 'square',        // 'square' the usual corners · 'pill' round ends
+  pressed = undefined,     // a button that stays pressed: true or false
   block = false,
   leftIcon = null,
   rightIcon = null,
@@ -23,6 +25,7 @@ export function Button({
     'es-btn',
     `es-btn--${variant}`,
     `es-btn--${size}`,
+    shape === 'pill' ? 'es-btn--pill' : '',
     block ? 'es-btn--block' : '',
     iconOnly ? 'es-btn--icon' : '',
     className,
@@ -45,6 +48,6 @@ export function Button({
     );
   }
   return (
-    <button className={cls} type={type} disabled={disabled} {...name} {...rest}>{content}</button>
+    <button className={cls} type={type} disabled={disabled} aria-pressed={pressed} {...name} {...rest}>{content}</button>
   );
 }

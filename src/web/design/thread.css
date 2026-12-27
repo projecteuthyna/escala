@@ -15,7 +15,7 @@
    are a white sheet with a hairline edge; the reader's own are the carpet's blue. */
 .es-bubble { padding: 8px 13px; border-radius: var(--radius-2xl); background: var(--surface-raised); box-shadow: 0 0 0 var(--border-hair) var(--border-default);
   font: var(--font-row); line-height: 1.4; color: var(--text-strong); overflow-wrap: anywhere; white-space: pre-wrap; }
-.es-turn--mine .es-bubble { background: var(--surface-own); box-shadow: none; color: var(--on-accent); }
+.es-turn--mine .es-bubble { background: var(--surface-own); box-shadow: none; color: var(--marble-050); }
 /* Inside a run the corners toward the speaker tighten. */
 .es-turn:not(.es-turn--mine) .es-bubble:has(+ .es-bubble) { border-bottom-left-radius: var(--radius-md); }
 .es-turn:not(.es-turn--mine) .es-bubble + .es-bubble { border-top-left-radius: var(--radius-md); }

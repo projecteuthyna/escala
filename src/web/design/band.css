@@ -1,0 +1,30 @@
+/* The cobalt across the top of an app. It measures itself and not the window,
+   so it takes its narrow form wherever it is given a narrow space. Its sides
+   line up with a Page's: --es-inset is the same in both. */
+.es-band { flex: none; container-type: inline-size; }
+.es-band__in, .es-band__over { --es-inset: max(3.25rem, calc((100cqw - var(--width-wide)) / 2)); }
+.es-band__in { position: relative; overflow: hidden; padding: var(--space-8) var(--es-inset); }
+/* Room for the half of what sits across the edge, and a step above it. */
+.es-band--over .es-band__in { padding-bottom: calc(3.75rem + var(--space-8)); }
+.es-band__over { position: relative; margin-top: -3.75rem; }
+/* Anything but a Carousel, which fills the width, starts where the app's name does. */
+.es-band__over > :not(.es-carousel) { margin-inline: var(--es-inset); }
+.es-band__title { position: relative; margin: 0; font: var(--font-band); color: var(--text-strong); overflow-wrap: anywhere; }
+.es-band__title + .es-pills { margin-top: var(--space-4); }
+.es-band__in > :not(.es-band__scrollwork) { position: relative; }
+.es-band__scrollwork { position: absolute; top: var(--space-8); right: var(--es-inset); }
+/* With room, the band is never too short for its scrollwork, even with only a name on it. */
+@container (min-width: 56rem) { .es-band:not(.es-band--bare) .es-band__in { min-height: 11rem; } }
+/* With no name the scrollwork is the band. */
+.es-band--bare .es-band__scrollwork { position: static; }
+/* With less room the scrollwork is small enough to stay clear of the pills. */
+@container (max-width: 55.99rem) {
+  .es-band:not(.es-band--bare) .es-band__scrollwork { top: var(--space-6); }
+  .es-band:not(.es-band--bare) .es-band__scrollwork .es-scrollwork__top { width: 160px; }
+}
+@container (max-width: 39.99rem) {
+  .es-band__in, .es-band__over { --es-inset: var(--space-4); }
+  .es-band__in { padding-top: var(--space-5); padding-bottom: var(--space-5); }
+  .es-band--over .es-band__in { padding-bottom: calc(3.75rem + var(--space-3)); }
+  .es-band:not(.es-band--bare) .es-band__scrollwork { top: var(--space-4); }
+}

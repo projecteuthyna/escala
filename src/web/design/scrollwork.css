@@ -11,6 +11,7 @@
 .es-scrollwork--faint > span { color: var(--marble-500); }
 .es-scrollwork--reverse > span { color: var(--marble-400); opacity: 0.8; }
 .es-scrollwork--cobalt > span { color: var(--cobalt-700); }
+.es-scrollwork--pale > span { color: var(--cobalt-200); opacity: 0.5; }
 :where(.es-scrollwork) p { margin: 0; max-width: 34rem; }
 .es-scrollwork__top:not(:last-child) { margin-bottom: var(--space-3); }
 .es-scrollwork__bottom:not(:first-child) { margin-top: var(--space-3); }

@@ -28,3 +28,8 @@ export { Thread, Turn, Bubble, Marker } from './Thread.jsx';
 export { Scrollwork } from './Scrollwork.jsx';
 export { Split, Scroll, Bar } from './Split.jsx';
 export { Shell, ShellApp, ShellAccount } from './Shell.jsx';
+export { Band } from './Band.jsx';
+export { Page } from './Page.jsx';
+export { Opening } from './Opening.jsx';
+export { Sheet } from './Sheet.jsx';
+export { Door } from './Door.jsx';

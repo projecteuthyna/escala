@@ -30,8 +30,24 @@ export interface Kept { asking: Asking[]; waiting: Waiting[]; members: Joined[];
 /** A code as it is read off paper: in fours. */
 export const spaced = (code: string): string => code.replace(/(.{4})(?=.)/g, '$1 ');
 
-/** Where an invitation code's link leads: whoever follows it and signs in has entered the code. */
-export const joinPath = (code: string): string => `/join/${encodeURIComponent(code)}`;
+/** Where someone who becomes a member goes when they came from nowhere in particular. */
+const START = '/messages';
+
+/** The page to go on to: the one asked for when it is one of the site's own, and Messages otherwise. */
+export const pageToGoTo = (asked: unknown): string =>
+  typeof asked === 'string' && asked.length <= 256 && /^\/(?![/\\])[^\\\p{Cc}]+$/u.test(asked) ? asked : START;
+
+const goingOn = (to: string): string => (to === START ? '' : `?to=${encodeURIComponent(to)}`);
+
+/** Where an invitation code's link leads: whoever follows it and signs in has entered the code. `to` is the page they go on to. */
+export const joinPath = (code: string, to = START): string => `/join/${encodeURIComponent(code)}${goingOn(to)}`;
+
+/** Where someone without a link begins an account: the code is asked for first. */
+export const createPath = (to = START): string => `/join${goingOn(to)}`;
+
+/** Signing in, or making an account, and coming back to a page of the site's. */
+export const signInPath = (to: string): string => `/signin?return=${encodeURIComponent(to)}`;
+export const signUpPath = (to: string): string => `${signInPath(to)}&create=1`;
 
 /** What to say when an invitation code didn't let someone in, by the status the server answered. */
 export const refused = (status: number): string =>

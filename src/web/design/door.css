@@ -1,0 +1,7 @@
+/* The way in: what is waiting, and the one next step. */
+.es-door__line { margin: 0; font: var(--font-row); color: var(--text-body); }
+.es-door__in { margin-top: var(--space-4); }
+.es-door__new { margin: var(--space-4) 0 0; text-align: center; font: var(--font-small); color: var(--text-muted); }
+.es-door__new .es-btn { font: inherit; }
+.es-door__code { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; }
+.es-door__problem { margin: 0; font: var(--font-small); color: var(--critical-strong); }

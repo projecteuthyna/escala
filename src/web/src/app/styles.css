@@ -25,6 +25,11 @@
 @import "../../design/scrollwork.css";
 @import "../../design/split.css";
 @import "../../design/shell.css";
+@import "../../design/band.css";
+@import "../../design/page.css";
+@import "../../design/opening.css";
+@import "../../design/sheet.css";
+@import "../../design/door.css";
 
 /* Hidden means hidden, whatever a class says about display. */
 [hidden] { display: none !important; }
@@ -229,12 +234,24 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   .msg-write { padding: 10px var(--space-3) 14px; }
 }
 
-/* Becoming a member: the welcome's layout, with the one next step between the scrollwork. */
-.door .welcome-text { padding-bottom: var(--space-8); }
-.welcome.door h1 { max-width: 20ch; margin-bottom: var(--space-8); }
-.welcome p.door-aside { font: var(--font-small); color: var(--text-muted); margin: var(--space-5) 0 0; max-width: none; }
-/* The code keeps to the welcome's narrow column. */
-.door-code { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); width: 100%; max-width: 18rem; margin: 0; }
+/* The way in: a card on the building's cobalt, on a page of its own. */
+.in { flex: 1; display: flex; flex-direction: column; align-items: center; padding: var(--space-10) var(--space-4) var(--space-8); background: var(--surface-cobalt); }
+.in-mark { flex: none; display: block; margin-bottom: var(--space-8); }
+.in-card { width: 100%; max-width: 30rem; margin: auto; padding: var(--space-10) var(--space-8); display: flex; flex-direction: column; align-items: center; text-align: center;
+  background: var(--surface-raised); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); }
+.in-card h1 { margin: var(--space-6) 0 0; font: var(--font-display); color: var(--text-strong); text-wrap: balance; }
+.in-line { margin: var(--space-3) 0 0; font: var(--font-lead); color: var(--text-body); text-wrap: balance; }
+.in-card > .es-btn { max-width: 20rem; margin-top: var(--space-8); }
+.in-aside { margin: var(--space-4) 0 0; font: var(--font-small); color: var(--text-muted); }
+.in-aside .es-btn { font: inherit; }
+.in-form { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 20rem; margin: var(--space-6) 0 0; text-align: left; }
+.in-form .es-btn { margin-top: var(--space-2); }
+.in-problem { margin: 0; font: var(--font-small); color: var(--critical-strong); }
+.in-you { margin-top: var(--space-6); }
+.in-you .es-avatar { width: 6rem; height: 6rem; font-size: 2rem; }
+.in-foot { margin-top: var(--space-6); }
+/* What anyone sees of an app fills the frame, so the address stays at its foot. */
+.front { flex: 1; }
 
 /* A neighbor's profile, and one's own, which is the same page with its lines
    open to be typed on. */
@@ -267,7 +284,6 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .pf-facts input { height: 2.5rem; font: var(--font-row); font-size: var(--text-base); }
 .pf-facts li:focus-within:has(input) { border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
 .pf-in .box-failed { margin: var(--space-4) 0 0; }
-.pf-go { margin-top: var(--space-6); }
 .pf-ask { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-6); padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--surface-recessed); }
 .pf-ask p { flex: 1 1 16rem; margin: 0; font: var(--font-row); color: var(--text-strong); }
 .pf-invite { margin-top: var(--space-6); }
@@ -277,9 +293,6 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .pf-rooms { margin-top: var(--space-8); }
 .pf-rooms h2 { margin: 0 0 var(--space-2); font: var(--font-heading); }
 .pf-rooms .es-list { margin: 0 -12px; }
-.pf-welcome { padding: var(--space-6) var(--space-6) var(--space-5); text-align: center; }
-.pf-welcome h1 { font: var(--weight-regular) var(--text-3xl)/1.1 var(--font-serif); }
-.pf-welcome p { margin: var(--space-1) 0 0; color: var(--text-body); }
 @media (max-width: 40rem) {
   .pf-cover { height: 8.5rem; }
   .pf-cover .es-scrollwork__top { width: 16rem; }

@@ -149,9 +149,12 @@ public static class SignIn
         });
 
         // Signing in ends where it began: `return` names the page the person was on.
-        app.MapGet("/signin", (HttpContext context, string? @return) => context.User.Identity?.IsAuthenticated == true
+        // `create` asks the tenant to open on making an account. Where it doesn't, its sign-in page has the way to make one.
+        app.MapGet("/signin", (HttpContext context, string? @return, string? create) => context.User.Identity?.IsAuthenticated == true
             ? Results.Redirect(PageToReturnTo(@return))
-            : Results.Challenge(new AuthenticationProperties { RedirectUri = PageToReturnTo(@return) }, [OpenIdConnectDefaults.AuthenticationScheme]));
+            : Results.Challenge(
+                new OpenIdConnectChallengeProperties { RedirectUri = PageToReturnTo(@return), Prompt = create is null ? null : "create" },
+                [OpenIdConnectDefaults.AuthenticationScheme]));
 
         // Ends the session here, then at the tenant, which sends the browser back.
         app.MapPost("/signout", (HttpContext context) => context.User.Identity?.IsAuthenticated == true

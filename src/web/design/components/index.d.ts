@@ -33,6 +33,10 @@ export interface ButtonOwnProps {
   variant?: 'primary' | 'secondary' | 'quiet' | 'danger' | 'link';
   /** Control height: sm 32px, md 36px, lg 44px. On a touch screen every size is 44px. @default 'md' */
   size?: 'sm' | 'md' | 'lg';
+  /** The corners: square is the usual one; pill has round ends, for the actions on an app's front and a profile. @default 'square' */
+  shape?: 'square' | 'pill';
+  /** Makes it a button that stays pressed, and says whether it is. Pair it with `secondary`. */
+  pressed?: boolean;
   /** Stretch to fill the container's width. */
   block?: boolean;
   /** Icon node rendered before the label. */
@@ -618,8 +622,8 @@ export function Marker(props: MarkerProps): JSX.Element;
 export interface ScrollworkProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   /** Both pieces around the words, or one alone. @default 'both' */
   part?: 'both' | 'top' | 'bottom';
-  /** The scrollwork's ink. Reverse is for a charcoal surface. @default 'ink' */
-  tone?: 'ink' | 'faint' | 'reverse' | 'cobalt';
+  /** The scrollwork's ink. Reverse is for a charcoal surface, pale for a cobalt one. @default 'ink' */
+  tone?: 'ink' | 'faint' | 'reverse' | 'cobalt' | 'pale';
   /** The scrollwork's width in px. 160 or more: below that it fills in. @default 168 */
   width?: number;
   /** A place's name, in marquee capitals. Never the building's own name: the pair around ESCALA is the Association's logo. */
@@ -740,3 +744,169 @@ export interface ShellAccountProps extends Omit<React.HTMLAttributes<HTMLElement
 export function Shell(props: ShellProps): JSX.Element;
 export function ShellApp(props: ShellAppProps): JSX.Element;
 export function ShellAccount(props: ShellAccountProps): JSX.Element;
+
+// ---- Band ----
+/**
+ * The cobalt across the top of an app: its name, the scrollwork, and the
+ * Pills for what can be opened at any time. It is how a reader moves within
+ * the app; what they came to do is on the Page below it.
+ */
+export interface BandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
+  /** The app's name, one word where it can be. With none, the scrollwork stands alone in the middle, as on a profile. */
+  title?: React.ReactNode;
+  /** What sits across the bottom edge, half on the cobalt and half on the page: a Carousel, or an avatar. */
+  over?: React.ReactNode;
+  /** Pills. */
+  children?: React.ReactNode;
+}
+
+export function Band(props: BandProps): JSX.Element;
+
+// ---- Pills ----
+/** What can be opened in an app at any time, in a row on the Band. */
+export interface PillsProps extends React.HTMLAttributes<HTMLElement> {
+  /** The row's accessible name. */
+  label?: string;
+  /** Pill. */
+  children?: React.ReactNode;
+}
+
+/** One of them. With `href` it is a link; without, a button. */
+export interface PillProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onClick'> {
+  /** A glyph. */
+  icon?: React.ReactNode;
+  /** It is what the page is showing. */
+  current?: boolean;
+  href?: string;
+  onClick?: (event: React.MouseEvent) => void;
+  /** Two or three words. */
+  children?: React.ReactNode;
+}
+
+export function Pills(props: PillsProps): JSX.Element;
+export function Pill(props: PillProps): JSX.Element;
+
+// ---- Carousel ----
+/**
+ * A short row of cards that runs off its edge, the next one peeking in. A
+ * round arrow shows on a side while there is more that way. It starts where
+ * the card marked as current can be seen.
+ */
+export interface CarouselProps extends React.HTMLAttributes<HTMLElement> {
+  /** The row's accessible name. */
+  label?: string;
+  /** The left arrow's name. @default 'Previous' */
+  previousLabel?: string;
+  /** The right arrow's name. @default 'Next' */
+  nextLabel?: string;
+  /** Cards of one size, such as DateCard. */
+  children?: React.ReactNode;
+}
+
+export function Carousel(props: CarouselProps): JSX.Element;
+
+// ---- DateCard ----
+/**
+ * Something with a date, on a raised card: the day, what it is, and one line
+ * about it. With `href` it is a link; without, a button.
+ */
+export interface DateCardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title' | 'onClick'> {
+  /** The month, shortened to three letters. */
+  month: string;
+  /** The day of the month. Leave it out until it is set, and the month stands alone. */
+  day?: number | string;
+  /** What it is, in a few words. */
+  title: React.ReactNode;
+  /** One quiet line: what is open now, or what to know. */
+  line?: React.ReactNode;
+  /** It is what the page is showing. */
+  current?: boolean;
+  href?: string;
+  onClick?: (event: React.MouseEvent) => void;
+}
+
+export function DateCard(props: DateCardProps): JSX.Element;
+
+// ---- Page ----
+/**
+ * The light page under a Band, about whatever was picked on it. It opens with
+ * what the reader can do, has one thing beside that, and then the rest. On a
+ * phone they come in that order.
+ */
+export interface PageProps extends React.HTMLAttributes<HTMLElement> {
+  /** The element. @default 'main' */
+  as?: React.ElementType;
+  /** An Opening. */
+  opening?: React.ReactNode;
+  /** One Sheet, or a Door, beside the opening where there is room. Without it the page is one column. */
+  aside?: React.ReactNode;
+  /** The rest of the page. */
+  children?: React.ReactNode;
+}
+
+export function Page(props: PageProps): JSX.Element;
+
+// ---- Opening ----
+/**
+ * How a page begins: when it is, what happens in one plain sentence, a line
+ * or two about it, and what the reader can do now.
+ */
+export interface OpeningProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
+  /** The headline's level. The Band's title is the h1. @default 'h2' */
+  as?: 'h1' | 'h2' | 'h3';
+  /** The date in full, or the date and the time. */
+  when?: React.ReactNode;
+  /** A short sentence with a verb and a full stop. */
+  title: React.ReactNode;
+  /** One filled Button for what the page is for, and one quieter Button at most. */
+  actions?: React.ReactNode;
+  /** A link to how it works, for whoever wants it. */
+  more?: React.ReactNode;
+  /** A sentence or two. */
+  children?: React.ReactNode;
+}
+
+export function Opening(props: OpeningProps): JSX.Element;
+
+// ---- Sheet ----
+/** One thing to do or to look at, lifted off the page on a sheet of its own. */
+export interface SheetProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
+  /** The element. @default 'section' */
+  as?: React.ElementType;
+  /** A question, or what the sheet is. */
+  title?: React.ReactNode;
+  /** A quiet line at the foot. */
+  note?: React.ReactNode;
+  children?: React.ReactNode;
+}
+
+export function Sheet(props: SheetProps): JSX.Element;
+
+// ---- Door ----
+/**
+ * The one way from what anyone can see to what is for the people inside. It
+ * stands where the private part would be: what is waiting, Sign in, and a
+ * quiet way to create an account.
+ */
+export interface DoorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
+  /** What is waiting, as a short sentence: "The planting plan is out." */
+  title?: React.ReactNode;
+  /** A line about it. Leave it out when the title says enough. */
+  children?: React.ReactNode;
+  /** Where signing in begins. Have it come back to the same page. */
+  signInHref?: string | null;
+  /** Where creating an account begins. Have it come back to the same page. */
+  signUpHref?: string | null;
+  onSignIn?: React.MouseEventHandler;
+  onSignUp?: React.MouseEventHandler;
+  /** For someone who stopped partway through signing up: asks for the invitation code and nothing else. @default false */
+  unfinished?: boolean;
+  /** Given the code that was typed, when `unfinished`. */
+  onCode?: (code: string) => void;
+  /** Why the last code didn't work, in a sentence. */
+  problem?: React.ReactNode;
+  /** The code is being checked. @default false */
+  busy?: boolean;
+}
+
+export function Door(props: DoorProps): JSX.Element;

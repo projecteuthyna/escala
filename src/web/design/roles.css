@@ -24,6 +24,9 @@
   --font-name: var(--weight-medium) var(--text-name)/1.25 var(--font-serif);
   --font-name-strong: var(--weight-semibold) var(--text-name)/1.25 var(--font-serif);
   --font-place: var(--weight-regular) var(--text-name)/1.25 var(--font-marquee);
+  /* The front of an app: its name on the cobalt, and the page's headline. */
+  --font-band: var(--weight-regular) var(--text-4xl)/var(--leading-tight) var(--font-serif);
+  --font-headline: var(--weight-regular) var(--text-5xl)/1.08 var(--font-serif);
   --font-meta: var(--weight-regular) var(--text-xs)/1.3 var(--font-sans);
 
   --page-gutter: var(--space-4);
@@ -61,15 +64,29 @@
   --critical-strong: var(--critical-on-ink);
   --ring: var(--ring-on-ink);
 }
-/* Marble again, for a sheet that opens over a charcoal surface. */
+/* A cobalt surface: the band across the top of an app. As with es-ink, the
+   semantic tokens take their cobalt values inside it. The accent there is
+   marble with cobalt lettering, because no cobalt shows on the cobalt. */
+.es-cobalt {
+  background-color: var(--surface-cobalt); color: var(--marble-300);
+  --text-strong: var(--marble-050); --text-body: var(--marble-300); --text-muted: var(--cobalt-200); --text-faint: var(--cobalt-200);
+  --text-link: var(--cobalt-200); --text-link-hover: var(--marble-050);
+  --surface-flat: var(--cobalt-900); --surface-recessed: color-mix(in srgb, var(--cobalt-200) 10%, transparent); --surface-raised: var(--cobalt-800);
+  --border-faint: color-mix(in srgb, var(--cobalt-200) 25%, transparent); --border-default: color-mix(in srgb, var(--cobalt-200) 45%, transparent); --border-strong: color-mix(in srgb, var(--cobalt-200) 70%, transparent);
+  --accent: var(--marble-050); --accent-hover: var(--marble-200); --accent-active: var(--marble-300); --on-accent: var(--cobalt-900);
+  --accent-tint-soft: var(--cobalt-800); --accent-highlight: var(--cobalt-200);
+  --critical-strong: var(--critical-on-ink);
+  --ring: var(--ring-on-ink);
+}
+/* Marble again, for a sheet that opens over a charcoal or a cobalt surface. */
 .es-marble {
   color: var(--text-body);
   --text-strong: var(--charcoal-900); --text-body: var(--charcoal-700); --text-muted: var(--charcoal-500); --text-faint: var(--charcoal-450);
   --text-link: var(--cobalt-700); --text-link-hover: var(--cobalt-900);
   --surface-flat: var(--marble-100); --surface-recessed: var(--marble-200); --surface-raised: var(--marble-050);
   --border-faint: var(--marble-300); --border-default: var(--marble-400); --border-strong: var(--marble-500);
-  --accent: var(--cobalt-600); --accent-hover: var(--cobalt-800); --accent-active: var(--cobalt-900);
+  --accent: var(--cobalt-600); --accent-hover: var(--cobalt-800); --accent-active: var(--cobalt-900); --on-accent: var(--marble-050);
   --accent-tint-soft: var(--cobalt-050); --accent-highlight: var(--cobalt-200);
   --critical-strong: var(--carmine-700);
-  --ring: 0 0 0 3px rgba(37, 80, 192, 0.32); /* the ring token's own value, which this scope cannot name once es-ink has replaced it */
+  --ring: 0 0 0 3px rgba(37, 80, 192, 0.32); /* the ring token's own value, which this scope cannot name once es-ink or es-cobalt has replaced it */
 }

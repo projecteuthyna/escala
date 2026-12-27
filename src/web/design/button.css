@@ -12,6 +12,11 @@
 .es-btn--md { height: var(--control-md); padding: 0 var(--space-4); font-size: var(--text-row); }
 .es-btn--lg { height: var(--control-lg); padding: 0 var(--space-5); font-size: var(--text-base); }
 .es-btn--block { width: 100%; }
+/* Round ends, and a little more room for the words between them. */
+.es-btn--pill { border-radius: var(--radius-pill); }
+.es-btn--pill:focus-visible { border-radius: var(--radius-pill); }
+.es-btn--pill.es-btn--md:not(.es-btn--icon) { padding: 0 var(--space-5); }
+.es-btn--pill.es-btn--lg:not(.es-btn--icon) { padding: 0 var(--space-6); }
 /* Icon-only: the same button made square. */
 .es-btn--icon { padding: 0; }
 .es-btn--icon.es-btn--sm { width: var(--control-sm); }
@@ -31,11 +36,14 @@
 .es-btn--secondary { background: var(--surface-recessed); border-color: var(--border-default); color: var(--text-strong); }
 .es-btn--secondary:hover { background: var(--border-faint); border-color: var(--border-strong); }
 .es-btn--secondary:active { background: var(--border-default); border-color: var(--border-strong); transform: translateY(0.5px); }
+/* Pressed: the reader's own yes, which stays until they take it back. */
+.es-btn[aria-pressed="true"] { background: var(--accent-tint-soft); border-color: var(--accent); color: var(--text-link); }
+.es-btn[aria-pressed="true"]:hover { background: var(--accent-tint-soft); border-color: var(--accent-hover); color: var(--text-link-hover); }
 /* Quiet: no fill. Hover is the marble's next step down; the words stay in ink. */
 .es-btn--quiet { background: transparent; color: var(--text-body); }
 .es-btn--quiet:hover { background: var(--surface-recessed); }
 /* Danger: the primary in carmine, for an action that takes something away: cancel, decline, remove. */
-.es-btn--danger { background: var(--critical); color: var(--on-accent); }
+.es-btn--danger { background: var(--critical); color: var(--marble-050); }
 .es-btn--danger:hover { background: var(--critical-strong); }
 .es-btn--danger:focus-visible { box-shadow: var(--ring-critical); }
 /* Link: an action written as a sentence. */
@@ -43,7 +51,8 @@
 .es-btn--link:hover { color: var(--text-link-hover); text-decoration: underline; text-underline-offset: 0.18em; }
 a.es-btn:not(.es-btn--link):hover { text-decoration: none; }
 /* A button that is a link keeps its own ink under the pointer, not a link's. */
-a.es-btn--primary:hover, a.es-btn--danger:hover { color: var(--on-accent); }
+a.es-btn--primary:hover { color: var(--on-accent); }
+a.es-btn--danger:hover { color: var(--marble-050); }
 a.es-btn--secondary:hover { color: var(--text-strong); }
 a.es-btn--quiet:hover { color: var(--text-body); }
 .es-btn svg, .es-btn .es-ico { width: 1.15em; height: 1.15em; flex: none; }
