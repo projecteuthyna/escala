@@ -9,7 +9,7 @@ import { type HomeQuestion, send } from '../api';
 import { IconPlus } from '../../design/components/Icons.jsx';
 import { Button, Composer, DateCard, Scrollwork, Sheet } from '../../design/components/index.js';
 import { type Listed, lineOf, meetingHref, monthOf, nameOf } from '../meetings';
-import { type SignUpLink, createPath, joinPath, longDay, signInPath } from '../membership';
+import { type SignUpLink, createPath, joinPath, signInPath } from '../membership';
 import { type StandingRoom, ask } from '../messages';
 import { Av } from '../site/People';
 
@@ -67,10 +67,10 @@ function PassOn() {
   return (
     <>
       <div className="home-link">
-        <span>{address.replace(/^https?:\/\//, '')}</span>
+        <span>{address.replace(/^https?:\/\//, '').slice(0, -link.code.length)}<wbr /><span className="home-code">{link.code}</span></span>
         <Button shape="pill" onClick={() => void navigator.clipboard.writeText(address).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'Copied' : 'Copy'}</Button>
       </div>
-      <p className="home-quiet" role="status">Good through {longDay(link.expiresOn)}, for {['', 'one person', 'two people', 'three people', 'four people', 'five people', 'up to six people'][link.left] ?? `${link.left} people`}.</p>
+      <p className="home-quiet" role="status">Send it to a neighbor so they can sign up.</p>
     </>
   );
 }
