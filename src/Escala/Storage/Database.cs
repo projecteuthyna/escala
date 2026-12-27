@@ -269,6 +269,45 @@ public static class Database
         alter table membership_invitations add column made_by uuid;
         create index membership_invitations_made_by on membership_invitations (made_by);
         """,
+        // The dates in Governance and what the home page says is good to know,
+        // which change too often to be files. A meeting is known by its day.
+        // What is on its agenda, what was decided and its other parts are
+        // kept as they are written; its form and what the directors were sent
+        // are files in the documents container, by their paths there. How to
+        // join on Zoom stays in meeting_zoom. Good to know is shown from one
+        // day until another, or always where neither is given.
+        """
+        create table meetings (
+            held_on date primary key,
+            kind text not null default 'board' check (kind in ('board', 'annual', 'nominations')),
+            starts time,
+            line text,
+            place text,
+            earlier text,
+            email text,
+            raised text,
+            form text,
+            package text,
+            agenda jsonb,
+            decided jsonb,
+            parts jsonb,
+            changed_at timestamptz not null default now()
+        );
+        create table usual_agenda (
+            kind text primary key check (kind = 'board'),
+            items jsonb not null
+        );
+        create table good_to_know (
+            id bigserial primary key,
+            title text not null,
+            body text not null,
+            shows_from date,
+            shows_until date,
+            created_at timestamptz not null default now()
+        );
+        insert into good_to_know (title, body) values
+            ('You can go to a Board meeting on Zoom.', 'The dates are on the calendar here, with the link once you’re signed in.');
+        """,
     ];
 
     /// <summary>

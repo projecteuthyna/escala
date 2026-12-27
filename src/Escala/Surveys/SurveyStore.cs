@@ -94,6 +94,33 @@ public sealed class SurveyStore(NpgsqlDataSource database)
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Opens a new question on the home page and closes the ones that were open there.
+    /// False where the name is taken, and then nothing changes.
+    /// </summary>
+    public async Task<bool> AskOnHomeAsync(string slug, SurveyDefinition definition, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using (var make = new NpgsqlCommand(
+            "insert into surveys (slug, definition, state, opened_at, home) values ($1, $2, 'open', now(), true) on conflict (slug) do nothing", connection))
+        {
+            make.Parameters.AddWithValue(slug);
+            make.Parameters.AddWithValue(NpgsqlDbType.Jsonb, SurveyRules.Write(definition));
+            if (await make.ExecuteNonQueryAsync(cancellationToken) == 0)
+            {
+                return false;
+            }
+        }
+        await using (var close = new NpgsqlCommand("update surveys set state = 'closed', closed_at = now() where home and state = 'open' and slug <> $1", connection))
+        {
+            close.Parameters.AddWithValue(slug);
+            await close.ExecuteNonQueryAsync(cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     /// <summary>Opens a survey, closes it, or takes it back to a draft.</summary>
     public async Task SetStateAsync(string slug, string state, CancellationToken cancellationToken)
     {

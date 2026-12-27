@@ -5,7 +5,7 @@
 
 import Link from 'next/link';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { type HomeQuestion, send } from '../api';
+import { type GoodToKnow, type HomeQuestion, send } from '../api';
 import { IconPlus } from '../../design/components/Icons.jsx';
 import { Button, Composer, DateCard, Scrollwork, Sheet } from '../../design/components/index.js';
 import { type Listed, lineOf, meetingHref, monthOf, nameOf } from '../meetings';
@@ -150,8 +150,8 @@ function QuestionBox({ asked, who }: { asked: HomeQuestion; who: Who }) {
   );
 }
 
-/** `soon` is the dates to show, the nearest first. With no question, the suggestion box is on the cover. */
-export function Home({ who, question, rooms, soon, now }: { who: Who; question: HomeQuestion | null; rooms: StandingRoom[]; soon: Listed[]; now: Date }) {
+/** `soon` is the dates to show, the nearest first. With no question, the suggestion box is on the cover. `know` is left out when there is nothing to say. */
+export function Home({ who, question, rooms, know, soon, now }: { who: Who; question: HomeQuestion | null; rooms: StandingRoom[]; know: GoodToKnow | null; soon: Listed[]; now: Date }) {
   return (
     <main className="home">
       <div className="home-cover es-cobalt">
@@ -181,16 +181,20 @@ export function Home({ who, question, rooms, soon, now }: { who: Who; question: 
             </li>
           </ul>
         </section>
-        <div className={question ? 'home-two' : undefined}>
-          {question ? <section aria-labelledby="box"><h2 id="box">The suggestion box is open.</h2><SuggestionBox /></section> : null}
-          <section aria-labelledby="know">
-            <h2 id="know">Good to know</h2>
-            <Sheet as="div" className="home-know">
-              <h3>You can go to a Board meeting on Zoom.</h3>
-              <p>The dates are on the calendar here, with the link once you’re signed in.</p>
-            </Sheet>
-          </section>
-        </div>
+        {question || know ? (
+          <div className={question && know ? 'home-two' : undefined}>
+            {question ? <section aria-labelledby="box"><h2 id="box">The suggestion box is open.</h2><SuggestionBox /></section> : null}
+            {know ? (
+              <section aria-labelledby="know">
+                <h2 id="know">Good to know</h2>
+                <Sheet as="div" className="home-know">
+                  <h3>{know.title}</h3>
+                  <p>{know.body}</p>
+                </Sheet>
+              </section>
+            ) : null}
+          </div>
+        ) : null}
         {soon.length > 0 ? (
           <section aria-labelledby="soon">
             <h2 id="soon">Coming up</h2>
