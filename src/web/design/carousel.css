@@ -1,0 +1,21 @@
+/* A row of cards that runs off its edge. Inside a Band it starts where the
+   app's name does; anywhere else it starts at its own edge. The space under
+   the row and at its ends is for the cards' shadows, which the scroller would
+   otherwise cut. */
+.es-carousel { position: relative; container-type: inline-size; margin-inline: calc(-1 * var(--space-4)); }
+.es-band__over > .es-carousel { margin-inline: 0; }
+.es-carousel__row { display: grid; grid-auto-flow: column; grid-auto-columns: 19.25rem; justify-content: start; gap: var(--space-3); list-style: none; margin: -4px 0 -3.5rem; padding: 4px var(--es-inset, var(--space-4)) 3.5rem;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--es-inset, var(--space-4)); }
+.es-carousel__row::-webkit-scrollbar { display: none; }
+.es-carousel__row > li { display: grid; min-width: 0; scroll-snap-align: start; }
+.es-carousel__go { position: absolute; top: calc(50% - var(--control-lg) / 2); z-index: 1; display: grid; place-items: center; width: var(--control-lg); height: var(--control-lg); margin: 0; padding: 0;
+  border: 0; border-radius: var(--radius-pill); background: var(--surface-cobalt); color: var(--marble-050); box-shadow: var(--shadow-md); cursor: pointer; }
+.es-carousel__go:hover { background: var(--cobalt-800); }
+.es-carousel__go svg { width: 20px; height: 20px; }
+.es-carousel__go--before { left: var(--space-4); }
+.es-carousel__go--after { right: var(--space-4); }
+/* On a phone the row is moved by hand, and the card that peeks in says so. */
+@container (max-width: 39.99rem) {
+  .es-carousel__row { grid-auto-columns: 15.5rem; }
+  .es-carousel__go { display: none; }
+}

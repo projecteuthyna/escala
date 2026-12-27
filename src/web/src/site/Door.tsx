@@ -11,11 +11,11 @@ import { Door as Way } from '../../design/components/index.js';
 import { type Mine, createPath, refused, signInPath } from '../membership';
 
 /** `mine` is null for someone not signed in, and `path` the page they are on, which is where they come back to. */
-export function Door({ mine, path, title }: { mine: Mine | null; path: string; title: ReactNode }) {
+export function Door({ mine, path, title, children }: { mine: Mine | null; path: string; title: ReactNode; children?: ReactNode }) {
   const router = useRouter();
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!mine) return <Way title={title} signInHref={signInPath(path)} signUpHref={createPath(path)} />;
+  if (!mine) return <Way title={title} signInHref={signInPath(path)} signUpHref={createPath(path)}>{children}</Way>;
 
   const { state } = mine;
   async function enter(code: string): Promise<void> {

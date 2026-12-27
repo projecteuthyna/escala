@@ -5,7 +5,7 @@
 
 import Link from 'next/link';
 import { Contents, Document } from '../../../design/components/index.js';
-import { GOVERNING, type Official as Read, RULES_HREF } from '../../governance';
+import { GOVERNING, HOW_HREF, type Official as Read, RULES_HREF } from '../../governance';
 
 /**
  * `at` is the governing document being read: its own address, or the rules'
@@ -16,7 +16,7 @@ export function Official({ at, rule = false, read }: { at: string; rule?: boolea
   return (
     <main className="gov-role">
       <p className="gov-trail es-value--small">
-        <Link href="/governance" prefetch={false}>Governance</Link> <span aria-hidden="true">/</span>{' '}
+        <Link href={HOW_HREF} prefetch={false}>How it works</Link> <span aria-hidden="true">/</span>{' '}
         {rule ? <Link href={RULES_HREF} prefetch={false}>The rules</Link> : 'The governing documents'}
       </p>
       <div className="gov-frame">

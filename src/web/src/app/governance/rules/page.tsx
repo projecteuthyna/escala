@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Brief, Briefs } from '../../../../design/components/index.js';
-import { RULES_HREF, readRules, ruleHref } from '../../../governance';
+import { HOW_HREF, RULES_HREF, readRules, ruleHref } from '../../../governance';
 import { readRuleList, whoIsHere } from '../../../server/api';
 import { Page } from '../../../site/Page';
 
@@ -15,7 +15,7 @@ export default async function RulesPage() {
   return (
     <Page me={me}>
       <main className="gov-role">
-        <p className="gov-trail es-value--small"><Link href="/governance" prefetch={false}>Governance</Link> <span aria-hidden="true">/</span> The governing documents</p>
+        <p className="gov-trail es-value--small"><Link href={HOW_HREF} prefetch={false}>How it works</Link> <span aria-hidden="true">/</span> The governing documents</p>
         <div className="gov-rules">
           <p className="es-eyebrow">The governing documents</p>
           <h1>The rules</h1>

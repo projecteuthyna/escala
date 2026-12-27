@@ -1,0 +1,201 @@
+using System.Net;
+using System.Net.Http.Json;
+using Escala.Accounts;
+using Escala.Governance;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace Escala.Tests;
+
+/// <summary>
+/// The Board's meetings: what anyone may know of one, and what only a member
+/// does. The meetings and the people are made up. Most of these need a real
+/// Postgres, which ESCALA_TEST_POSTGRES names, as the build does.
+/// </summary>
+public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<MeetingTests.Factory>
+{
+    private const string Kept = """
+        {
+          "usual": [{ "title": "Comments, first", "speak": true }, { "title": "Adjourn" }],
+          "meetings": [
+            { "date": "2031-05-20", "time": "17:00", "place": "The Attic" },
+            { "date": "2031-05-06", "time": "17:00", "place": "The Attic, by the stairs", "earlier": "A made-up committee, 4:00 PM.",
+              "agenda": [{ "title": "Painting the attic", "note": "Two colors." }], "parts": [{ "title": "The paint", "text": "Blue or green." }] },
+            { "date": "2031-04-01", "time": "17:30", "place": "The Attic", "agenda": [{ "title": "Kites" }],
+              "decided": [{ "title": "Kites are allowed", "outcome": "Approved by all" }], "raised": "Someone asked about string." },
+            { "date": "2031-06-03", "time": "17:00", "place": "The Attic" }
+          ]
+        }
+        """;
+
+    public sealed class Factory : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseSetting("SignIn:ClientSecret", "not-a-secret");
+            if (!string.IsNullOrEmpty(MessageTests.Factory.Postgres))
+            {
+                builder.UseSetting("Database:ConnectionString", MessageTests.Factory.Postgres);
+            }
+            var documents = new GovernanceTests.KeptDocuments();
+            documents.Kept["site/meetings.json"] = Kept;
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<IAccountDirectory>(new SignInTests.RecordingDirectory());
+                services.AddSingleton<IDocuments>(documents);
+                services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, MessageTests.NamedSession>("test", null);
+                services.PostConfigure<AuthenticationOptions>(o => o.DefaultAuthenticateScheme = "test");
+            });
+        }
+    }
+
+    private sealed record Listed(string Date, string Time, bool Agenda, bool Zoom, bool Minutes);
+    private sealed record Thing(string Title, string? Note, bool? Speak, string? Outcome);
+    private sealed record Told(string Title, string Text);
+    private sealed record Shown(string Place, string? Earlier, Told[] Parts, Thing[] Agenda, bool Usual, Thing[]? Decided, string? Raised, Zoom? Zoom, bool MayChange);
+    private sealed record Made(string Code);
+
+    private static readonly object Details = new { link = "https://example.zoom.us/j/1?pwd=made.up", number = "000 0000 0000", passcode = "made-up-word", phone = "(253) 555-0100" };
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static void NeedsPostgres() => Assert.SkipWhen(string.IsNullOrEmpty(MessageTests.Factory.Postgres), "ESCALA_TEST_POSTGRES is not set.");
+
+    /// <summary>The browser of someone made up for one test. An admin keeps the meetings.</summary>
+    private HttpClient SignedIn(bool admin = false)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add(MessageTests.NamedSession.Header, $"{Guid.NewGuid()}|Ada {Guid.NewGuid():N}|{(admin ? "admin" : "resident")}");
+        return client;
+    }
+
+    private async Task<HttpClient> Member(bool admin = false)
+    {
+        var made = await (await SignedIn(admin: true).PostAsJsonAsync("/api/membership/kept/invitations", new { max = 1, note = "" }, Ct)).Content.ReadFromJsonAsync<Made>(Ct);
+        var client = SignedIn(admin);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("/api/membership/invitation", new { code = made!.Code }, Ct)).StatusCode);
+        return client;
+    }
+
+    private static async Task<HttpStatusCode> Status(HttpClient client, string path) => (await client.GetAsync($"/api/governance/meetings{path}", Ct)).StatusCode;
+    private static async Task<HttpStatusCode> Keep(HttpClient client, string day, object zoom) =>
+        (await client.PostAsJsonAsync($"/api/governance/meetings/{day}/zoom", zoom, Ct)).StatusCode;
+    private static async Task<Shown> Read(HttpClient client, string day) => (await client.GetFromJsonAsync<Shown>($"/api/governance/meetings/{day}", Ct))!;
+    private static Task<string> Calendar(HttpClient client, string day) => client.GetStringAsync($"/api/governance/meetings/{day}/calendar", Ct);
+
+    [Fact]
+    public async Task Anyone_knows_when_the_meetings_are_and_nothing_of_what_is_in_them()
+    {
+        var said = await factory.CreateClient().GetStringAsync("/api/governance/meetings", Ct);
+        var list = (await factory.CreateClient().GetFromJsonAsync<Listed[]>("/api/governance/meetings", Ct))!;
+
+        Assert.Equal(["2031-04-01", "2031-05-06", "2031-05-20", "2031-06-03"], list.Select(m => m.Date));
+        Assert.Equal(("17:30", true, true), (list[0].Time, list[0].Agenda, list[0].Minutes));
+        Assert.Equal((true, false), (list[1].Agenda, list[1].Minutes));
+        Assert.False(list[2].Agenda);
+        Assert.DoesNotContain("Attic", said);
+        Assert.DoesNotContain("Kites", said);
+        Assert.DoesNotContain("aint", said);
+    }
+
+    [Fact]
+    public async Task Someone_who_is_not_a_member_finds_no_meeting_and_changes_none()
+    {
+        Assert.Equal(HttpStatusCode.NotFound, await Status(factory.CreateClient(), "/2031-05-06"));
+        Assert.Equal(HttpStatusCode.NotFound, await Status(SignedIn(), "/2031-05-06"));
+        Assert.Equal(HttpStatusCode.NotFound, await Keep(factory.CreateClient(), "2031-05-06", Details));
+        Assert.Equal(HttpStatusCode.NotFound, await Keep(SignedIn(), "2031-05-06", Details));
+    }
+
+    [Fact]
+    public async Task A_member_reads_a_meeting_and_the_usual_agenda_until_its_own_is_out()
+    {
+        NeedsPostgres();
+        var member = await Member();
+
+        var next = await Read(member, "2031-05-06");
+        Assert.Equal(("The Attic, by the stairs", false, false), (next.Place, next.Usual, next.MayChange));
+        Assert.Equal(new Thing("Painting the attic", "Two colors.", null, null), Assert.Single(next.Agenda));
+        Assert.Equal(new Told("The paint", "Blue or green."), Assert.Single(next.Parts));
+        var later = await Read(member, "2031-05-20");
+        Assert.True(later.Usual && later.Agenda[0].Speak == true);
+        Assert.Equal("Approved by all", (await Read(member, "2031-04-01")).Decided![0].Outcome);
+        Assert.Equal(HttpStatusCode.NotFound, await Status(member, "/2031-05-07"));
+        Assert.Equal(HttpStatusCode.NotFound, await Keep(member, "2031-05-06", Details));
+    }
+
+    [Fact]
+    public async Task The_zoom_details_an_admin_keeps_are_shown_to_members_and_nobody_else()
+    {
+        NeedsPostgres();
+        var (admin, member) = (await Member(admin: true), await Member());
+        Assert.True((await Read(admin, "2031-05-20")).MayChange);
+
+        Assert.Equal(HttpStatusCode.NoContent, await Keep(admin, "2031-05-20", new { link = "https://example.zoom.us/j/1?pwd=made.up", number = "000 0000 0000", passcode = "made-up-word", phone = "(253) 555-0100", later = true }));
+
+        var zoom = new Zoom("https://example.zoom.us/j/1?pwd=made.up", "000 0000 0000", "made-up-word", "(253) 555-0100");
+        Assert.Equal(zoom, (await Read(member, "2031-05-20")).Zoom);
+        Assert.Equal(zoom, (await Read(member, "2031-06-03")).Zoom);
+        Assert.Null((await Read(member, "2031-04-01")).Zoom);
+
+        // In the calendar: how to join for a member, and the page alone for anyone else.
+        var theirs = (await Calendar(member, "2031-05-20")).Replace("\r\n ", "");
+        Assert.Contains("made-up-word", theirs);
+        Assert.Contains("LOCATION:The Attic\\, Escala", theirs);
+        foreach (var other in new[] { factory.CreateClient(), SignedIn() })
+        {
+            var open = (await Calendar(other, "2031-05-20")).Replace("\r\n ", "");
+            Assert.Contains("DTSTART;TZID=America/Los_Angeles:20310520T170000\r\n", open);
+            Assert.Contains("/governance/meetings/2031-05-20", open);
+            Assert.DoesNotContain("zoom", open);
+            Assert.DoesNotContain("made-up-word", open);
+            Assert.DoesNotContain("Attic", open);
+        }
+        var list = await factory.CreateClient().GetStringAsync("/api/governance/meetings", Ct);
+        Assert.DoesNotContain("zoom.us", list);
+
+        // Taken away again with no link, from this meeting alone.
+        Assert.Equal(HttpStatusCode.NoContent, await Keep(admin, "2031-05-20", new { link = "" }));
+        Assert.Null((await Read(member, "2031-05-20")).Zoom);
+        Assert.NotNull((await Read(member, "2031-06-03")).Zoom);
+        await Keep(admin, "2031-06-03", new { link = "" });
+    }
+
+    [Fact]
+    public async Task Only_a_zoom_link_is_kept_and_only_for_a_meeting_there_is()
+    {
+        NeedsPostgres();
+        var admin = await Member(admin: true);
+
+        Assert.Equal(HttpStatusCode.BadRequest, await Keep(admin, "2031-05-06", new { link = "https://elsewhere.example/j/1" }));
+        Assert.Equal(HttpStatusCode.BadRequest, await Keep(admin, "2031-05-06", new { link = "https://example.zoom.us/j/1", passcode = new string('0', 41) }));
+        Assert.Equal(HttpStatusCode.NotFound, await Keep(admin, "2031-05-07", Details));
+    }
+
+    [Theory]
+    [InlineData("https://zoom.us/j/1", true)]
+    [InlineData("https://us06web.zoom.us/j/1?pwd=a", true)]
+    [InlineData("http://zoom.us/j/1", false)]
+    [InlineData("https://notzoom.us/j/1", false)]
+    [InlineData("https://zoom.us.elsewhere.example/j/1", false)]
+    [InlineData("https://zoom.us@elsewhere.example/", false)]
+    [InlineData("javascript:alert(1)//zoom.us", false)]
+    [InlineData("zoom.us/j/1", false)]
+    public void A_zoom_link_is_one_of_zooms_own(string link, bool expected) => Assert.Equal(expected, Zoom.IsZoomLink(link));
+
+    [Fact]
+    public void A_calendar_line_is_never_longer_than_it_may_be()
+    {
+        var meeting = new Meeting(new(2031, 5, 6), new(17, 0), "The Café; upstairs, at the back", null, null, null, null, null);
+        var text = MeetingCalendar.Write(meeting, "https://escala.example/governance/meetings/2031-05-06", meeting.Place,
+            new("https://example.zoom.us/j/1?pwd=" + new string('é', 90), "", "", ""), DateTimeOffset.UnixEpoch);
+
+        Assert.All(text.Split("\r\n"), line => Assert.True(System.Text.Encoding.UTF8.GetByteCount(line) <= 75, line));
+        Assert.Contains("LOCATION:The Café\\; upstairs\\, at the back\\, Escala", text.Replace("\r\n ", ""));
+        Assert.EndsWith("END:VCALENDAR\r\n", text);
+    }
+}
