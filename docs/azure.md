@@ -164,14 +164,15 @@ The first survey was built into the site before surveys were kept this way.
 table and copies the answers it already had.
 
 A survey's answers and the suggestion box's notes are kept in the
-database with the day they came and nothing about who sent them. Beside
-them is a log: for each thing sent, the time, whether it was a survey or a
+database with the day they came and nothing about who sent them. A list of
+the accounts that have taken each survey, so none takes it twice, says
+nothing about when or what they answered. Beside them is a log: for each thing sent, the time, whether it was a survey or a
 note, whether it was kept or refused, and a name for the address it came
 from. The name is a keyed hash of the address, so the log can count by
 source without holding an address; the key is made by the app and kept in
 the `sealed_keys` table, sealed the same way the session cookie is. A source
 may send ten surveys and thirty notes a day, and a blocked source nothing.
-The log is kept for ninety days.
+The log is kept for ninety days: the service drops older lines every hour.
 
 The suggestion box, the log's counts and the block are at `/results`, and each
 survey's results at `/surveys/<name>/results`, for the accounts that hold the
@@ -244,7 +245,9 @@ in it and the people asked in, who read only what is said after they join. A
 member can be found by name, and by unit if they gave one, and has a profile at
 `/neighbors/` and their account's id. A room's page is at `/rooms/` and its
 id, and its owner can change its name and purpose there. What a blocked person writes is not shown to whoever blocked them.
-Deleting an account deletes what it wrote.
+Anyone
+can delete a message they wrote, for everyone in the conversation. Deleting an account
+deletes what it wrote, and its direct conversations for both people.
 
 Everything is in the `escala` database: `people`, `conversations`, `members`,
 `invitations`, `messages`, `blocks` and `notices`. A row in `notices` is one

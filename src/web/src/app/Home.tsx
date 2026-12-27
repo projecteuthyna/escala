@@ -36,7 +36,7 @@ function SuggestionBox({ title }: { title?: string }) {
       {title ? null : <p className="home-ask"><label htmlFor="note">{SUGGEST}</label></p>}
       <Composer
         id="note" maxLength={4000} placeholder="Write a note." onSend={post} onChange={() => { setProblem(''); setSent(false); }}
-        note={<span role="status" className={sent ? 'home-sent' : undefined}>{sent ? 'Your note is in.' : 'Notes are anonymous.'}</span>}
+        note={<span role="status" className={sent ? 'home-sent' : undefined}>{sent ? 'Your note is in.' : 'Notes are anonymous. To keep yours that way, leave out your name and unit.'}</span>}
       />
       {problem ? <p className="home-failed" role="alert">{problem}</p> : null}
     </Sheet>

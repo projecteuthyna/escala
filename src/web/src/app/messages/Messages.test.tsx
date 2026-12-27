@@ -23,6 +23,7 @@ let sent: Array<{ path: string; body: unknown }>;
 
 beforeEach(() => {
   sent = [];
+  window.history.replaceState(null, '', '/messages');
   pushed.mockClear();
   conversation = {
     id: room, kind: 'room', name: 'Dog owners', purpose: 'Walks and sitters', open: true, role: 'member', readTo: 1, more: false,
@@ -133,4 +134,57 @@ test('Every app is in the frame for everyone, signed in or not, and the account 
   expect(screen.getByRole('link', { name: 'Messages' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Your account, Ada Example' }).getAttribute('href')).toBe('/account');
   expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+});
+
+test('a message of one’s own can be deleted, once it is asked for twice', async () => {
+  HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) { this.open = true; };
+  HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) {
+    this.open = false;
+    (document.activeElement as HTMLElement).blur();
+    this.dispatchEvent(new Event('close'));
+  };
+  conversation.messages.push({ id: 3, kind: 'said', by: ada.id, byName: ada.name, mine: true, text: 'Not me.', at: '2026-06-10T17:01:00Z' });
+  render(<Messages arrived={listing} first={room} />);
+  await screen.findByText('Not me.');
+
+  // Only one's own has the button.
+  await user.click(screen.getByRole('button', { name: 'Delete this message' }));
+  expect(sent.some((s) => s.path.endsWith('/delete'))).toBe(false);
+  await user.click(screen.getByRole('button', { name: 'Delete it' }));
+
+  await waitFor(() => expect(screen.queryByText('Not me.')).toBeNull());
+  expect(sent.map((s) => s.path)).toContain(`/api/messages/conversations/${room}/messages/3/delete`);
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('region', { name: 'What’s been said' })));
+});
+
+test('what a neighbor says while the page is open is there for a screen reader to say', async () => {
+  render(<Messages arrived={listing} first={room} />);
+  await screen.findByText('Anyone walking at six?');
+  const heard = document.querySelector('[aria-live="polite"]');
+  expect(heard?.textContent).toBe('');
+
+  conversation.messages.push({ id: 4, kind: 'said', by: 'g1', byName: 'Grace Example', mine: false, text: 'Or seven?', at: '2026-06-10T17:02:00Z' });
+  document.dispatchEvent(new Event('visibilitychange'));
+
+  await waitFor(() => expect(heard?.textContent).toBe('Grace Example: Or seven?'));
+});
+
+test('a message deleted from an earlier page goes from the screen', async () => {
+  const latest = conversation.messages;
+  let before = [{ ...latest[1]!, id: -1, text: 'Long ago.' }, { ...latest[1]!, id: 0, text: 'A while ago.' }];
+  const plain = fetch;
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (!path.startsWith('/api/messages/conversations/') || init?.method === 'POST') return plain(path, init);
+    const page = path.includes('before=') ? { ...conversation, messages: before, more: false } : { ...conversation, more: true };
+    return new Response(JSON.stringify(page), { status: 200, headers: { 'content-type': 'application/json' } });
+  });
+  render(<Messages arrived={listing} first={room} />);
+  await user.click(await screen.findByRole('button', { name: 'Earlier messages' }));
+  await screen.findByText('Long ago.');
+
+  before = before.slice(1);
+  document.dispatchEvent(new Event('visibilitychange'));
+
+  await waitFor(() => expect(screen.queryByText('Long ago.')).toBeNull());
+  expect(screen.getByText('A while ago.')).toBeTruthy();
 });

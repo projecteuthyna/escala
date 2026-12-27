@@ -269,6 +269,12 @@ public static class Database
         alter table membership_invitations add column made_by uuid;
         create index membership_invitations_made_by on membership_invitations (made_by);
         """,
+        // Which accounts have taken a survey, and no longer when. An answer
+        // carries its day, so a time beside an account could tell whose it was.
+        """
+        alter table survey_takers drop column marked_at;
+        alter table survey_accounts drop column marked_at;
+        """,
     ];
 
     /// <summary>

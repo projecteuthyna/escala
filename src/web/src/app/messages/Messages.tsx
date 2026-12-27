@@ -13,10 +13,12 @@ import {
 } from '../../../design/components/index.js';
 import { read, send } from '../../api';
 import {
-  type Conversation, type Found, type FoundRoom, type Invited, type Listed, type Listing, type Person,
+  type Conversation, type Found, type FoundRoom, type Invited, type Listed, type Listing, type Person, type Said as Message,
   ask, clock, layOut, listWhen, peopleCount, titleOf,
 } from '../../messages';
 import { Av, PeoplePicker } from '../../site/People';
+import { Confirm } from '../../site/Confirm';
+import { TrashGlyph } from '../../site/Profile';
 import { hearChanges, refreshUnread } from '../../site/unread';
 
 const API = '/api/messages';
@@ -30,7 +32,9 @@ function When({ at }: { at: string }) {
   return <>{text}</>;
 }
 
-function Said({ conversation, newAfter, onEarlier }: { conversation: Conversation; newAfter: number | null; onEarlier: () => void }) {
+function Said({ conversation, newAfter, onEarlier, onDelete }: {
+  conversation: Conversation; newAfter: number | null; onEarlier: () => void; onDelete: (message: Message) => void;
+}) {
   const laid = useMemo(() => layOut(conversation.messages, newAfter), [conversation.messages, newAfter]);
   const room = conversation.kind === 'room';
   return (
@@ -47,7 +51,12 @@ function Said({ conversation, newAfter, onEarlier }: { conversation: Conversatio
         if (item.kind === 'joined') return <Marker kind="note" key={item.key}>{item.text}</Marker>;
         return (
           <Turn key={item.key} mine={item.mine} from={room ? item.byName : null} avatar={room ? <Av id={item.by} name={item.byName} size="sm" /> : null} at={clock(item.at)}>
-            {item.said.map((m) => <Bubble key={m.id}>{m.text}</Bubble>)}
+            {item.said.map((m) => (item.mine ? (
+              <Bubble className="msg-own" key={m.id}>
+                {m.text}
+                <IconButton size="sm" icon={<TrashGlyph />} label="Delete this message" onClick={() => onDelete(m)} />
+              </Bubble>
+            ) : <Bubble key={m.id}>{m.text}</Bubble>))}
           </Turn>
         );
       })}
@@ -229,6 +238,11 @@ export function Messages({ arrived, first, start = false }: { arrived: Listing |
   const stick = useRef<'bottom' | 'new' | { from: number } | null>(null);
   const currentRef = useRef(current);
   currentRef.current = current;
+  const shown = useRef(conversation);
+  shown.current = conversation;
+  // What others have just said, for a screen reader to say.
+  const [heard, setHeard] = useState<Message[]>([]);
+  const [deleting, setDeleting] = useState<Message | null>(null);
 
   const refreshList = useCallback(async (): Promise<void> => {
     const now = await read<Listing>(API);
@@ -238,7 +252,14 @@ export function Messages({ arrived, first, start = false }: { arrived: Listing |
 
   /** Reads the latest of a conversation, keeping any earlier pages already on the screen. */
   const refreshConversation = useCallback(async (id: string, opening = false): Promise<void> => {
-    const now = await read<Conversation>(`${API}/conversations/${id}`);
+    let now = await read<Conversation>(`${API}/conversations/${id}`);
+    // Earlier pages on the screen are read again too, since something in them may have been deleted.
+    const oldest = opening || shown.current?.id !== id ? undefined : shown.current.messages[0]?.id;
+    while (now?.more && now.messages[0] && oldest !== undefined && now.messages[0].id > oldest) {
+      const page: Conversation | null = await read<Conversation>(`${API}/conversations/${id}?before=${now.messages[0].id}`);
+      if (!page) break;
+      now = { ...now, messages: [...page.messages, ...now.messages], more: page.more };
+    }
     if (currentRef.current !== id) return;
     if (!now) {
       if (opening) {
@@ -256,11 +277,15 @@ export function Messages({ arrived, first, start = false }: { arrived: Listing |
     } else if (nearEnd) {
       stick.current = 'bottom';
     }
+    const before = shown.current?.id === id ? shown.current.messages.at(-1)?.id ?? 0 : null;
+    const arrived = opening || before === null ? [] : now.messages.filter((m) => m.kind === 'said' && !m.mine && m.id > before);
+    if (arrived.length) setHeard(arrived);
+    const latest = now;
     setConversation((old) => {
-      const firstNow = now.messages[0]?.id;
-      if (opening || !old || old.id !== now.id || firstNow === undefined) return now;
+      const firstNow = latest.messages[0]?.id;
+      if (opening || !old || old.id !== latest.id || firstNow === undefined || !latest.more) return latest;
       const earlier = old.messages.filter((m) => m.id < firstNow);
-      return { ...now, messages: [...earlier, ...now.messages], more: earlier.length ? old.more : now.more };
+      return { ...latest, messages: [...earlier, ...latest.messages], more: earlier.length ? old.more : latest.more };
     });
     const last = now.messages[now.messages.length - 1]?.id ?? 0;
     if (last > now.readTo && document.visibilityState === 'visible') {
@@ -282,6 +307,8 @@ export function Messages({ arrived, first, start = false }: { arrived: Listing |
   // Opening a conversation reads it; its address keeps the place across a reload.
   useEffect(() => {
     setConversation(null);
+    setHeard([]);
+    setDeleting(null);
     if (current) void refreshConversation(current, true);
     window.history.replaceState(null, '', current ? `/messages?c=${current}` : '/messages');
   }, [current, refreshConversation]);
@@ -354,6 +381,22 @@ export function Messages({ arrived, first, start = false }: { arrived: Listing |
     void refreshList();
     return true;
   }
+  /** The question is answered. The button that opened it goes with a deleted message, and the keyboard's place with it. */
+  function asked(): void {
+    setDeleting(null);
+    if (document.activeElement === document.body) scroller.current?.focus();
+  }
+  async function unsay(): Promise<boolean> {
+    if (!current || !deleting) return false;
+    const problem = await send(`${API}/conversations/${current}/messages/${deleting.id}/delete`);
+    // Already gone, from another page of theirs, is as good as deleted.
+    if (problem !== null && problem !== 404) return false;
+    const gone = deleting.id;
+    setConversation((old) => (old ? { ...old, messages: old.messages.filter((m) => m.id !== gone) } : old));
+    setDeleting(null);
+    void refreshList();
+    return true;
+  }
   async function earlier(): Promise<void> {
     const oldest = conversation?.messages[0]?.id;
     if (!conversation || oldest === undefined) return;
@@ -412,7 +455,9 @@ export function Messages({ arrived, first, start = false }: { arrived: Listing |
         <Bar onBack={toList} backLabel="Conversations" leading={<Av id={conversation.with?.id ?? conversation.id} name={title} room={room} />}
           title={title} kind={room ? 'place' : 'name'} line={room ? `${peopleCount(conversation.people.length)}${conversation.purpose ? ` · ${conversation.purpose}` : ''}` : null}
           onOpen={about} openLabel={`${title}, details`} />
-        <Scroll className="msg-said" key={`thread-${conversation.id}`} ref={scroller}><Said conversation={conversation} newAfter={newAfter} onEarlier={() => void earlier()} /></Scroll>
+        <Scroll className="msg-said" key={`thread-${conversation.id}`} ref={scroller} tabIndex={0} role="region" aria-label="What’s been said">
+          <Said conversation={conversation} newAfter={newAfter} onEarlier={() => void earlier()} onDelete={setDeleting} />
+        </Scroll>
         <Write key={`write-${conversation.id}`} to={title} onSend={say} />
       </>
     );
@@ -433,6 +478,11 @@ export function Messages({ arrived, first, start = false }: { arrived: Listing |
       </>
     )}>
       {pane}
+      <div className="msg-heard" aria-live="polite">{heard.map((m) => <p key={m.id}>{m.byName}: {m.text}</p>)}</div>
+      <Confirm open={deleting !== null} title="Delete this message?" keep="Keep it" act="Delete it"
+        failure="The message wasn’t deleted. Try again in a moment." onAct={unsay} onClose={asked}>
+        <p>It’s deleted for everyone in the conversation. Someone may already have read it.</p>
+      </Confirm>
     </Split>
   );
 }
