@@ -112,18 +112,19 @@ test('a neighbor found by unit opens their profile', async () => {
 });
 
 test('what is new shows on Messages from any page, and in the title', async () => {
-  document.title = 'Polls · Inside Escala';
+  document.title = 'Governance · Inside Escala';
   const me = { id: 'a1', name: 'Ada Example', email: 'ada@example.com', results: false, messages: true, membership: false, member: true };
   const { unmount } = render(<Frame me={me}>The page</Frame>);
 
   expect(await screen.findByLabelText('3 new')).toBeTruthy();
-  expect(document.title).toBe('(3) Polls · Inside Escala');
+  expect(document.title).toBe('(3) Governance · Inside Escala');
   unmount();
 });
 
 test('Every app is in the frame for everyone, signed in or not, and the account takes the place of Sign in', () => {
   const { unmount } = render(<Frame me={null}>The page</Frame>);
-  for (const app of ['Messages', 'Governance', 'Polls']) expect(screen.getByRole('link', { name: app })).toBeTruthy();
+  for (const app of ['Messages', 'Governance']) expect(screen.getByRole('link', { name: app })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Polls' })).toBeNull();
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
   expect(screen.queryByText('Membership')).toBeNull();
 

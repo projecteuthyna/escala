@@ -1,14 +1,16 @@
-// The home page: the suggestion box.
+// The home page: the suggestion box, and what is coming up.
 
-import { whoIsHere } from '../server/api';
+import { comingUp } from '../meetings';
+import { listMeetings, whoIsHere } from '../server/api';
 import { Page } from '../site/Page';
-import { Welcome } from './Home';
+import { Home } from './Home';
 
 export default async function HomePage() {
-  const me = await whoIsHere();
+  const [me, list] = await Promise.all([whoIsHere(), listMeetings()]);
+  const now = new Date();
   return (
     <Page me={me}>
-      <Welcome />
+      <Home soon={comingUp(list, now)} now={now} />
     </Page>
   );
 }
