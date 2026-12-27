@@ -237,6 +237,17 @@ public static class Database
             tries int not null default 0
         );
         """,
+        // How to join each Board meeting on Zoom. Only members are shown it.
+        """
+        create table meeting_zoom (
+            meeting_on date primary key,
+            link text not null,
+            number text not null,
+            passcode text not null,
+            phone text not null,
+            changed_at timestamptz not null default now()
+        );
+        """,
     ];
 
     /// <summary>

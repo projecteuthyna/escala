@@ -45,6 +45,7 @@ if (database.Configured)
     builder.Services.AddSingleton<SourceNamer>();
     builder.Services.AddSingleton<MessageStore>();
     builder.Services.AddSingleton<MembershipStore>();
+    builder.Services.AddSingleton<ZoomStore>();
     builder.Services.AddSingleton<MessageHub>();
     builder.Services.AddHostedService<MessageListener>();
     builder.Services.AddOptions<KeyManagementOptions>()
@@ -91,6 +92,7 @@ app.UseAuthorization();
 app.MapSignIn();
 app.MapSurvey();
 app.MapGovernance();
+app.MapMeetings();
 app.MapMembership();
 app.MapMessages();
 

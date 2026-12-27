@@ -19,6 +19,9 @@ export type PageSlug = (typeof PAGES)[number]['slug'];
 
 export const isPage = (slug: string): slug is PageSlug => PAGES.some((page) => page.slug === slug);
 
+/** Where the reference pages begin. */
+export const HOW_HREF = '/governance/how-it-works';
+
 /** Where one of our own pages is. */
 export const pageHref = (slug: PageSlug): string => `/governance/${slug}`;
 

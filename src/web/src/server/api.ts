@@ -3,6 +3,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import type { Asked, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
+import type { Listed as Meet, Meeting } from '../meetings';
 import type { Kept, Mine, Profile } from '../membership';
 import type { Card, Listing, RoomPage } from '../messages';
 
@@ -45,6 +46,12 @@ export const readRuleList = (): Promise<unknown> => ask<unknown>('/api/governanc
 
 /** One rule, or null where there is none by that name for this person. */
 export const readRule = (slug: string): Promise<OfficialPage | null> => ask<OfficialPage>(`/api/governance/rules/${encodeURIComponent(slug)}`);
+
+/** The Board's meetings, as anyone may know of them, in order. */
+export const listMeetings = async (): Promise<Meet[]> => (await ask<Meet[]>('/api/governance/meetings')) ?? [];
+
+/** One meeting as a member sees it, or null for anyone else. */
+export const readMeeting = (date: string): Promise<Meeting | null> => ask<Meeting>(`/api/governance/meetings/${encodeURIComponent(date)}`);
 
 /** This person's conversations, or null where messages are not for them. */
 export const readMessages = (): Promise<Listing | null> => ask<Listing>('/api/messages');

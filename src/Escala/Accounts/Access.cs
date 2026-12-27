@@ -26,6 +26,9 @@ public static class Access
     /// <summary>Saying who is a member.</summary>
     public static bool MayKeepTheMembership(ClaimsPrincipal user) => Holds(user, Roles.Admin);
 
+    /// <summary>Saying how to join a Board meeting on Zoom.</summary>
+    public static bool MayKeepTheMeetings(ClaimsPrincipal user) => Holds(user, Roles.Admin);
+
     private static bool SignedIn(ClaimsPrincipal user) => user.Identity?.IsAuthenticated == true;
 
     private static bool Holds(ClaimsPrincipal user, string role) => SignedIn(user) && user.HasClaim(SignIn.Claims.Role, role);

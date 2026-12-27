@@ -1,0 +1,15 @@
+/* Something with a date, on a raised card. */
+.es-datecard { display: flex; align-items: center; gap: var(--space-4); width: 100%; min-width: 0; min-height: 7rem; margin: 0; padding: var(--space-4) var(--space-5);
+  border: 0; border-radius: var(--radius-xl); background: var(--surface-raised); box-shadow: var(--shadow-md); font: inherit; color: inherit; text-align: left; text-decoration: none; cursor: pointer;
+  transition: box-shadow var(--dur) var(--ease-standard); }
+.es-datecard:hover { box-shadow: var(--shadow-md-active); color: inherit; }
+/* The edge is drawn over the card, so nothing in it moves when it opens. */
+.es-datecard[aria-current] { box-shadow: var(--shadow-lg), inset 0 0 0 var(--border-thick) var(--accent); }
+.es-datecard:focus-visible { outline: none; border-radius: var(--radius-xl); box-shadow: var(--shadow-md), inset 0 0 0 var(--border-thick) var(--accent), var(--ring); }
+.es-datecard__date { flex: none; width: 3.25rem; text-align: center; font: var(--weight-regular) var(--text-2xl)/1 var(--font-serif); font-variant-numeric: lining-nums; color: var(--surface-cobalt); }
+.es-datecard__date small { display: block; margin-bottom: 4px; font: var(--weight-medium) var(--text-xs)/1 var(--font-sans); color: var(--text-muted); }
+.es-datecard__date--month { font-size: var(--text-xl); }
+.es-datecard__words { flex: 1; min-width: 0; }
+.es-datecard__title { display: block; font: var(--weight-medium) var(--text-lg)/1.2 var(--font-serif); color: var(--text-strong); }
+.es-datecard__line { display: block; margin-top: 3px; font: var(--font-small); line-height: 1.35; color: var(--text-muted); }
+@container (max-width: 39.99rem) { .es-datecard { min-height: 6rem; padding: var(--space-3) var(--space-4); } }
