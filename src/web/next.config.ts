@@ -20,6 +20,8 @@ const firstSurvey = '/surveys/resident-app';
 const config: NextConfig = {
   // A self-contained server, copied into the image without node_modules.
   output: 'standalone',
+  // The words of the pages about the site are read when a page is asked for, so they go along.
+  outputFileTracingIncludes: { '/*': ['./text/*.md'] },
   poweredByHeader: false,
   // `npm run check` checks the types; the build does not do it a second time.
   typescript: { ignoreBuildErrors: true },
