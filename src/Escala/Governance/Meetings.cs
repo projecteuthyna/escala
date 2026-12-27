@@ -11,7 +11,7 @@ public sealed record Item(string Title, string? Note, bool? Speak, string? Outco
 public sealed record Part(string Title, string Text);
 
 /// <summary>A Board meeting as it is kept. The minutes are in once there is a list of what was decided.</summary>
-public sealed record Meeting(DateOnly Date, TimeOnly Time, string Place, string? Earlier, Part[]? Parts, Item[]? Agenda, Item[]? Decided, string? Raised);
+public sealed record Meeting(DateOnly Date, TimeOnly Time, string Place, string? Earlier, Part[]? Parts, Item[]? Agenda, Item[]? Decided, string? Raised, Zoom? Zoom = null);
 
 /// <summary>The Board's meetings, and the agenda one has until its own is out.</summary>
 public sealed record MeetingList(Item[] Usual, Meeting[] Meetings)
@@ -27,7 +27,7 @@ public sealed record MeetingList(Item[] Usual, Meeting[] Meetings)
 }
 
 /// <summary>How to join a meeting on Zoom.</summary>
-public sealed record Zoom(string Link, string Number, string Passcode, string Phone)
+public sealed record Zoom(string Link, string Number = "", string Passcode = "", string Phone = "")
 {
     public const int LongestLink = 500;
     public const int LongestDetail = 40;
@@ -38,47 +38,38 @@ public sealed record Zoom(string Link, string Number, string Passcode, string Ph
         && (to.Host == "zoom.us" || to.Host.EndsWith(".zoom.us", StringComparison.Ordinal));
 }
 
-/// <summary>How to join each meeting on Zoom, by the meeting's day.</summary>
+/// <summary>
+/// What an admin has put in about joining a meeting on Zoom, by the meeting's day. It is used in place of what
+/// the list of meetings says, and with no link it says there is no way to join.
+/// </summary>
 public sealed class ZoomStore(NpgsqlDataSource database)
 {
-    public async Task<HashSet<DateOnly>> DaysAsync(CancellationToken cancellationToken)
+    public async Task<Dictionary<DateOnly, Zoom>> ReadAsync(CancellationToken cancellationToken)
     {
-        await using var command = database.CreateCommand("select meeting_on from meeting_zoom");
+        await using var command = database.CreateCommand("select meeting_on, link, number, passcode, phone from meeting_zoom");
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var days = new HashSet<DateOnly>();
+        var kept = new Dictionary<DateOnly, Zoom>();
         while (await reader.ReadAsync(cancellationToken))
         {
-            days.Add(reader.GetFieldValue<DateOnly>(0));
+            kept[reader.GetFieldValue<DateOnly>(0)] = new(reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4));
         }
-        return days;
+        return kept;
     }
 
-    public async Task<Zoom?> FindAsync(DateOnly day, CancellationToken cancellationToken)
+    /// <summary>Keeps the same details for each of these days, in place of what was there.</summary>
+    public async Task KeepAsync(DateOnly[] days, Zoom zoom, CancellationToken cancellationToken)
     {
-        await using var command = database.CreateCommand("select link, number, passcode, phone from meeting_zoom where meeting_on = $1");
-        command.Parameters.AddWithValue(day);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        return await reader.ReadAsync(cancellationToken) ? new Zoom(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3)) : null;
-    }
-
-    /// <summary>Keeps the same details for each of these days, in place of what was there. With none, takes away what was there.</summary>
-    public async Task KeepAsync(DateOnly[] days, Zoom? zoom, CancellationToken cancellationToken)
-    {
-        await using var command = database.CreateCommand(zoom is null
-            ? "delete from meeting_zoom where meeting_on = any($1)"
-            : """
-              insert into meeting_zoom (meeting_on, link, number, passcode, phone) select day, $2, $3, $4, $5 from unnest($1) day
-              on conflict (meeting_on) do update set
-                  link = excluded.link, number = excluded.number, passcode = excluded.passcode, phone = excluded.phone, changed_at = now()
-              """);
+        await using var command = database.CreateCommand(
+            """
+            insert into meeting_zoom (meeting_on, link, number, passcode, phone) select day, $2, $3, $4, $5 from unnest($1) day
+            on conflict (meeting_on) do update set
+                link = excluded.link, number = excluded.number, passcode = excluded.passcode, phone = excluded.phone, changed_at = now()
+            """);
         command.Parameters.AddWithValue(days);
-        if (zoom is not null)
-        {
-            command.Parameters.AddWithValue(zoom.Link);
-            command.Parameters.AddWithValue(zoom.Number);
-            command.Parameters.AddWithValue(zoom.Passcode);
-            command.Parameters.AddWithValue(zoom.Phone);
-        }
+        command.Parameters.AddWithValue(zoom.Link);
+        command.Parameters.AddWithValue(zoom.Number);
+        command.Parameters.AddWithValue(zoom.Passcode);
+        command.Parameters.AddWithValue(zoom.Phone);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 }

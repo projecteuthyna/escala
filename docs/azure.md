@@ -201,14 +201,15 @@ A page whose document isn't in the container is not found.
 
 `site/meetings.json` is the Board's meetings: `{"usual": [item], "meetings":
 [{"date", "time", "place", "earlier", "parts", "agenda", "decided",
-"raised"}]}`, with the time as Seattle keeps it. An item is `{"title", "note",
+"raised", "zoom"}]}`, with the time as Seattle keeps it. An item is `{"title", "note",
 "speak", "outcome"}`. `usual` is the agenda a meeting shows until it has one of
 its own, and the minutes are in once it has `decided`. `/governance` opens on
 the next meeting, and on `/governance/how-it-works` where there is none.
 Anyone may know that there is a meeting, when it is, and whether its agenda,
 a way to join on Zoom and its minutes are there. The rest is sent to members
-only. How to join on Zoom isn't in the file: an admin puts it in on the
-meeting's page, and it is in the `escala` database, in `meeting_zoom`.
+only. `zoom` is how to join on Zoom: `{"link", "number", "passcode",
+"phone"}`. What an admin puts in on the meeting's page is used in its place,
+and is in the `escala` database, in `meeting_zoom`.
 
 Our own pages, the ones under `site/roles/`, are Markdown, and a page's first
 heading is its title.

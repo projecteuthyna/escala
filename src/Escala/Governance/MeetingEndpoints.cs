@@ -20,23 +20,24 @@ public static class MeetingEndpoints
     {
         var meetings = app.MapGroup("/api/governance/meetings").WithMetadata(new RequestSizeLimitAttribute(16 * 1024));
 
-        static Task<MeetingList> Read(HttpContext context, CancellationToken cancellationToken) =>
-            MeetingList.ReadAsync(context.RequestServices.GetService<IDocuments>(), cancellationToken);
+        // The meetings as they are kept, each with what an admin has since put in about Zoom.
+        static async Task<MeetingList> Read(HttpContext context, CancellationToken cancellationToken)
+        {
+            var list = await MeetingList.ReadAsync(context.RequestServices.GetService<IDocuments>(), cancellationToken);
+            var changed = context.RequestServices.GetService<ZoomStore>() is { } store ? await store.ReadAsync(cancellationToken) : [];
+            return list with { Meetings = [.. list.Meetings.Select(m => m with { Zoom = changed.GetValueOrDefault(m.Date, m.Zoom!) is { Link.Length: > 0 } zoom ? zoom : null })] };
+        }
 
         static async Task<bool> IsMember(HttpContext context, CancellationToken cancellationToken) =>
             SurveyEndpoints.AccountOf(context.User) is { } account
             && context.RequestServices.GetService<MembershipStore>() is { } membership
             && await membership.NameOfMemberAsync(account, cancellationToken) is not null;
 
-        static async Task<Zoom?> ZoomFor(DateOnly day, HttpContext context, CancellationToken cancellationToken) =>
-            context.RequestServices.GetService<ZoomStore>() is { } store ? await store.FindAsync(day, cancellationToken) : null;
-
         // For everyone, signed in or not.
         meetings.MapGet("", async (HttpContext context, CancellationToken cancellationToken) =>
         {
             var list = await Read(context, cancellationToken);
-            var zoom = context.RequestServices.GetService<ZoomStore>() is { } store ? await store.DaysAsync(cancellationToken) : [];
-            return list.Meetings.Select(m => new Listed(m.Date, $"{m.Time:HH:mm}", m.Agenda is not null, zoom.Contains(m.Date), m.Decided is not null));
+            return list.Meetings.Select(m => new Listed(m.Date, $"{m.Time:HH:mm}", m.Agenda is not null, m.Zoom is not null, m.Decided is not null));
         });
 
         // For members. To anyone else there is nothing here.
@@ -50,7 +51,7 @@ public static class MeetingEndpoints
             return list.Meetings.FirstOrDefault(m => m.Date == day) is not { } meeting
                 ? Results.NotFound()
                 : Results.Ok(new Shown(meeting.Place, meeting.Earlier, meeting.Parts ?? [], meeting.Agenda ?? list.Usual, meeting.Agenda is null,
-                    meeting.Decided, meeting.Raised, await ZoomFor(day, context, cancellationToken), Access.MayKeepTheMeetings(context.User)));
+                    meeting.Decided, meeting.Raised, meeting.Zoom, Access.MayKeepTheMeetings(context.User)));
         });
 
         // The same address for everyone. Where the meeting is, and how to join it, go only into a member's copy.
@@ -62,7 +63,7 @@ public static class MeetingEndpoints
             }
             var member = await IsMember(context, cancellationToken);
             var page = $"{context.Request.Scheme}://{context.Request.Host}/governance/meetings/{day:yyyy-MM-dd}";
-            var text = MeetingCalendar.Write(meeting, page, member ? meeting.Place : null, member ? await ZoomFor(day, context, cancellationToken) : null, DateTimeOffset.UtcNow);
+            var text = MeetingCalendar.Write(meeting, page, member ? meeting.Place : null, member ? meeting.Zoom : null, DateTimeOffset.UtcNow);
             return Results.File(Encoding.UTF8.GetBytes(text), "text/calendar; charset=utf-8", $"escala-board-meeting-{day:yyyy-MM-dd}.ics");
         });
 
@@ -87,7 +88,7 @@ public static class MeetingEndpoints
             {
                 return Results.BadRequest();
             }
-            await store.KeepAsync(given.Later == true ? [.. all.Where(d => d >= day)] : [day], zoom.Link.Length > 0 ? zoom : null, cancellationToken);
+            await store.KeepAsync(given.Later == true ? [.. all.Where(d => d >= day)] : [day], zoom.Link.Length > 0 ? zoom : new(""), cancellationToken);
             return Results.NoContent();
         });
     }

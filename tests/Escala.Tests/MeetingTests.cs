@@ -27,7 +27,8 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
               "agenda": [{ "title": "Painting the attic", "note": "Two colors." }], "parts": [{ "title": "The paint", "text": "Blue or green." }] },
             { "date": "2031-04-01", "time": "17:30", "place": "The Attic", "agenda": [{ "title": "Kites" }],
               "decided": [{ "title": "Kites are allowed", "outcome": "Approved by all" }], "raised": "Someone asked about string." },
-            { "date": "2031-06-03", "time": "17:00", "place": "The Attic" }
+            { "date": "2031-06-03", "time": "17:00", "place": "The Attic" },
+            { "date": "2031-05-13", "time": "17:00", "place": "The Attic", "zoom": { "link": "https://example.zoom.us/j/9", "passcode": "made-up-list" } }
           ]
         }
         """;
@@ -93,10 +94,10 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
         var said = await factory.CreateClient().GetStringAsync("/api/governance/meetings", Ct);
         var list = (await factory.CreateClient().GetFromJsonAsync<Listed[]>("/api/governance/meetings", Ct))!;
 
-        Assert.Equal(["2031-04-01", "2031-05-06", "2031-05-20", "2031-06-03"], list.Select(m => m.Date));
+        Assert.Equal(["2031-04-01", "2031-05-06", "2031-05-13", "2031-05-20", "2031-06-03"], list.Select(m => m.Date));
         Assert.Equal(("17:30", true, true), (list[0].Time, list[0].Agenda, list[0].Minutes));
         Assert.Equal((true, false), (list[1].Agenda, list[1].Minutes));
-        Assert.False(list[2].Agenda);
+        Assert.False(list[3].Agenda);
         Assert.DoesNotContain("Attic", said);
         Assert.DoesNotContain("Kites", said);
         Assert.DoesNotContain("aint", said);
@@ -163,6 +164,28 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
         Assert.Null((await Read(member, "2031-05-20")).Zoom);
         Assert.NotNull((await Read(member, "2031-06-03")).Zoom);
         await Keep(admin, "2031-06-03", new { link = "" });
+    }
+
+    [Fact]
+    public async Task The_list_says_how_to_join_until_an_admin_does()
+    {
+        NeedsPostgres();
+        var (admin, member) = (await Member(admin: true), await Member());
+        await using (var clear = factory.Services.GetRequiredService<Npgsql.NpgsqlDataSource>().CreateCommand("delete from meeting_zoom where meeting_on = '2031-05-13'"))
+        {
+            await clear.ExecuteNonQueryAsync(Ct);
+        }
+        var listed = new Zoom("https://example.zoom.us/j/9", "", "made-up-list");
+
+        Assert.Equal(listed, (await Read(member, "2031-05-13")).Zoom);
+        Assert.DoesNotContain("zoom.us", await factory.CreateClient().GetStringAsync("/api/governance/meetings", Ct));
+        Assert.DoesNotContain("made-up-list", await Calendar(SignedIn(), "2031-05-13"));
+
+        await Keep(admin, "2031-05-13", new { link = "https://example.zoom.us/j/10" });
+        Assert.Equal("https://example.zoom.us/j/10", (await Read(member, "2031-05-13")).Zoom!.Link);
+        // Taken down, it stays down, whatever the list says.
+        await Keep(admin, "2031-05-13", new { link = "" });
+        Assert.Null((await Read(member, "2031-05-13")).Zoom);
     }
 
     [Fact]
