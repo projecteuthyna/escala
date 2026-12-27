@@ -260,9 +260,18 @@ which hands every client the same public client, `/api/connector/authorize`,
 which redirects to Entra's, and `/api/connector/token`, which is Entra's with
 `resource` taken out.
 
-`Connector` in `src/Escala/appsettings.json` names the tenant, the connector's
-app and the public client. While it names none, the service has no connector
-and `/mcp` is not found.
+The connector's app is `inside-escala-mcp` (client ID
+`5850e5fa-2ce8-44c0-a6d6-2c29c783ae67`), with the scope `access_as_user` and
+the role `Content.Write`, and assignment is required, so only a principal that
+holds the role gets a token. The public client is `inside-escala-mcp-client`
+(client ID `b5e351ee-fe17-45f0-a45d-01c9f09aa2a9`), pre-authorized on that
+scope. A callback a client uses has to be a redirect URI on it, in its
+public-client platform, and in `ConnectorSignIn.RedirectUris`. `Connector` in
+`src/Escala/appsettings.json` names the tenant and the two apps; a service
+with no `Connector` has no connector, and `/mcp` is not found.
+
+To connect Claude, add a custom connector with the address
+`https://insideescala.com/mcp` and nothing else.
 
 ## Messages
 
