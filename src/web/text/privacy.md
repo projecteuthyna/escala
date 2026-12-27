@@ -1,0 +1,112 @@
+# Privacy
+
+Inside Escala is run by Project Euthyna, Inc. (“we”, “us”). This page says what we keep about you, who can see it, and how long it stays.
+
+## The short version
+
+- There are no ads, and we don’t sell your information. We don’t use analytics or let anyone track you here.
+- Your profile and what you say in rooms are for people who have joined Inside Escala.
+- We can read private messages, but we don’t as a matter of course. We say below when we would.
+- Survey answers and suggestions are kept without your name.
+- You can delete your account at any time.
+
+## What other people see
+
+**Your profile.** Anyone who has joined with an invitation can see your name and whatever else you add: your unit, email, phone number and a line about you. They can find you by your name or unit. Only your name is required.
+
+**Rooms.** Anyone who has joined Inside Escala can join an open room and read what was said before. That can include Board members and people who work for the management company. In a room by invitation, people see only what’s said after they join. What’s said in rooms is for Inside Escala. We won’t publish it or use it anywhere else.
+
+**Private messages.** Private messages are meant for the people in them. We don’t read them as a matter of course, but they aren’t secret from us: the people and AI agents who work for us are technically able to. We’d look only if:
+
+- someone in the conversation asks us to
+- we need to fix something that’s broken
+- we believe someone may be in danger, or the site is being abused
+- the law requires it.
+
+When we do look, we read no more than we need to.
+
+The people you write to can always share what you wrote.
+
+## Surveys and suggestions
+
+Survey answers, and answers to the question on the home page, are kept with the day they came and not your name. If you’re signed in, we also keep a list of who has answered, so nobody answers twice. It doesn’t say when or what you answered.
+
+Suggestions are kept with the day they came and not your name. We may summarize what people are asking for. We won’t quote your note, and we do our best to leave out anything that could identify you. If you want to stay anonymous, leave your name and unit out of it.
+
+To stop misuse, we keep a separate log of when answers and suggestions arrive. It has a scrambled code in place of the network address each came from, and nothing that was written. Our server logs also record visits, as the table below says. We don’t use either one to work out who sent an answer or a suggestion.
+
+## What we keep
+
+| What | Why | How long |
+|---|---|---|
+| Your name, your email address and an account number, from when you sign in | To know it’s you, and to reach you | Until you delete your account |
+| When you joined, the invitation you used and who passed it to you | To know how people came in | Until you delete your account |
+| Your profile, and changes to your name or unit | To show neighbors who you are, and to notice misuse | Until you delete your account |
+| Your messages, the rooms you’re in, how far you’ve read, and who you’ve blocked | To run Messages | Until you delete the message or your account |
+| Survey answers and suggestions | To learn what people want | As long as they’re useful; we don’t keep your name with them |
+| The list of who has answered a survey | So nobody answers twice | Until you delete your account |
+| The log of answers and suggestions | To stop misuse | 90 days |
+| Server logs: technical records of visits, which may include your network address | To keep the site working and secure | 30 days |
+| Email you send us | To answer you | 2 years |
+
+We never see or keep a password. You sign in with a code sent to your email, or through a company such as Google.
+
+## Cookies
+
+We use only the cookies the site needs:
+
+- one that keeps you signed in, for 14 days after you were last here
+- one for each survey or question you’ve answered, so you aren’t asked again, for about 13 months
+- a few that last only while you’re signing in.
+
+Microsoft, and Google if you use it, set their own cookies on their sign-in pages.
+
+## Who else gets it
+
+We don’t give messages or anything else about you to anyone else, including the Board and the management company, unless the law requires it. In an emergency, where someone could die or be seriously hurt, we may give the police or other emergency services what they need to help. If we’re made to hand over something about you, we’ll tell you first if we’re allowed to.
+
+These companies handle information for us:
+
+- **Microsoft** hosts the site and its database, runs sign-in, carries our email and provides AI agents that work for us.
+- **Anthropic** provides AI agents that work for us.
+- **Google** signs you in, if you choose to use it.
+
+If Project Euthyna is sold or Inside Escala moves to another company, your information may go with it, but only if the new company agrees in writing to keep to this page. We’ll tell you first, so that you can delete your account if you’d rather.
+
+## Deleting messages and your account
+
+You can delete a message you wrote, and it’s deleted for everyone in the conversation.
+
+You can delete your account from your account page. That deletes your profile and your messages. If you started a room that others are still in, the room stays, with the name and description you gave it. Your private conversations are deleted for the other person too.
+
+Deleted information can stay in backups for up to 30 days. Survey answers and suggestions stay, because we don’t keep your name with them.
+
+If we close your account, we delete your profile. Your sign-in stays, and so do your messages, with your name on them, until you delete your account or ask us to.
+
+## Your choices
+
+You can change your profile at any time. You can also ask us what we hold about you, ask for a copy, or ask us to correct or delete it. Write to [hello@insideescala.com](mailto:hello@insideescala.com). We’ll answer within 45 days, and we won’t treat you differently for asking. If we say no, you can write back and ask us to look again.
+
+## Keeping it safe
+
+Your information is encrypted on its way to us and where it’s stored. We limit access to the people and AI agents who need it to run, support or protect Inside Escala. No system is perfectly safe. If something goes wrong and your information is affected, we’ll tell you as the law requires.
+
+## Age
+
+Inside Escala is for people 18 and over. If you think someone younger has an account, tell us and we’ll delete it.
+
+## Changes
+
+If we change this page in a way that matters, we’ll say so on Inside Escala at least 30 days before it takes effect.
+
+## Contact
+
+Project Euthyna, Inc.\
+1920 4th Ave, Unit 1609, Seattle, WA 98101\
+[hello@insideescala.com](mailto:hello@insideescala.com)
+
+## History
+
+| Version | Effective | What changed |
+|---|---|---|
+| 1.0 | December 27, 2026 | First published |

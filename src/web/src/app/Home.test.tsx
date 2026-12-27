@@ -95,7 +95,7 @@ test('a room leads to its page, and with no question the suggestion box is on th
 
 test('a note is sent, and the box says it is in', async () => {
   render(home());
-  expect(screen.getByRole('status').textContent).toBe('Notes are anonymous. To keep yours that way, leave out your name and unit.');
+  expect(screen.getByRole('status').textContent).toBe('We don’t keep your name with your note. To stay anonymous, leave out your name and unit.');
   const box = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'What would make living at Escala better?' });
   await user.type(box, 'More benches.');
   await user.click(screen.getByRole('button', { name: 'Send' }));

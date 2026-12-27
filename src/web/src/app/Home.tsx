@@ -36,7 +36,7 @@ function SuggestionBox({ title }: { title?: string }) {
       {title ? null : <p className="home-ask"><label htmlFor="note">{SUGGEST}</label></p>}
       <Composer
         id="note" maxLength={4000} placeholder="Write a note." onSend={post} onChange={() => { setProblem(''); setSent(false); }}
-        note={<span role="status" className={sent ? 'home-sent' : undefined}>{sent ? 'Your note is in.' : 'Notes are anonymous. To keep yours that way, leave out your name and unit.'}</span>}
+        note={<span role="status" className={sent ? 'home-sent' : undefined}>{sent ? 'Your note is in.' : 'We don’t keep your name with your note. To stay anonymous, leave out your name and unit.'}</span>}
       />
       {problem ? <p className="home-failed" role="alert">{problem}</p> : null}
     </Sheet>
@@ -124,7 +124,7 @@ function QuestionBox({ asked, who }: { asked: HomeQuestion; who: Who }) {
         <div className="home-picks" role="group" aria-labelledby="question">
           {question.options.map((o) => <button key={o.id} type="button" disabled={busy} onClick={() => void answer(o.id)}>{o.label}</button>)}
         </div>
-        <p className="home-quiet">Answers are anonymous.</p>
+        <p className="home-quiet">We don’t keep your name with your answer.</p>
         {problem ? <p className="home-failed" role="alert">{problem}</p> : null}
       </Sheet>
     );

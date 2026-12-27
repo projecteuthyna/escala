@@ -17,7 +17,7 @@ public sealed record Closed(Guid Id, string Name, string Email, string Note, Dat
 /// <summary>A name or a unit that a member changed, until whoever keeps the membership has seen it.</summary>
 public sealed record Change(long Id, Guid Account, string Name, string What, string Was, string Became, DateTimeOffset At);
 
-/// <summary>Someone who came in by an invitation code. The name is empty once their account is gone.</summary>
+/// <summary>Someone who came in by an invitation code. The name is empty once their membership or their account is gone.</summary>
 public sealed record Use(string Name, DateTimeOffset At);
 
 /// <summary>An invitation code, and who has used it. By is the member who made it to pass on, and empty for one made by whoever keeps the membership. Over says why it can no longer be used: full, expired or canceled.</summary>
@@ -31,8 +31,8 @@ public sealed record SignUpLink(string Code, string ExpiresOn, int Left);
 
 public enum Entered { In, Wrong, Spent }
 
-/// <summary>How entering an invitation code went: in, no such code, a code that can no longer be used, too many wrong tries, a member already, or someone whose membership was ended.</summary>
-public enum Invited { In, Wrong, Over, Stopped, Already, Ended }
+/// <summary>How entering an invitation code went: in, no such code, a code that can no longer be used, too many wrong tries, or a member already.</summary>
+public enum Invited { In, Wrong, Over, Stopped, Already }
 
 /// <summary>
 /// Who is a member, and how they came to be one.
@@ -41,8 +41,8 @@ public enum Invited { In, Wrong, Over, Stopped, Already, Ended }
 /// they are. Whoever keeps the membership confirms them outright, or makes
 /// them a code: sent to an address, or left in an envelope. Entering the code
 /// makes them a member. A request can be closed, and the person may ask again.
-/// Someone whose membership was ended comes back only when whoever keeps the
-/// membership lets them.
+/// Ending a membership keeps nothing of it, so an invitation lets the person
+/// back in as it would anyone.
 ///
 /// An invitation code needs no request: whoever enters one is a member at
 /// once, until the code has been used by as many people as it was made for.
@@ -116,7 +116,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         return await command.ExecuteScalarAsync(cancellationToken) as string;
     }
 
-    /// <summary>Asks to become a member. Asking again replaces what was asked before. False for someone who already is one, or whose membership was ended.</summary>
+    /// <summary>Asks to become a member. Asking again replaces what was asked before. False for someone who already is one.</summary>
     public async Task<bool> AskAsync(Guid account, string name, string email, string way, string wrote, CancellationToken cancellationToken)
     {
         await using var command = Command(database.CreateCommand(
@@ -126,15 +126,15 @@ public sealed class MembershipStore(NpgsqlDataSource database)
                 name = excluded.name, email = excluded.email, state = 'asking', way = excluded.way, wrote = excluded.wrote, note = '',
                 code = null, code_to = '', code_expires_on = null, code_ready_at = null, code_tries = 0,
                 asked_at = now(), closed_at = null
-            where memberships.state <> 'member' and memberships.note <> 'ended'
+            where memberships.state <> 'member'
             """), account, name, email, way, wrote);
         return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
     }
 
-    /// <summary>Takes back a request, so the person can make another. An ended membership stays ended.</summary>
+    /// <summary>Takes back a request, so the person can make another.</summary>
     public async Task StartOverAsync(Guid account, CancellationToken cancellationToken)
     {
-        await using var command = Command(database.CreateCommand("delete from memberships where account_id = $1 and state <> 'member' and note <> 'ended'"), account);
+        await using var command = Command(database.CreateCommand("delete from memberships where account_id = $1 and state <> 'member'"), account);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
@@ -181,12 +181,9 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         var code = AsKept(written);
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        switch (await Scalar(connection, "select case when note = 'ended' and state = 'closed' then 'ended' else state end from memberships where account_id = $1 for update", cancellationToken, account))
+        if (await Scalar(connection, "select state from memberships where account_id = $1 for update", cancellationToken, account) is "member")
         {
-            case "member":
-                return Invited.Already;
-            case "ended":
-                return Invited.Ended;
+            return Invited.Already;
         }
         if (await Scalar(connection, "select tries from membership_invitation_tries where account_id = $1", cancellationToken, account) is int tries && tries >= MostTries)
         {
@@ -402,20 +399,17 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             where account_id = $1 and state in ('asking', 'code')
             """, cancellationToken, account, note);
 
-    /// <summary>Ends a membership. The person keeps their account, no code lets them back in, and the links they passed on stop working.</summary>
+    /// <summary>Ends a membership, and keeps nothing of it: not their name, their email or their profile. The person keeps their account and what they wrote, and the links they passed on stop working.</summary>
     public async Task<bool> EndAsync(Guid account, CancellationToken cancellationToken)
     {
-        if (!await Changed("update memberships set state = 'closed', note = 'ended', closed_at = now() where account_id = $1 and state = 'member'", cancellationToken, account))
+        if (!await Changed("delete from memberships where account_id = $1 and state = 'member'", cancellationToken, account))
         {
             return false;
         }
+        await Changed("update membership_invitation_uses set account_id = null, name = '' where account_id = $1", cancellationToken, account);
         await Changed("update membership_invitations set canceled_at = now() where made_by = $1 and canceled_at is null", cancellationToken, account);
         return true;
     }
-
-    /// <summary>Lets someone whose membership was ended be a member again.</summary>
-    public Task<bool> LetBackAsync(Guid account, CancellationToken cancellationToken) =>
-        Changed("update memberships set state = 'member', note = '', member_at = now(), closed_at = null where account_id = $1 and state = 'closed' and note = 'ended'", cancellationToken, account);
 
     public Task<bool> SeenAsync(long change, CancellationToken cancellationToken) =>
         Changed("update membership_changes set seen_at = now() where id = $1 and seen_at is null", cancellationToken, change);

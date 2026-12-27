@@ -1,18 +1,23 @@
-// What every page shares: the frame around the apps, and the foot.
+// What every page shares: the frame around the apps, and the foot, which leads
+// to the pages about the site itself.
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { Me } from '../api';
+import { OURS, ourHref } from '../ours';
 import { Frame } from './Frame';
 
 /**
- * A page: the frame, the page's own part, and the address. `plain` is a page
- * that stands by itself, under the word mark alone. `fill` leaves the address
+ * A page: the frame, the page's own part, and the foot. `plain` is a page
+ * that stands by itself, under the word mark alone. `fill` leaves the foot
  * out, for a page that takes the whole window and scrolls inside itself.
  */
 export function Page({ me = null, plain = false, fill = false, children }: { me?: Me | null; plain?: boolean; fill?: boolean; children: ReactNode }) {
   const foot = fill ? null : (
     <footer className="foot">
+      <nav className="foot-links" aria-label="About the site">
+        {OURS.map((each) => <Link key={each.slug} href={ourHref(each.slug)} prefetch={false}>{each.name}</Link>)}
+      </nav>
       <span className="es-value--small">1920 Fourth Avenue · Seattle</span>
     </footer>
   );
