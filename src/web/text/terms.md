@@ -105,6 +105,7 @@ If you believe something here infringes your copyright, write to our copyright a
 
 Copyright Agent, Project Euthyna, Inc.\
 1920 4th Ave, Unit 1609, Seattle, WA 98101\
+(206) 941-4087\
 [hello@insideescala.com](mailto:hello@insideescala.com)
 
 Include:
