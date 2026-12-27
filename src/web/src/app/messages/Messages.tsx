@@ -5,7 +5,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentProps, type FormEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { IconPlus } from '../../../design/components/Icons.jsx';
 import {
   Badge, Bar, Bubble, Button, Composer, Field, IconButton, List, Marker, Options, Row,
@@ -18,6 +18,7 @@ import {
 } from '../../messages';
 import { Av, PeoplePicker } from '../../site/People';
 import { Confirm } from '../../site/Confirm';
+import { NotHereYet } from '../../site/SignUpLink';
 import { TrashGlyph } from '../../site/Profile';
 import { hearChanges, refreshUnread } from '../../site/unread';
 
@@ -122,9 +123,10 @@ function NewMessage({ listing, onNeighbor, onRoom, onJoin, onNewRoom }: {
           <Row key="new" leading={<span className="msg-new"><IconPlus /></span>} title="Start a room" line="Don’t see the one you want?" onClick={onNewRoom} />
         </List>
       )}
-      {people.length ? (
+      {all ? (
         <List label="Neighbors">
           {people.map((p) => <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} line={p.unit ? `Unit ${p.unit}` : null} onClick={() => onNeighbor(p.id)} />)}
+          <NotHereYet key="link" />
         </List>
       ) : null}
     </div>
@@ -214,9 +216,19 @@ function Conversations({ listing, current, typed, found, onOpen, onJoin, onDecli
           ))}
         </List>
       ) : null}
-      {q && mine.length === 0 && people.length === 0 && rooms.length === 0 && found ? <p className="msg-quiet">No neighbors or rooms match.</p> : null}
+      {q && mine.length === 0 && people.length === 0 && rooms.length === 0 && found ? (
+        <>
+          <p className="msg-quiet">No neighbors or rooms match.</p>
+          <List><NotHereYet /></List>
+        </>
+      ) : null}
     </Scroll>
   );
+}
+
+/** The head of what is open: the cobalt goes on across from the list's, with the scrollwork at its end. */
+function Head(props: ComponentProps<typeof Bar>) {
+  return <Bar className="msg-bar es-cobalt" {...props}><Scrollwork className="msg-work" part="top" tone="pale" width={168} /></Bar>;
 }
 
 const EMPTY: Listing = { me: { id: '', name: '' }, conversations: [], invitations: [] };
@@ -436,14 +448,14 @@ export function Messages({ arrived, first, start = false }: { arrived: Listing |
   if (panel === 'new-message') {
     pane = (
       <>
-        <Bar onBack={toList} backLabel="Conversations" title="New message" />
+        <Head onBack={toList} backLabel="Conversations" kind="name" title="New message" />
         <Scroll key="s2"><NewMessage listing={listing} onNeighbor={(id) => void message(id)} onRoom={open} onJoin={(id) => void join(id)} onNewRoom={() => show('new-room')} /></Scroll>
       </>
     );
   } else if (panel === 'new-room') {
     pane = (
       <>
-        <Bar backOn="always" backLabel="Back to the new message" onBack={() => show('new-message')} title="New room" />
+        <Head backOn="always" backLabel="Back to the new message" onBack={() => show('new-message')} kind="name" title="New room" />
         <Scroll key="s3"><NewRoom onStarted={(id) => { void refreshList(); open(id); }} /></Scroll>
       </>
     );
@@ -452,7 +464,7 @@ export function Messages({ arrived, first, start = false }: { arrived: Listing |
     const about = (): void => (room ? router.push(`/rooms/${conversation.id}`) : conversation.with ? seePerson(conversation.with.id) : undefined);
     pane = (
       <>
-        <Bar onBack={toList} backLabel="Conversations" leading={<Av id={conversation.with?.id ?? conversation.id} name={title} room={room} />}
+        <Head onBack={toList} backLabel="Conversations" leading={<Av id={conversation.with?.id ?? conversation.id} name={title} room={room} />}
           title={title} kind={room ? 'place' : 'name'} line={room ? `${peopleCount(conversation.people.length)}${conversation.purpose ? ` · ${conversation.purpose}` : ''}` : null}
           onOpen={about} openLabel={`${title}, details`} />
         <Scroll className="msg-said" key={`thread-${conversation.id}`} ref={scroller} tabIndex={0} role="region" aria-label="What’s been said">
@@ -462,13 +474,18 @@ export function Messages({ arrived, first, start = false }: { arrived: Listing |
       </>
     );
   } else {
-    pane = current ? null : <Scrollwork className="msg-rest" tone="faint" line="Choose a conversation, or use + to start one." />;
+    pane = (
+      <>
+        <div className="es-bar msg-bar es-cobalt"><Scrollwork className="msg-work" part="top" tone="pale" width={168} /></div>
+        {current ? null : <Scrollwork className="msg-rest" tone="faint" line="Choose a conversation, or use + to start one." />}
+      </>
+    );
   }
 
   return (
     <Split as="main" className="msg" show={inPane ? 'main' : 'side'} sideLabel="Conversations" mainLabel="Conversation" side={(
       <>
-        <div className="msg-top">
+        <div className="msg-top es-cobalt">
           <h1 className="msg-title">Messages</h1>
           <IconButton icon={<IconPlus />} label="New message" tone="accent" onClick={() => show('new-message')} />
         </div>

@@ -5,6 +5,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { read } from '../api';
 import { Avatar, Chip, Field, List, Row } from '../../design/components/index.js';
+import { NotHereYet } from './SignUpLink';
 import { type Found, type FoundPerson, type Person, hueOf, initials } from '../messages';
 
 /** A person is round, with their initials; a room is a tile. */
@@ -46,14 +47,15 @@ export function PeoplePicker({ chosen, onChange, label, without = [], autoFocus 
           <Chip key={p.id} leading={<Av id={p.id} name={p.name} size="xs" />} removeLabel={`Remove ${p.name}`} onRemove={() => onChange(chosen.filter((c) => c.id !== p.id))}>{p.name}</Chip>
         ))}
       />
+      {typed.trim() && offered.length === 0 ? <p className="msg-fine">No neighbors match.</p> : null}
       {typed.trim() ? (
         <List className="msg-picks">
           {offered.map((p) => (
             <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} line={p.unit ? `Unit ${p.unit}` : null} onClick={() => { onChange([...chosen, p]); setTyped(''); }} />
           ))}
+          <NotHereYet key="link" then="Then you can invite them." />
         </List>
       ) : null}
-      {typed.trim() && offered.length === 0 ? <p className="msg-fine">No neighbors match.</p> : null}
     </div>
   );
 }

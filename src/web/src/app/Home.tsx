@@ -9,9 +9,10 @@ import { type GoodToKnow, type HomeQuestion, send } from '../api';
 import { IconPlus } from '../../design/components/Icons.jsx';
 import { Button, Composer, DateCard, Scrollwork, Sheet } from '../../design/components/index.js';
 import { type Listed, lineOf, meetingHref, monthOf, nameOf } from '../meetings';
-import { type SignUpLink, createPath, joinPath, signInPath } from '../membership';
+import { createPath, signInPath } from '../membership';
 import { type StandingRoom, ask } from '../messages';
 import { Av } from '../site/People';
+import { LinkToSend, NoLink, useSignUpLink } from '../site/SignUpLink';
 
 /** Someone not signed in, someone who hasn't entered an invitation code, or a member. */
 export type Who = 'out' | 'unfinished' | 'member';
@@ -45,32 +46,12 @@ function SuggestionBox({ title }: { title?: string }) {
 
 /** The link a member passes to a neighbor, made when it is asked for. */
 function PassOn() {
-  const [link, setLink] = useState<SignUpLink | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [copied, setCopied] = useState(false);
-  if (!link) {
-    return (
-      <>
-        <Button size="lg" shape="pill" block disabled={busy} onClick={async () => {
-          setBusy(true);
-          const made = await ask<SignUpLink>('/api/membership/link', {});
-          setLink(made);
-          setFailed(!made);
-          setBusy(false);
-        }}>Get a sign-up link</Button>
-        {failed ? <p className="home-failed" role="alert">There’s no link right now. Try again later.</p> : null}
-      </>
-    );
-  }
-  const address = `${window.location.origin}${joinPath(link.code)}`;
+  const { link, busy, failed, get } = useSignUpLink();
+  if (link) return <LinkToSend link={link} />;
   return (
     <>
-      <div className="home-link">
-        <span>{address.replace(/^https?:\/\//, '').slice(0, -link.code.length)}<wbr /><span className="home-code">{link.code}</span></span>
-        <Button shape="pill" onClick={() => void navigator.clipboard.writeText(address).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'Copied' : 'Copy'}</Button>
-      </div>
-      <p className="home-quiet" role="status">Send it to a neighbor so they can sign up.</p>
+      <Button size="lg" shape="pill" block disabled={busy} onClick={() => void get()}>Get a sign-up link</Button>
+      {failed ? <NoLink /> : null}
     </>
   );
 }
