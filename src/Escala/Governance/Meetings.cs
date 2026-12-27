@@ -8,8 +8,8 @@ namespace Escala.Governance;
 /// <summary>One thing on an agenda, or one thing decided. `Speak` marks a part where owners may.</summary>
 public sealed record Item(string Title, string? Note, bool? Speak, string? Outcome);
 
-/// <summary>Something one meeting has that others don't, such as a vote to go over.</summary>
-public sealed record Part(string Title, string Text);
+/// <summary>Something one meeting has that others don't, such as a vote to go over or what a report says: some words, a list, or both.</summary>
+public sealed record Part(string Title, string? Text, Item[]? Items = null);
 
 /// <summary>The kinds of date there are: a Board meeting, the owners' annual meeting, and the day nominations for the Board close.</summary>
 public static class Kinds
@@ -21,11 +21,12 @@ public static class Kinds
 
 /// <summary>
 /// A meeting as it is kept, or the day nominations close. `Time` and `Place` are missing until they are known, and
-/// `Line` is for everyone. The minutes are in once there is a list of what was decided. `Form` is a file under `site/`.
+/// `Line` is for everyone. The minutes are in once there is a list of what was decided. `Form` and `Package`,
+/// what the directors were sent to read, are files under `site/`.
 /// </summary>
 public sealed record Meeting(
     DateOnly Date, TimeOnly? Time, string? Place, string? Earlier, Part[]? Parts, Item[]? Agenda, Item[]? Decided, string? Raised, Zoom? Zoom = null,
-    string Kind = Kinds.Board, string? Line = null, string? Email = null, string? Form = null);
+    string Kind = Kinds.Board, string? Line = null, string? Email = null, string? Form = null, string? Package = null);
 
 /// <summary>The dates, and the agenda a Board meeting has until its own is out.</summary>
 public sealed record MeetingList(Item[] Usual, Meeting[] Meetings)

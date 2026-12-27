@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { Button, Opening, Page as Front, Sheet } from '../../../design/components/index.js';
 import { IconCalendar } from '../../../design/components/Icons.jsx';
 import type { Me } from '../../api';
-import { type Item, type Listed, type Meeting, type Stage, calendarHref, dayOf, formHref, hourOf, meetingHref, nextOf, stageOf, weekdayOf } from '../../meetings';
+import { type Item, type Listed, type Meeting, type Stage, calendarHref, dayOf, formHref, hourOf, meetingHref, nextOf, packageHref, stageOf, weekdayOf } from '../../meetings';
 import type { Mine } from '../../membership';
 import { listMeetings, readMeeting, readMembership } from '../../server/api';
 import { Door } from '../../site/Door';
@@ -119,7 +119,13 @@ export async function OneDate({ meeting, list, me, now }: { meeting: Listed; lis
           <>
             {seen.decided ? <Part title="What was decided"><Items items={seen.decided} past /></Part> : null}
             {seen.raised ? <Part title="What owners raised"><p className="meet-say">{seen.raised}</p></Part> : null}
-            {(past && kind !== 'board' ? [] : seen.parts).map((part) => <Part key={part.title} title={part.title}><p className="meet-say">{part.text}</p></Part>)}
+            {(past && kind !== 'board' ? [] : seen.parts).map((part) => (
+              <Part key={part.title} title={part.title}>
+                {part.text ? <p className="meet-say">{part.text}</p> : null}
+                {part.items ? <Items items={part.items} past={past} /> : null}
+              </Part>
+            ))}
+            {seen.package ? <p className="meet-package"><Button shape="pill" variant="secondary" href={packageHref(date)} target="_blank" rel="noreferrer">Open the Board package</Button></p> : null}
             {seen.decided || seen.agenda.length === 0 || (past && seen.usual) ? null : (
               <Part title={past ? 'What was on the agenda' : 'On the agenda'}>
                 {seen.usual ? <p className="meet-note">The usual agenda. This meeting’s isn’t out yet.</p> : null}

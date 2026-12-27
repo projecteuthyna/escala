@@ -26,7 +26,8 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
             { "date": "2031-05-06", "time": "17:00", "place": "The Attic, by the stairs", "earlier": "A made-up committee, 4:00 PM.",
               "agenda": [{ "title": "Painting the attic", "note": "Two colors." }], "parts": [{ "title": "The paint", "text": "Blue or green." }] },
             { "date": "2031-04-01", "time": "17:30", "place": "The Attic", "agenda": [{ "title": "Kites" }],
-              "decided": [{ "title": "Kites are allowed", "outcome": "Approved by all" }], "raised": "Someone asked about string." },
+              "decided": [{ "title": "Kites are allowed", "outcome": "Approved by all" }], "raised": "Someone asked about string.",
+              "package": "packages/kites.pdf", "parts": [{ "title": "The report", "items": [{ "title": "String", "note": "Forty yards." }] }] },
             { "date": "2031-06-03", "time": "17:00", "place": "The Attic" },
             { "date": "2031-05-13", "time": "17:00", "place": "The Attic", "zoom": { "link": "https://example.zoom.us/j/9", "passcode": "made-up-list" } },
             { "date": "2031-06-10", "kind": "annual", "line": "Two seats are open.", "parts": [{ "title": "The vote", "text": "How the kites are counted." }] },
@@ -47,6 +48,7 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
             var documents = new GovernanceTests.KeptDocuments();
             documents.Kept["site/meetings.json"] = Kept;
             documents.Kept["site/forms/kites.pdf"] = "%PDF a made-up form";
+            documents.Kept["site/packages/kites.pdf"] = "%PDF a made-up package";
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<IAccountDirectory>(new SignInTests.RecordingDirectory());
@@ -59,8 +61,8 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
 
     private sealed record Listed(string Date, string Kind, string? Time, string? Line, bool Agenda, bool Zoom, bool Minutes);
     private sealed record Thing(string Title, string? Note, bool? Speak, string? Outcome);
-    private sealed record Told(string Title, string Text);
-    private sealed record Shown(string? Place, string? Email, bool Form, string? Earlier, Told[] Parts, Thing[] Agenda, bool Usual, Thing[]? Decided, string? Raised, Zoom? Zoom, bool MayChange);
+    private sealed record Told(string Title, string? Text, Thing[]? Items = null);
+    private sealed record Shown(string? Place, string? Email, bool Form, bool Package, string? Earlier, Told[] Parts, Thing[] Agenda, bool Usual, Thing[]? Decided, string? Raised, Zoom? Zoom, bool MayChange);
     private sealed record Made(string Code);
 
     private static readonly object Details = new { link = "https://example.zoom.us/j/1?pwd=made.up", number = "000 0000 0000", passcode = "made-up-word", phone = "(253) 555-0100" };
@@ -205,6 +207,21 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
         Assert.Equal(HttpStatusCode.NotFound, await Status(member, "/2031-05-20/form"));
         Assert.Equal(HttpStatusCode.NotFound, await Status(SignedIn(), "/2031-05-27/form"));
         Assert.Equal(HttpStatusCode.NotFound, await Status(factory.CreateClient(), "/2031-05-27/form"));
+    }
+
+    [Fact]
+    public async Task What_the_directors_were_sent_opens_for_members_only()
+    {
+        NeedsPostgres();
+        var member = await Member();
+
+        var shown = await Read(member, "2031-04-01");
+        Assert.Equal((true, false), (shown.Package, shown.Form));
+        Assert.Equal(new Thing("String", "Forty yards.", null, null), Assert.Single(Assert.Single(shown.Parts).Items!));
+        Assert.Contains("made-up package", await member.GetStringAsync("/api/governance/meetings/2031-04-01/package", Ct));
+        Assert.Equal(HttpStatusCode.NotFound, await Status(member, "/2031-05-06/package"));
+        Assert.Equal(HttpStatusCode.NotFound, await Status(SignedIn(), "/2031-04-01/package"));
+        Assert.Equal(HttpStatusCode.NotFound, await Status(factory.CreateClient(), "/2031-04-01/package"));
     }
 
     [Fact]
