@@ -2,7 +2,7 @@ import * as React from 'react';
 import { DSLink } from './DSLink.jsx';
 
 // What can be opened in an app at any time: a row of small round-ended
-// buttons on the Band. The one that is open is filled.
+// buttons on the Band. The one that is open is outlined there, as a date card is.
 export function Pills({
   label = undefined,       // the row's accessible name
   className = '',
