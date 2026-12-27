@@ -41,6 +41,7 @@ To stop misuse, we keep a separate log of when answers and suggestions arrive. I
 |---|---|---|
 | Your name, your email address and an account number, from when you sign in | To know it’s you, and to reach you | Until you delete your account |
 | When you joined, the invitation you used and who passed it to you | To know how people came in | Until you delete your account |
+| That you said you’re 18 or older and agreed to the Terms when you signed up | To have a record of it | Until you delete your account |
 | Your profile, and changes to your name or unit | To show neighbors who you are, and to notice misuse | Until you delete your account |
 | Your messages, the rooms you’re in, how far you’ve read, and who you’ve blocked | To run Messages | Until you delete the message or your account |
 | Survey answers and suggestions | To learn what people want | As long as they’re useful; we don’t keep your name with them |
@@ -110,3 +111,4 @@ Project Euthyna, Inc.\
 | Version | Effective | What changed |
 |---|---|---|
 | 1.0 | December 27, 2026 | First published |
+| 1.1 | December 27, 2026 | Added that we keep a record that you agreed to the Terms |
