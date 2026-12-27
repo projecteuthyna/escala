@@ -5,7 +5,7 @@ using NpgsqlTypes;
 namespace Escala.Surveys;
 
 /// <summary>A survey as it is kept: what it asks, and whether it is a draft, open or closed.</summary>
-public sealed record Survey(string Slug, string State, SurveyDefinition Definition, DateTimeOffset? ClosedAt);
+public sealed record Survey(string Slug, string State, SurveyDefinition Definition, DateTimeOffset? ClosedAt, bool Home = false);
 
 /// <summary>One person's answers as kept, one entry for each question. Nothing in it says who they are.</summary>
 public sealed record KeptAnswers(Guid Id, DateOnly ReceivedOn, JsonObject Answers);
@@ -42,13 +42,14 @@ public sealed class SurveyStore(NpgsqlDataSource database)
 {
     public const string SurveyKind = "survey";
     public const string Note = "note";
+    public const string QuestionKind = "question";
 
     public const string Draft = "draft";
     public const string Open = "open";
     public const string Closed = "closed";
 
     /// <summary>How many of each kind one source may send in a day. Neighbors can share an address, so these are generous.</summary>
-    public static int DailyLimit(string kind) => kind == SurveyKind ? 10 : 30;
+    public static int DailyLimit(string kind) => kind switch { SurveyKind => 10, QuestionKind => 60, _ => 30 };
 
     /// <summary>Past this many refusals in a day, a source is still refused but no longer logged.</summary>
     private const int LoggedRefusals = 100;
@@ -108,11 +109,11 @@ public sealed class SurveyStore(NpgsqlDataSource database)
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private const string SurveyColumns = "slug, state, definition::text, closed_at";
+    private const string SurveyColumns = "slug, state, definition::text, closed_at, home";
 
     private static Survey? AsSurvey(NpgsqlDataReader row) =>
         SurveyRules.Read(row.GetString(2)) is { } definition
-            ? new Survey(row.GetString(0), row.GetString(1), definition, row.IsDBNull(3) ? null : row.GetFieldValue<DateTimeOffset>(3))
+            ? new Survey(row.GetString(0), row.GetString(1), definition, row.IsDBNull(3) ? null : row.GetFieldValue<DateTimeOffset>(3), row.GetBoolean(4))
             : null;
 
     public async Task<Survey?> FindSurveyAsync(string slug, CancellationToken cancellationToken)
@@ -121,6 +122,29 @@ public sealed class SurveyStore(NpgsqlDataSource database)
         command.Parameters.AddWithValue(slug);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken) ? AsSurvey(reader) : null;
+    }
+
+    /// <summary>The question on the home page, or null when there is none: the last one opened.</summary>
+    public async Task<Survey?> FindHomeQuestionAsync(CancellationToken cancellationToken)
+    {
+        await using var command = database.CreateCommand($"select {SurveyColumns} from surveys where home and state = 'open' order by opened_at desc nulls last limit 1");
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken) ? AsSurvey(reader) : null;
+    }
+
+    /// <summary>How many gave each answer to a question that is a survey of its own, by the key of what they picked.</summary>
+    public async Task<Dictionary<string, long>> CountAnswersAsync(string survey, string question, CancellationToken cancellationToken)
+    {
+        await using var command = database.CreateCommand("select answers ->> $2, count(*) from survey_answers where survey = $1 and answers ->> $2 <> '' group by 1");
+        command.Parameters.AddWithValue(survey);
+        command.Parameters.AddWithValue(question);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var counts = new Dictionary<string, long>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            counts[reader.GetString(0)] = reader.GetInt64(1);
+        }
+        return counts;
     }
 
     /// <summary>Every survey: the open ones first, then the closed with the latest first, then the drafts.</summary>
@@ -136,7 +160,7 @@ public sealed class SurveyStore(NpgsqlDataSource database)
         return [.. surveys.OfType<Survey>()];
     }
 
-    public async Task SaveAnswersAsync(string survey, JsonObject answers, string source, CancellationToken cancellationToken)
+    public async Task SaveAnswersAsync(string survey, JsonObject answers, string source, CancellationToken cancellationToken, string kind = SurveyKind)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
@@ -146,7 +170,7 @@ public sealed class SurveyStore(NpgsqlDataSource database)
             insert.Parameters.AddWithValue(NpgsqlDbType.Jsonb, answers.ToJsonString());
             await insert.ExecuteNonQueryAsync(cancellationToken);
         }
-        await Log(connection, transaction, SurveyKind, source, "accepted", cancellationToken);
+        await Log(connection, transaction, kind, source, "accepted", cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -253,7 +277,7 @@ public sealed class SurveyStore(NpgsqlDataSource database)
         var sources = await List(connection,
             """
             select l.source, min(l.at), max(l.at),
-                   count(*) filter (where l.kind = 'survey' and l.outcome = 'accepted'),
+                   count(*) filter (where l.kind in ('survey', 'question') and l.outcome = 'accepted'),
                    count(*) filter (where l.kind = 'note' and l.outcome = 'accepted'),
                    count(*) filter (where l.outcome <> 'accepted'),
                    exists (select 1 from blocked_sources b where b.source = l.source)

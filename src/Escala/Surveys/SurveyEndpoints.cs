@@ -26,6 +26,13 @@ public static class SurveyEndpoints
     private sealed record Asked(string Slug, string State, SurveyDefinition Definition, bool Taken);
     private sealed record NoteGiven(string? Note);
 
+    /// <summary>The home page's question. The counts are there once this visitor has answered and enough others have.</summary>
+    private sealed record HomeQuestion(string Slug, string Ask, Option[] Options, bool Taken, int ShownAt, Tally[]? Counts);
+    private sealed record PickGiven(string? Pick);
+
+    /// <summary>How many answers a home page question has before anyone is shown them.</summary>
+    public const int AnswersBeforeShown = 25;
+
     public static void MapSurvey(this WebApplication app)
     {
         var body = new RequestSizeLimitAttribute(64 * 1024);
@@ -93,6 +100,45 @@ public static class SurveyEndpoints
             return Results.NoContent();
         }).WithMetadata(body);
 
+        // The question on the home page. Anyone may answer it, once.
+        app.MapGet("/api/question", async (HttpContext context, CancellationToken cancellationToken) =>
+            context.RequestServices.GetService<SurveyStore>() is { } store && await store.FindHomeQuestionAsync(cancellationToken) is { } survey
+                ? Results.Ok(await AsHomeQuestion(store, survey, await TakenAsync(context, store, survey.Slug, cancellationToken), cancellationToken))
+                : Results.NotFound());
+
+        app.MapPost($"/api/question/{SlugRoute}", async (string slug, PickGiven? given, HttpContext context, CancellationToken cancellationToken) =>
+        {
+            if (context.RequestServices.GetService<SurveyStore>() is not { } store)
+            {
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+            if (await store.FindSurveyAsync(slug, cancellationToken) is not { Home: true, State: SurveyStore.Open } survey)
+            {
+                return Results.NotFound();
+            }
+            var question = survey.Definition.Questions.First();
+            if (question.Options?.Any(o => o.Id == given?.Pick) != true)
+            {
+                return Results.BadRequest();
+            }
+            // A second answer changes nothing.
+            if (!await TakenAsync(context, store, slug, cancellationToken))
+            {
+                var source = await SourceOf(context, cancellationToken);
+                if (await store.AdmitAsync(SurveyStore.QuestionKind, source, cancellationToken) != Admission.Admitted)
+                {
+                    return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+                }
+                await store.SaveAnswersAsync(slug, new() { [question.Id] = given!.Pick }, source, cancellationToken, SurveyStore.QuestionKind);
+                Remember(context, slug);
+                if (AccountOf(context.User) is { } account)
+                {
+                    await store.MarkAccountAsync(slug, account, cancellationToken);
+                }
+            }
+            return Results.Ok(await AsHomeQuestion(store, survey, true, cancellationToken));
+        }).WithMetadata(body);
+
         app.MapPost("/api/notes", async (HttpContext context, NoteGiven? given, CancellationToken cancellationToken) =>
         {
             var note = (given?.Note ?? "").Trim();
@@ -146,8 +192,20 @@ public static class SurveyEndpoints
         });
     }
 
-    /// <summary>A draft is seen only by the accounts that may see results; an open or closed survey by anyone.</summary>
-    private static bool MaySee(ClaimsPrincipal user, Survey survey) => survey.State != SurveyStore.Draft || Access.MaySeeResults(user);
+    private static async Task<HomeQuestion> AsHomeQuestion(SurveyStore store, Survey survey, bool taken, CancellationToken cancellationToken)
+    {
+        var question = survey.Definition.Questions.First();
+        var options = question.Options ?? [];
+        var counts = taken ? await store.CountAnswersAsync(survey.Slug, question.Id, cancellationToken) : [];
+        return new HomeQuestion(survey.Slug, question.Ask, options, taken, AnswersBeforeShown,
+            counts.Values.Sum() >= AnswersBeforeShown ? [.. options.Select(o => new Tally(o.Id, counts.GetValueOrDefault(o.Id)))] : null);
+    }
+
+    /// <summary>
+    /// A draft is seen only by the accounts that may see results; an open or
+    /// closed survey by anyone. The home page's question is not among the surveys.
+    /// </summary>
+    private static bool MaySee(ClaimsPrincipal user, Survey survey) => !survey.Home && (survey.State != SurveyStore.Draft || Access.MaySeeResults(user));
 
     /// <summary>
     /// Whether this visitor has taken a survey: this browser has, or the

@@ -2,10 +2,10 @@
 // as the person whose request it is: their cookies go along.
 import 'server-only';
 import { cookies } from 'next/headers';
-import type { Asked, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
+import type { Asked, HomeQuestion, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
 import type { Listed as Meet, Meeting } from '../meetings';
 import type { Kept, Mine, Profile } from '../membership';
-import type { Card, Listing, RoomPage } from '../messages';
+import type { Card, Listing, RoomPage, StandingRoom } from '../messages';
 
 const api = process.env.ESCALA_API_URL ?? 'http://127.0.0.1:8081';
 
@@ -27,6 +27,12 @@ export const whoIsHere = (): Promise<Me | null> => ask<Me>('/api/me');
 
 /** The surveys this person may know of. */
 export const listSurveys = async (): Promise<Listed[]> => (await ask<Listed[]>('/api/surveys')) ?? [];
+
+/** The home page's question, or null when there is none. */
+export const readQuestion = (): Promise<HomeQuestion | null> => ask<HomeQuestion>('/api/question');
+
+/** The rooms the site keeps. */
+export const listRooms = async (): Promise<StandingRoom[]> => (await ask<StandingRoom[]>('/api/rooms')) ?? [];
 
 /** One survey, or null where there is none by that name for this person. */
 export const findSurvey = (slug: string): Promise<Asked | null> => ask<Asked>(`/api/surveys/${encodeURIComponent(slug)}`);

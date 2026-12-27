@@ -20,11 +20,14 @@ public sealed record Change(long Id, Guid Account, string Name, string What, str
 /// <summary>Someone who came in by an invitation code. The name is empty once their account is gone.</summary>
 public sealed record Use(string Name, DateTimeOffset At);
 
-/// <summary>An invitation code, and who has used it. Over says why it can no longer be used: full, expired or canceled.</summary>
-public sealed record Invitation(string Code, string Note, int Max, DateTimeOffset MadeAt, string ExpiresOn, string Over, Use[] Used);
+/// <summary>An invitation code, and who has used it. By is the member who made it to pass on, and empty for one made by whoever keeps the membership. Over says why it can no longer be used: full, expired or canceled.</summary>
+public sealed record Invitation(string Code, string Note, string By, int Max, DateTimeOffset MadeAt, string ExpiresOn, string Over, Use[] Used);
 
 /// <summary>Everything whoever keeps the membership works from.</summary>
 public sealed record Overview(Asking[] Asking, Waiting[] Waiting, Joined[] Members, Closed[] Closed, Change[] Changes, Invitation[] Invitations);
+
+/// <summary>A member's own invitation, for neighbors: its code, the last day it can be used, and how many more people it lets in.</summary>
+public sealed record SignUpLink(string Code, string ExpiresOn, int Left);
 
 public enum Entered { In, Wrong, Spent }
 
@@ -65,6 +68,13 @@ public sealed class MembershipStore(NpgsqlDataSource database)
 
     public const int LongestNote = 80;
     public const int MostPeopleOnACode = 10000;
+
+    /// <summary>How many neighbors a member's own link lets in, and how many links they can have made in the days one lasts.</summary>
+    public const int PeopleOnALink = 6;
+    public const int MostLinks = 5;
+
+    /// <summary>A link with fewer days left than this is not given out again: a new one is made.</summary>
+    private const int DaysWorthPassingOn = 21;
 
     // Letters and digits that are not mistaken for one another when read off paper.
     private const string CodeLetters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -229,6 +239,46 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         return code;
     }
 
+    /// <summary>
+    /// The link a member passes to a neighbor: the one they already have while
+    /// it has days and people left on it, and a new one otherwise. Null for an
+    /// account that is not a member, or one that has made as many as it may.
+    /// </summary>
+    public async Task<SignUpLink?> SignUpLinkAsync(Guid account, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        // Held, so pressing twice makes one link.
+        if (await Scalar(connection, "select 1 from memberships where account_id = $1 and state = 'member' for update", cancellationToken, account) is null)
+        {
+            return null;
+        }
+        async Task<SignUpLink?> Best(int days)
+        {
+            await using var read = Command(new NpgsqlCommand(
+                $"""
+                select code, to_char(expires_on, 'YYYY-MM-DD'), max_uses - (select count(*) from membership_invitation_uses u where u.code = i.code)::int
+                from membership_invitations i where made_by = $1 and {CanBeUsed} and expires_on >= current_date + $2
+                order by expires_on desc, made_at desc limit 1
+                """, connection), account, days);
+            await using var reader = await read.ExecuteReaderAsync(cancellationToken);
+            return await reader.ReadAsync(cancellationToken) ? new SignUpLink(reader.GetString(0), reader.GetString(1), reader.GetInt32(2)) : null;
+        }
+        if (await Best(DaysWorthPassingOn) is { } had)
+        {
+            return had;
+        }
+        if (await Scalar(connection, $"select count(*) from membership_invitations where made_by = $1 and made_at > now() - interval '{DaysACodeLasts} days'", cancellationToken, account) is >= (long)MostLinks)
+        {
+            return await Best(0);
+        }
+        await Run(connection, $"insert into membership_invitations (code, max_uses, expires_on, made_by) values ($1, $2, current_date + {DaysACodeLasts}, $3)",
+            cancellationToken, RandomNumberGenerator.GetString(CodeLetters, 8), PeopleOnALink, account);
+        var made = await Best(0);
+        await transaction.CommitAsync(cancellationToken);
+        return made;
+    }
+
     /// <summary>Stops an invitation code from being used again. Whoever came in by it stays.</summary>
     public Task<bool> CancelInvitationAsync(string code, CancellationToken cancellationToken) =>
         Changed("update membership_invitations set canceled_at = now() where code = $1 and canceled_at is null", cancellationToken, code);
@@ -311,12 +361,15 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         var uses = (await Rows(new NpgsqlCommand("select code, name, used_at from membership_invitation_uses order by id", connection),
             row => (Code: row.GetString(0), Use: new Use(row.GetString(1), row.GetFieldValue<DateTimeOffset>(2))), cancellationToken)).ToLookup(use => use.Code, use => use.Use);
         var invitations = await Rows(new NpgsqlCommand(
-            "select code, note, max_uses, made_at, to_char(expires_on, 'YYYY-MM-DD'), canceled_at is not null, expires_on < current_date from membership_invitations order by made_at desc, code", connection),
+            """
+            select i.code, i.note, i.max_uses, i.made_at, to_char(i.expires_on, 'YYYY-MM-DD'), i.canceled_at is not null, i.expires_on < current_date, coalesce(m.name, '')
+            from membership_invitations i left join memberships m on m.account_id = i.made_by order by i.made_at desc, i.code
+            """, connection),
             row =>
             {
                 var used = uses[row.GetString(0)].ToArray();
                 var over = row.GetBoolean(5) ? "canceled" : used.Length >= row.GetInt32(2) ? "full" : row.GetBoolean(6) ? "expired" : "";
-                return new Invitation(row.GetString(0), row.GetString(1), row.GetInt32(2), row.GetFieldValue<DateTimeOffset>(3), row.GetString(4), over, used);
+                return new Invitation(row.GetString(0), row.GetString(1), row.GetString(7), row.GetInt32(2), row.GetFieldValue<DateTimeOffset>(3), row.GetString(4), over, used);
             }, cancellationToken);
         return new Overview(asking, waiting, members, closed, changes, invitations);
     }
@@ -349,9 +402,16 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             where account_id = $1 and state in ('asking', 'code')
             """, cancellationToken, account, note);
 
-    /// <summary>Ends a membership. The person keeps their account, and no code lets them back in.</summary>
-    public Task<bool> EndAsync(Guid account, CancellationToken cancellationToken) =>
-        Changed("update memberships set state = 'closed', note = 'ended', closed_at = now() where account_id = $1 and state = 'member'", cancellationToken, account);
+    /// <summary>Ends a membership. The person keeps their account, no code lets them back in, and the links they passed on stop working.</summary>
+    public async Task<bool> EndAsync(Guid account, CancellationToken cancellationToken)
+    {
+        if (!await Changed("update memberships set state = 'closed', note = 'ended', closed_at = now() where account_id = $1 and state = 'member'", cancellationToken, account))
+        {
+            return false;
+        }
+        await Changed("update membership_invitations set canceled_at = now() where made_by = $1 and canceled_at is null", cancellationToken, account);
+        return true;
+    }
 
     /// <summary>Lets someone whose membership was ended be a member again.</summary>
     public Task<bool> LetBackAsync(Guid account, CancellationToken cancellationToken) =>
@@ -367,6 +427,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         // A use of an invitation still counts, with nothing left to say whose it was.
         await Changed("update membership_invitation_uses set account_id = null, name = '' where account_id = $1", cancellationToken, account);
         await Changed("delete from membership_invitation_tries where account_id = $1", cancellationToken, account);
+        await Changed("update membership_invitations set made_by = null, canceled_at = coalesce(canceled_at, now()) where made_by = $1", cancellationToken, account);
     }
 
     private async Task<bool> Changed(string sql, CancellationToken cancellationToken, params object[] values)

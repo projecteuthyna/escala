@@ -9,7 +9,7 @@ const pushed = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: pushed, refresh: () => {} }) }));
 
 const room: RoomPage = {
-  id: 'r1', name: 'Dog owners', purpose: 'Walks and sitters', open: true, count: 2, role: 'owner',
+  id: 'r1', name: 'Dog owners', purpose: 'Walks and sitters', open: true, count: 2, standing: false, role: 'owner',
   people: [{ id: 'a1', name: 'Ada Example', role: 'owner' }, { id: 'g1', name: 'Grace Example', role: 'member' }],
 };
 let sent: Array<{ path: string; body: unknown }>;

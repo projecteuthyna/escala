@@ -22,6 +22,12 @@ public static class MessageEndpoints
 
     public static void MapMessages(this WebApplication app)
     {
+        // The rooms the site keeps, for the home page: their names, and nothing about who is in them.
+        app.MapGet("/api/rooms", async (HttpContext context, CancellationToken cancellationToken) =>
+            context.RequestServices.GetService<MessageStore>() is { } store
+                ? Results.Ok(await store.StandingRoomsAsync(SurveyEndpoints.AccountOf(context.User), cancellationToken))
+                : Results.Ok(Array.Empty<StandingRoom>()));
+
         // For members. To anyone else there is nothing here. Whoever comes is recorded under the name
         // the app keeps for them, which is how a neighbor finds them.
         var allowed = app.MapGroup("/api/messages").AddEndpointFilter(async (context, next) =>

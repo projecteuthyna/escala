@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactElement, ReactNode } from 'react';
 import type { Me } from '../api';
 import { Badge, Button, Shell, ShellAccount, ShellApp } from '../../design/components/index.js';
-import { IconLandmark, IconListChecks, IconMessageCircle } from '../../design/components/Icons.jsx';
+import { IconLandmark, IconMessageCircle } from '../../design/components/Icons.jsx';
 import { hueOf } from '../messages';
 import { useMe } from './Account';
 import { useUnread } from './unread';
@@ -16,13 +16,12 @@ import { useUnread } from './unread';
 const APPS: ReadonlyArray<{ href: string; name: string; icon: ReactElement; also?: readonly string[] }> = [
   { href: '/messages', name: 'Messages', icon: <IconMessageCircle />, also: ['/neighbors', '/rooms'] },
   { href: '/governance', name: 'Governance', icon: <IconLandmark /> },
-  { href: '/', name: 'Polls', icon: <IconListChecks />, also: ['/surveys', '/results'] },
 ];
 /** The account's own pages. */
-const ACCOUNT = ['/account', '/profile', '/membership'];
+const ACCOUNT = ['/account', '/profile', '/membership', '/results'];
 
 /** Whether a page is a place, or under it. */
-const within = (path: string, href: string): boolean => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
+const within = (path: string, href: string): boolean => path === href || path.startsWith(`${href}/`);
 
 export function Frame({ me: arrived, children }: { me: Me | null; children: ReactNode }) {
   const me = useMe(arrived);

@@ -212,18 +212,19 @@ function Conversations({ listing, current, typed, found, onOpen, onJoin, onDecli
 
 const EMPTY: Listing = { me: { id: '', name: '' }, conversations: [], invitations: [] };
 
-export function Messages({ arrived, first }: { arrived: Listing | null; first: string | null }) {
+/** `start` opens on starting a room. */
+export function Messages({ arrived, first, start = false }: { arrived: Listing | null; first: string | null; start?: boolean }) {
   const router = useRouter();
   const [listing, setListing] = useState<Listing>(arrived ?? EMPTY);
   const [reached, setReached] = useState(arrived !== null);
   const [current, setCurrent] = useState<string | null>(first);
-  const [panel, setPanel] = useState<Panel>('thread');
+  const [panel, setPanel] = useState<Panel>(start ? 'new-room' : 'thread');
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [newAfter, setNewAfter] = useState<number | null>(null);
   const [typed, setTyped] = useState('');
   const [found, setFound] = useState<Found | null>(null);
   // On a narrow screen, whether the pane is in front of the list.
-  const [inPane, setInPane] = useState(first !== null);
+  const [inPane, setInPane] = useState(first !== null || start);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef<'bottom' | 'new' | { from: number } | null>(null);
   const currentRef = useRef(current);

@@ -83,6 +83,10 @@ public static class MembershipEndpoints
             };
         });
 
+        // The link a member passes to a neighbor. 404 for someone who is not a member, or who has made as many as they may.
+        mine.MapPost("/link", async (HttpContext context, CancellationToken cancellationToken) =>
+            await Store(context).SignUpLinkAsync(Id(context), cancellationToken) is { } link ? Results.Ok(link) : Results.NotFound());
+
         mine.MapGet("/profile", async (HttpContext context, CancellationToken cancellationToken) =>
             await Store(context).ProfileAsync(Id(context), cancellationToken) is { } profile ? Results.Ok(profile) : Results.NotFound());
 

@@ -121,7 +121,7 @@ function Copy({ label, what }: { label: string; what: () => string }) {
 /** An invitation code: how much of it is used, by whom, and until when it is good. */
 function Invited({ invitation, fresh, cancel }: { invitation: Invitation; fresh: boolean; cancel: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
-  const { code, note, max, used, over, expiresOn } = invitation;
+  const { code, note, by, max, used, over, expiresOn } = invitation;
   const uses = `${used.length} of ${max} used`;
   const stands = over === 'full' ? 'Full' : over === 'canceled' ? 'Canceled' : over === 'expired' ? `Expired ${longDay(expiresOn)}` : `Good until ${longDay(expiresOn)}`;
   return (
@@ -129,7 +129,7 @@ function Invited({ invitation, fresh, cancel }: { invitation: Invitation; fresh:
       <div className="inv-row">
         <div className="inv-main">
           <p className="inv-code">{spaced(code)}</p>
-          {note ? <p className="es-value--small">{note}</p> : null}
+          {note || by ? <p className="es-value--small">{note || `From ${by}`}</p> : null}
         </div>
         <div className="inv-state">
           {used.length > 0

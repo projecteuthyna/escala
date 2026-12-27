@@ -341,6 +341,55 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
     }
 
     [Fact]
+    public async Task A_member_has_a_link_for_neighbors_and_a_new_one_when_it_is_full()
+    {
+        NeedsPostgres();
+        var (ada, keeper) = (Someone("Ada", admin: false), Someone("Keeper"));
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Post("/link"));
+        await ada.Invited(await keeper.Invite(1));
+
+        async Task<SignUpLink> Link() => (await (await ada.Browser.PostAsJsonAsync("/api/membership/link", new { }, Ct)).Content.ReadFromJsonAsync<SignUpLink>(Ct))!;
+        var link = await Link();
+        Assert.Equal(MembershipStore.PeopleOnALink, link.Left);
+        Assert.Equal(HttpStatusCode.NoContent, await Someone("Grace", admin: false).Invited(link.Code));
+        var again = await Link();
+        Assert.Equal((link.Code, link.Left - 1), (again.Code, again.Left));
+        Assert.Equal(ada.Name, Assert.Single((await keeper.Kept()).Invitations, i => i.Code == link.Code).By);
+
+        for (var n = 0; n < again.Left; n++)
+        {
+            await Someone("Neighbor", admin: false).Invited(link.Code);
+        }
+        Assert.NotEqual(link.Code, (await Link()).Code);
+    }
+
+    [Fact]
+    public async Task A_member_can_make_only_so_many_links_and_they_end_with_the_membership()
+    {
+        NeedsPostgres();
+        var (ada, keeper) = (Someone("Ada", admin: false), Someone("Keeper"));
+        await ada.Invited(await keeper.Invite(1));
+        var last = "";
+        for (var n = 0; n < MembershipStore.MostLinks; n++)
+        {
+            Assert.Equal(HttpStatusCode.OK, await ada.Post("/link"));
+            last = Assert.Single((await keeper.Kept()).Invitations, i => i.By == ada.Name && i.Over.Length == 0).Code;
+            if (n < MembershipStore.MostLinks - 1)
+            {
+                await keeper.Post($"/kept/invitations/{last}/cancel");
+            }
+        }
+        Assert.Equal(HttpStatusCode.OK, await ada.Post("/link"));
+
+        Assert.Equal(HttpStatusCode.NoContent, await keeper.Post($"/kept/{ada.Id}/end"));
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Post("/link"));
+        Assert.Equal(HttpStatusCode.Gone, await Someone("Grace", admin: false).Invited(last));
+
+        await keeper.Post($"/kept/{ada.Id}/let-back");
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Post("/link"));
+    }
+
+    [Fact]
     public async Task Anyone_with_an_invitation_can_ask_whether_it_is_still_good()
     {
         NeedsPostgres();

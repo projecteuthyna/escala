@@ -26,6 +26,9 @@ public sealed record Conversation(
 
 public sealed record FoundRoom(Guid Id, string Name, string Purpose, long People);
 
+/// <summary>A room the site keeps, as the home page shows it to anyone. In says whether whoever is asking is in it.</summary>
+public sealed record StandingRoom(Guid Id, string Name, string Purpose, bool In);
+
 /// <summary>Someone a search turned up. The unit is empty where they have not said.</summary>
 public sealed record FoundPerson(Guid Id, string Name, string Unit);
 public sealed record Found(FoundPerson[] People, FoundRoom[] Rooms);
@@ -37,7 +40,7 @@ public sealed record Card(Guid Id, string Name, string Unit, string Email, strin
 /// A room's own page. Role is empty for someone not in it, who is told how
 /// many people are and not who. InvitedBy is who has asked them in, if anyone.
 /// </summary>
-public sealed record RoomPage(Guid Id, string Name, string Purpose, bool Open, long Count, string Role, string? InvitedBy, Member[] People);
+public sealed record RoomPage(Guid Id, string Name, string Purpose, bool Open, long Count, string Role, string? InvitedBy, Member[] People, bool Standing);
 
 public enum Outcome { Done, NotFound, Refused }
 
@@ -249,13 +252,24 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
         return id;
     }
 
+    /// <summary>The rooms the site keeps, in their order. `me` is null for someone who isn't a member.</summary>
+    public async Task<StandingRoom[]> StandingRoomsAsync(Guid? me, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        return await Rows(Command(new NpgsqlCommand(
+            """
+            select c.id, c.name, c.purpose, exists (select 1 from members m where m.conversation = c.id and m.account_id = $1)
+            from conversations c where c.standing is not null order by c.standing
+            """, connection), me ?? Guid.Empty), row => new StandingRoom(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetBoolean(3)), cancellationToken);
+    }
+
     /// <summary>A room's page, or null to anyone it is not there for: a room by invitation is there for the people in it and the people asked in.</summary>
     public async Task<RoomPage?> RoomAsync(Guid me, Guid room, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         var found = await Rows(Command(new NpgsqlCommand(
             """
-            select c.name, c.purpose, c.open, (select count(*) from members n where n.conversation = c.id), coalesce(m.role, ''), a.name
+            select c.name, c.purpose, c.open, (select count(*) from members n where n.conversation = c.id), coalesce(m.role, ''), a.name, c.standing is not null
             from conversations c
             left join members m on m.conversation = c.id and m.account_id = $1
             left join invitations i on i.conversation = c.id and i.account_id = $1
@@ -263,7 +277,7 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
             left join people a on a.account_id = i.invited_by
             where c.id = $2 and c.kind = 'room' and (c.open or m.account_id is not null or i.account_id is not null)
             """, connection), me, room),
-            row => new RoomPage(room, row.GetString(0), row.GetString(1), row.GetBoolean(2), row.GetInt64(3), row.GetString(4), row.IsDBNull(5) ? null : row.GetString(5), []),
+            row => new RoomPage(room, row.GetString(0), row.GetString(1), row.GetBoolean(2), row.GetInt64(3), row.GetString(4), row.IsDBNull(5) ? null : row.GetString(5), [], row.GetBoolean(6)),
             cancellationToken);
         if (found is not [var page])
         {
@@ -423,7 +437,7 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
             : Outcome.Done;
     }
 
-    /// <summary>Leaves a room, without a word to it. A room nobody is left in is removed; one left without an owner passes to whoever has been in it longest.</summary>
+    /// <summary>Leaves a room, without a word to it. A room nobody is left in is removed; one left without an owner passes to whoever has been in it longest. A room the site keeps stays as it is.</summary>
     public async Task<Outcome> LeaveAsync(Guid me, Guid conversation, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
@@ -448,6 +462,10 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
     /// <summary>After someone has gone from a room: removes it if it is empty, and sees that it has an owner if not.</summary>
     private static async Task Settle(NpgsqlConnection connection, Guid room, CancellationToken cancellationToken)
     {
+        if (await Scalar(connection, "select standing from conversations where id = $1", cancellationToken, room) is int)
+        {
+            return;
+        }
         await Run(connection,
             "delete from conversations c where c.id = $1 and c.kind = 'room' and not exists (select 1 from members m where m.conversation = c.id)",
             cancellationToken, room);

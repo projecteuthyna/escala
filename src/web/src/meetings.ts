@@ -49,6 +49,9 @@ export function onTheRow(list: readonly Listed[], now: Date, open?: string): Lis
   return list.filter((each) => each === last || each.date === open || stageOf(each, now) !== 'over');
 }
 
+/** The next dates there are, three at most. */
+export const comingUp = (list: readonly Listed[], now: Date): Listed[] => list.filter((each) => stageOf(each, now) !== 'over').slice(0, 3);
+
 export const meetingHref = (date: string): string => `/governance/meetings/${date}`;
 export const formHref = (date: string): string => `/api${meetingHref(date)}/form`;
 export const packageHref = (date: string): string => `/api${meetingHref(date)}/package`;
