@@ -5,7 +5,7 @@ import { IconArrowRight } from '../../../../design/components/Icons.jsx';
 import { RULES_HREF, type RoleSlug, documentHref, pageHref } from '../../../governance';
 import { whoIsHere } from '../../../server/api';
 import { Page } from '../../../site/Page';
-import { theMeetings } from '../BoardMeeting';
+import { theMeetings } from '../OneDate';
 import { GovernanceBand } from '../GovernanceBand';
 
 export const metadata: Metadata = { title: 'How it works · Inside Escala' };

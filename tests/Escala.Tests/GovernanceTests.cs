@@ -35,6 +35,9 @@ public sealed class GovernanceTests(GovernanceTests.Factory factory) : IClassFix
             }
             return Task.FromResult(Kept.GetValueOrDefault(path));
         }
+
+        public async Task<byte[]?> FileAsync(string path, CancellationToken cancellationToken) =>
+            await ReadAsync(path, cancellationToken) is { } text ? System.Text.Encoding.UTF8.GetBytes(text) : null;
     }
 
     public sealed class Factory : WebApplicationFactory<Program>

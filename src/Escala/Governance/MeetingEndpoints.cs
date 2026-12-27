@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Escala.Accounts;
 using Escala.Membership;
@@ -8,11 +9,11 @@ namespace Escala.Governance;
 
 public static class MeetingEndpoints
 {
-    /// <summary>What anyone may know of a meeting: when it is, and whether there is an agenda, a way to join on Zoom, and minutes.</summary>
-    private sealed record Listed(DateOnly Date, string Time, bool Agenda, bool Zoom, bool Minutes);
+    /// <summary>What anyone may know of a date: what it is, when, a line about it, and whether there is an agenda, a way to join on Zoom, and minutes.</summary>
+    private sealed record Listed(DateOnly Date, string Kind, string? Time, string? Line, bool Agenda, bool Zoom, bool Minutes);
 
     /// <summary>What a member sees of one. `Usual` says the agenda is the one meetings have until their own is out.</summary>
-    private sealed record Shown(string Place, string? Earlier, Part[] Parts, Item[] Agenda, bool Usual, Item[]? Decided, string? Raised, Zoom? Zoom, bool MayChange);
+    private sealed record Shown(string? Place, string? Email, bool Form, string? Earlier, Part[] Parts, Item[] Agenda, bool Usual, Item[]? Decided, string? Raised, Zoom? Zoom, bool MayChange);
 
     private sealed record ZoomGiven(string? Link, string? Number, string? Passcode, string? Phone, bool? Later);
 
@@ -37,7 +38,7 @@ public static class MeetingEndpoints
         meetings.MapGet("", async (HttpContext context, CancellationToken cancellationToken) =>
         {
             var list = await Read(context, cancellationToken);
-            return list.Meetings.Select(m => new Listed(m.Date, $"{m.Time:HH:mm}", m.Agenda is not null, m.Zoom is not null, m.Decided is not null));
+            return list.Meetings.Select(m => new Listed(m.Date, m.Kind, m.Time?.ToString("HH:mm", CultureInfo.InvariantCulture), m.Line, m.Agenda is not null, m.Zoom is not null, m.Decided is not null));
         });
 
         // For members. To anyone else there is nothing here.
@@ -50,9 +51,18 @@ public static class MeetingEndpoints
             var list = await Read(context, cancellationToken);
             return list.Meetings.FirstOrDefault(m => m.Date == day) is not { } meeting
                 ? Results.NotFound()
-                : Results.Ok(new Shown(meeting.Place, meeting.Earlier, meeting.Parts ?? [], meeting.Agenda ?? list.Usual, meeting.Agenda is null,
+                : Results.Ok(new Shown(meeting.Place, meeting.Email, meeting.Form is not null, meeting.Earlier, meeting.Parts ?? [],
+                    meeting.Agenda ?? (meeting.Kind == Kinds.Board ? list.Usual : []), meeting.Agenda is null,
                     meeting.Decided, meeting.Raised, meeting.Zoom, Access.MayKeepTheMeetings(context.User)));
         });
+
+        // The form to fill in, for members.
+        meetings.MapGet("/{day}/form", async (DateOnly day, HttpContext context, CancellationToken cancellationToken) =>
+            await IsMember(context, cancellationToken)
+            && (await Read(context, cancellationToken)).Meetings.FirstOrDefault(m => m.Date == day)?.Form is { } form
+            && await context.RequestServices.GetRequiredService<IDocuments>().FileAsync($"site/{form}", cancellationToken) is { } file
+                ? Results.File(file, "application/pdf")
+                : Results.NotFound());
 
         // The same address for everyone. Where the meeting is, and how to join it, go only into a member's copy.
         meetings.MapGet("/{day}/calendar", async (DateOnly day, HttpContext context, CancellationToken cancellationToken) =>
@@ -64,10 +74,10 @@ public static class MeetingEndpoints
             var member = await IsMember(context, cancellationToken);
             var page = $"{context.Request.Scheme}://{context.Request.Host}/governance/meetings/{day:yyyy-MM-dd}";
             var text = MeetingCalendar.Write(meeting, page, member ? meeting.Place : null, member ? meeting.Zoom : null, DateTimeOffset.UtcNow);
-            return Results.File(Encoding.UTF8.GetBytes(text), "text/calendar; charset=utf-8", $"escala-board-meeting-{day:yyyy-MM-dd}.ics");
+            return Results.File(Encoding.UTF8.GetBytes(text), "text/calendar; charset=utf-8", $"escala-{meeting.Kind}-{day:yyyy-MM-dd}.ics");
         });
 
-        // For whoever keeps the meetings. With no link, the details are taken away. `later` keeps the same ones for every meeting after this one too.
+        // For whoever keeps the meetings. With no link, the details are taken away. `later` keeps the same ones for every later meeting of its kind too.
         meetings.MapPost("/{day}/zoom", async (DateOnly day, ZoomGiven given, HttpContext context, CancellationToken cancellationToken) =>
         {
             if (!Access.MayKeepTheMeetings(context.User))
@@ -78,8 +88,8 @@ public static class MeetingEndpoints
             {
                 return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
             }
-            DateOnly[] all = [.. (await Read(context, cancellationToken)).Meetings.Select(m => m.Date)];
-            if (!all.Contains(day))
+            var all = (await Read(context, cancellationToken)).Meetings;
+            if (all.FirstOrDefault(m => m.Date == day) is not { Kind: not Kinds.Nominations } meeting)
             {
                 return Results.NotFound();
             }
@@ -88,7 +98,7 @@ public static class MeetingEndpoints
             {
                 return Results.BadRequest();
             }
-            await store.KeepAsync(given.Later == true ? [.. all.Where(d => d >= day)] : [day], zoom.Link.Length > 0 ? zoom : new(""), cancellationToken);
+            await store.KeepAsync(given.Later == true ? [.. all.Where(m => m.Kind == meeting.Kind && m.Date >= day).Select(m => m.Date)] : [day], zoom.Link.Length > 0 ? zoom : new(""), cancellationToken);
             return Results.NoContent();
         });
     }

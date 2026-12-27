@@ -199,15 +199,19 @@ address is in `src/Escala/appsettings.json`.
 
 A page whose document isn't in the container is not found.
 
-`site/meetings.json` is the Board's meetings: `{"usual": [item], "meetings":
-[{"date", "time", "place", "earlier", "parts", "agenda", "decided",
-"raised", "zoom"}]}`, with the time as Seattle keeps it. An item is `{"title", "note",
-"speak", "outcome"}`. `usual` is the agenda a meeting shows until it has one of
-its own, and the minutes are in once it has `decided`. `/governance` opens on
-the next meeting, and on `/governance/how-it-works` where there is none.
-Anyone may know that there is a meeting, when it is, and whether its agenda,
-a way to join on Zoom and its minutes are there. The rest is sent to members
-only. `zoom` is how to join on Zoom: `{"link", "number", "passcode",
+`site/meetings.json` is the dates: `{"usual": [item], "meetings":
+[{"date", "kind", "time", "line", "place", "earlier", "parts", "agenda",
+"decided", "raised", "zoom", "email", "form"}]}`, with the time as Seattle
+keeps it. `kind` is `board` for a Board meeting, which it is when it isn't
+given, `annual` for the owners' annual meeting, or `nominations` for the day
+nominations for the Board close. An item is `{"title", "note", "speak",
+"outcome"}`. `usual` is the agenda a Board meeting shows until it has one of
+its own, and the minutes are in once a meeting has `decided`. For
+nominations, `place` and `email` are where the form goes, and `form` is the
+form itself, a PDF under `site/`. `/governance` opens on the next date, and
+on `/governance/how-it-works` where there is none. Anyone may know what a
+date is, when it is, its `line`, and whether its agenda, a way to join on
+Zoom and its minutes are there. The rest is sent to members only. `zoom` is how to join on Zoom: `{"link", "number", "passcode",
 "phone"}`. What an admin puts in on the meeting's page is used in its place,
 and is in the `escala` database, in `meeting_zoom`.
 
