@@ -306,6 +306,63 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
         Assert.Equal($"A bike room map. {marker}", Assert.Single((await Everything()).Notes, n => n.Note.Contains(marker)).Note);
     }
 
+    private sealed record HomeQuestion(string Slug, bool Taken, Tally[]? Counts);
+
+    /// <summary>A home page question of a test's own, opened last so it is the one shown.</summary>
+    private async Task<string> AskAtHome()
+    {
+        var slug = $"home-{Guid.NewGuid():N}";
+        await using var ask = factory.Services.GetRequiredService<Npgsql.NpgsqlDataSource>().CreateCommand(
+            "insert into surveys (slug, definition, state, opened_at, home) select $1, definition, 'open', clock_timestamp(), true from surveys where slug = 'neighbors-by-name'");
+        ask.Parameters.AddWithValue(slug);
+        await ask.ExecuteNonQueryAsync(Ct);
+        return slug;
+    }
+
+    [Fact]
+    public async Task The_home_question_is_answered_once_and_shows_its_counts_only_when_there_are_enough()
+    {
+        await NeedsPostgres();
+        var slug = await AskAtHome();
+        var browser = Browser();
+        var asked = (await browser.GetFromJsonAsync<HomeQuestion>("/api/question", Ct))!;
+        Assert.Equal((slug, false), (asked.Slug, asked.Taken));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.PostAsJsonAsync($"/api/question/{slug}", new { pick = "dozens" }, Ct)).StatusCode);
+        var answered = await browser.PostAsJsonAsync($"/api/question/{slug}", new { pick = "a-handful" }, Ct);
+        var after = (await answered.Content.ReadFromJsonAsync<HomeQuestion>(Ct))!;
+        Assert.True(after.Taken);
+        Assert.Null(after.Counts);
+
+        // The browser that has answered is remembered, and a second answer isn't counted.
+        browser.DefaultRequestHeaders.Add("Cookie", answered.Headers.GetValues("Set-Cookie").Single().Split(';')[0]);
+        await browser.PostAsJsonAsync($"/api/question/{slug}", new { pick = "none-yet" }, Ct);
+        for (var n = 2; n < SurveyEndpoints.AnswersBeforeShown; n++)
+        {
+            await Browser().PostAsJsonAsync($"/api/question/{slug}", new { pick = "none-yet" }, Ct);
+        }
+        Assert.Null((await browser.GetFromJsonAsync<HomeQuestion>("/api/question", Ct))!.Counts);
+
+        await Browser().PostAsJsonAsync($"/api/question/{slug}", new { pick = "none-yet" }, Ct);
+        var counts = (await browser.GetFromJsonAsync<HomeQuestion>("/api/question", Ct))!.Counts!;
+        Assert.Equal([("none-yet", SurveyEndpoints.AnswersBeforeShown - 1), ("one-or-two", 0), ("a-handful", 1), ("more-than-ten", 0)], counts.Select(c => (c.Key, (int)c.Count)));
+        // Someone who hasn't answered isn't shown them.
+        Assert.Null((await Browser().GetFromJsonAsync<HomeQuestion>("/api/question", Ct))!.Counts);
+    }
+
+    [Fact]
+    public async Task The_home_question_is_not_among_the_surveys_and_its_answers_are_among_the_results()
+    {
+        await NeedsPostgres();
+        var slug = await AskAtHome();
+        await Browser().PostAsJsonAsync($"/api/question/{slug}", new { pick = "none-yet" }, Ct);
+
+        Assert.DoesNotContain((await Browser().GetFromJsonAsync<Listed[]>("/api/surveys", Ct))!, s => s.Slug == slug);
+        Assert.Equal(HttpStatusCode.NotFound, (await Browser().GetAsync($"/api/surveys/{slug}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Browser().PostAsJsonAsync($"/api/question/{Open}", new { pick = "none-yet" }, Ct)).StatusCode);
+        Assert.Equal(1, Assert.Single((await Everything()).Surveys, s => s.Slug == slug).Responses);
+    }
+
     [Fact]
     public async Task What_was_sent_can_be_removed()
     {

@@ -1,6 +1,6 @@
 // What the pages ask the server from the browser, and what it answers.
 
-import type { Answers, Definition, State } from './surveys';
+import type { Answers, Definition, Option, State } from './surveys';
 
 export interface Me {
   id?: string;
@@ -44,6 +44,9 @@ export interface Overview {
   surveys: Array<{ slug: string; title: string; state: State; responses: number }>;
   notes: Note[]; sources: Source[];
 }
+
+/** The home page's question. The counts are there once this person has answered and `shownAt` answers are in. */
+export interface HomeQuestion { slug: string; ask: string; options: Option[]; taken: boolean; shownAt: number; counts?: Tally[] }
 
 /** Who is here: the account, null for someone not signed in, or undefined when the server couldn't be asked. */
 export async function whoIsHere(): Promise<Me | null | undefined> {

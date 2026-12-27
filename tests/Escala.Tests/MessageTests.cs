@@ -360,6 +360,24 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
     }
 
     [Fact]
+    public async Task A_room_the_site_keeps_is_named_to_anyone_owned_by_nobody_and_stays_when_empty()
+    {
+        NeedsPostgres();
+        var ada = Someone("Ada");
+        var rooms = (await factory.CreateClient().GetFromJsonAsync<StandingRoom[]>("/api/rooms", Ct))!;
+        Assert.Equal(["Building matters", "Recommendations"], rooms.Select(r => r.Name));
+        var room = rooms[1].Id;
+
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Join(room));
+        Assert.True((await ada.Browser.GetFromJsonAsync<StandingRoom[]>("/api/rooms", Ct))![1].In);
+        Assert.Equal(("member", true), ((await ada.Get<RoomPage>($"/rooms/{room}")).Role, (await ada.Get<RoomPage>($"/rooms/{room}")).Standing));
+        Assert.Equal(HttpStatusCode.Forbidden, await ada.Post($"/rooms/{room}", new { name = "Mine", purpose = "" }));
+
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Post($"/conversations/{room}/leave"));
+        Assert.Equal("", (await ada.Get<RoomPage>($"/rooms/{room}")).Role);
+    }
+
+    [Fact]
     public async Task What_may_not_be_said_is_refused()
     {
         NeedsPostgres();

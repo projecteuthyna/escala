@@ -23,9 +23,12 @@ export interface Waiting extends Omit<Asking, 'askedAt'> { code: string; codeTo:
 export interface Joined { id: string; name: string; email: string; memberAt: string; unit: string; invitation: string }
 export interface Closed { id: string; name: string; email: string; note: 'no-email' | 'declined' | 'ended'; closedAt: string }
 export interface Change { id: number; account: string; name: string; what: 'name' | 'unit'; was: string; became: string; at: string }
-/** An invitation code and who has used it. `over` says why it can no longer be used, when it can't. A name is empty once the account is gone. */
-export interface Invitation { code: string; note: string; max: number; madeAt: string; expiresOn: string; over: '' | 'full' | 'expired' | 'canceled'; used: Array<{ name: string; at: string }> }
+/** An invitation code and who has used it. `over` says why it can no longer be used, when it can't, and `by` which member made it to pass on, when one did. A name is empty once the account is gone. */
+export interface Invitation { code: string; note: string; by: string; max: number; madeAt: string; expiresOn: string; over: '' | 'full' | 'expired' | 'canceled'; used: Array<{ name: string; at: string }> }
 export interface Kept { asking: Asking[]; waiting: Waiting[]; members: Joined[]; closed: Closed[]; changes: Change[]; invitations: Invitation[] }
+
+/** The link a member passes to a neighbor: how long it is good, and how many more people it lets in. */
+export interface SignUpLink { code: string; expiresOn: string; left: number }
 
 /** A code as it is read off paper: in fours. */
 export const spaced = (code: string): string => code.replace(/(.{4})(?=.)/g, '$1 ');

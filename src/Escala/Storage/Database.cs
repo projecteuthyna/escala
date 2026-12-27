@@ -248,6 +248,27 @@ public static class Database
             changed_at timestamptz not null default now()
         );
         """,
+        // The home page. Its question is a survey of one question, answered
+        // there and not on a page of its own. A standing room is one the site
+        // keeps: anyone may see its name, nobody owns it, and it stays when
+        // the last person leaves. The number is its place on the page. An
+        // invitation a member made to pass on says whose it is.
+        """
+        alter table surveys add column home boolean not null default false;
+        insert into surveys (slug, definition, state, opened_at, home) values (
+            'neighbors-by-name',
+            '{"title": "How many neighbors do you know by name?", "steps": [{"questions": [{"id": "answer", "kind": "choose-one",
+              "ask": "How many neighbors do you know by name?", "options": [
+                {"id": "none-yet", "label": "None yet"}, {"id": "one-or-two", "label": "One or two"},
+                {"id": "a-handful", "label": "A handful"}, {"id": "more-than-ten", "label": "More than ten"}]}]}]}',
+            'open', now(), true);
+        alter table conversations add column standing int unique;
+        insert into conversations (id, kind, name, purpose, standing) values
+            ('8c5e7faf-391c-4398-9d86-4154bc2dab86', 'room', 'Building matters', 'What’s going on, and what we make of it', 1),
+            ('4b4e8bbb-1657-4b5b-acc3-f14eda0ae1eb', 'room', 'Recommendations', 'Plumbers, cleaners, dog walkers', 2);
+        alter table membership_invitations add column made_by uuid;
+        create index membership_invitations_made_by on membership_invitations (made_by);
+        """,
     ];
 
     /// <summary>

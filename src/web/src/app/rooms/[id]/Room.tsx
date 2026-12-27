@@ -121,7 +121,7 @@ export function Room({ arrived: room, me }: { arrived: RoomPage; me: string }) {
         {failed ? <p className="box-failed" role="alert">{failed}</p> : null}
         {doing === 'leaving' ? (
           <section className="pf-ask" aria-label="Leave room">
-            <p>{room.count === 1 ? `You’re the only one in ${kept.name}. If you leave, the room and everything said in it are gone.` : room.open ? `Leave ${kept.name}? You can join again whenever you like.` : `Leave ${kept.name}? You’d need a new invitation to come back.`}</p>
+            <p>{room.count === 1 && !room.standing ? `You’re the only one in ${kept.name}. If you leave, the room and everything said in it are gone.` : room.open ? `Leave ${kept.name}? You can join again whenever you like.` : `Leave ${kept.name}? You’d need a new invitation to come back.`}</p>
             <Button variant="quiet" disabled={busy} onClick={() => turnTo('reading')}>Stay</Button>
             <Button variant="danger" disabled={busy} onClick={() => void act(`${api}/leave`, {}, goBack)}>Leave</Button>
           </section>
@@ -139,7 +139,7 @@ export function Room({ arrived: room, me }: { arrived: RoomPage; me: string }) {
         <ul className="pf-facts">
           {!isIn && room.invitedBy ? <li><IconUsers size={22} /><span>{room.invitedBy} invited you</span></li> : null}
           <li><DoorGlyph /><span>{room.open ? 'Open to any resident. Anyone who joins can read what was said before.' : 'By invitation. People who join read only what is said after they come in.'}</span></li>
-          {isIn ? null : <li><IconUsers size={22} /><span>{peopleCount(room.count)}</span></li>}
+          {isIn || room.count === 0 ? null : <li><IconUsers size={22} /><span>{peopleCount(room.count)}</span></li>}
         </ul>
         {isIn ? (
           <section className="pf-rooms">

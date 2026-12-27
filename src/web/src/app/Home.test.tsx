@@ -3,16 +3,19 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Listed } from '../meetings';
-import { Home } from './Home';
+import type { HomeQuestion } from '../api';
+import { Home, type Who } from './Home';
 
 let sent: unknown[];
 let answer: number;
+let reply: unknown;
 beforeEach(() => {
   sent = [];
   answer = 204;
+  reply = null;
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     sent.push({ path, body: JSON.parse(String(init?.body)) });
-    return new Response(null, { status: answer });
+    return new Response(reply ? JSON.stringify(reply) : null, { status: answer });
   });
 });
 afterEach(cleanup);
@@ -21,8 +24,65 @@ const user = userEvent.setup();
 const now = new Date('2030-03-01T20:00:00Z');
 const date = (day: string): Listed => ({ date: day, kind: 'board', time: '17:00', agenda: false, zoom: false, minutes: false });
 
+const asked: HomeQuestion = {
+  slug: 'pets', ask: 'How many pets do you have?', taken: false, shownAt: 25,
+  options: [{ id: 'none-yet', label: 'None yet' }, { id: 'one', label: 'One' }],
+};
+const home = (more: { who?: Who; question?: HomeQuestion | null; soon?: Listed[] } = {}) => (
+  <Home who="out" question={asked} rooms={[{ id: 'r1', name: 'Pets', purpose: 'Any kind', in: false }]} soon={[]} now={now} {...more} />
+);
+
+test('an answer is sent with one press, and what comes next follows from it', async () => {
+  answer = 200;
+  reply = { ...asked, taken: true };
+  render(home({ who: 'member' }));
+  await user.click(screen.getByRole('button', { name: 'None yet' }));
+
+  expect(sent).toEqual([{ path: '/api/question/pets', body: { pick: 'none-yet' } }]);
+  expect(screen.getByText('Your answer is in.')).toBeTruthy();
+  expect(screen.getByText('We’ll show everyone’s at 25 answers.')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'See the rooms' }).getAttribute('href')).toBe('#rooms');
+});
+
+test('the counts are shown when there are enough', async () => {
+  answer = 200;
+  reply = { ...asked, taken: true, counts: [{ key: 'none-yet', count: 20 }, { key: 'one', count: 7 }] };
+  render(home());
+  await user.click(screen.getByRole('button', { name: 'One' }));
+
+  expect(screen.getByText('Here’s how we answered.')).toBeTruthy();
+  expect(screen.getByText('20')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/signin?return=%2F');
+});
+
+test('an answer that did not go in can be given again', async () => {
+  answer = 500;
+  render(home());
+  await user.click(screen.getByRole('button', { name: 'One' }));
+  expect(screen.getByRole('alert').textContent).toContain('didn’t go through');
+  expect(screen.getByRole('button', { name: 'One' })).toBeTruthy();
+});
+
+test('a member who has answered can get a link for a neighbor', async () => {
+  answer = 200;
+  reply = { code: 'ABCD2345', expiresOn: '2030-03-31', left: 6 };
+  render(home({ who: 'member', question: { ...asked, taken: true } }));
+  await user.click(screen.getByRole('button', { name: 'Get a sign-up link' }));
+  expect(sent).toEqual([{ path: '/api/membership/link', body: {} }]);
+  expect(screen.getByText(/\/join\/ABCD2345$/)).toBeTruthy();
+  expect(screen.getByText('Good through March 31, for up to six people.')).toBeTruthy();
+});
+
+test('a room leads to its page, and with no question the suggestion box is on the cover', () => {
+  render(home({ question: null }));
+  expect(screen.getByRole('link', { name: /Pets/ }).getAttribute('href')).toBe('/rooms/r1');
+  expect(screen.getByRole('link', { name: /Start a room/ }).getAttribute('href')).toBe('/messages?new=room');
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('What would make living at Escala better?');
+  expect(screen.getAllByRole('textbox')).toHaveLength(1);
+});
+
 test('a note is sent, and the box says it is in', async () => {
-  render(<Home soon={[]} now={now} />);
+  render(home());
   expect(screen.getByRole('status').textContent).toBe('Notes are anonymous.');
   const box = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'What would make living at Escala better?' });
   await user.type(box, 'More benches.');
@@ -35,7 +95,7 @@ test('a note is sent, and the box says it is in', async () => {
 
 test('a note that did not go in stays in the box', async () => {
   answer = 500;
-  render(<Home soon={[]} now={now} />);
+  render(home());
   await user.type(screen.getByRole('textbox'), 'More benches.');
   await user.click(screen.getByRole('button', { name: 'Send' }));
 
@@ -44,9 +104,9 @@ test('a note that did not go in stays in the box', async () => {
 });
 
 test('each date coming up leads to its page, and with none there is no heading', () => {
-  const { unmount } = render(<Home soon={[date('2030-03-05')]} now={now} />);
+  const { unmount } = render(home({ soon: [date('2030-03-05')] }));
   expect(screen.getByRole('link', { name: /Mar 5 Board meeting 5:00 PM/ }).getAttribute('href')).toBe('/governance/meetings/2030-03-05');
   unmount();
-  render(<Home soon={[]} now={now} />);
+  render(home());
   expect(screen.queryByText('Coming up')).toBeNull();
 });
