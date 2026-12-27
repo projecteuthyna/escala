@@ -28,7 +28,7 @@ export function Join({ code, to }: { code: string; to: string }) {
     void enter();
   }, [enter]);
 
-  const settled = problem !== null && [400, 403, 410, 429].includes(problem);
+  const settled = problem !== null && [400, 410, 429].includes(problem);
   return (
     <>
       {problem === null ? <h1 role="status">Letting you in…</h1> : <h1 role="alert">{refused(problem)}</h1>}

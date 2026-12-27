@@ -149,7 +149,7 @@ function Invited({ invitation, fresh, cancel }: { invitation: Invitation; fresh:
       </div>
       {open ? (
         <ul className="inv-used">
-          {used.map((use, at) => <li key={at}>{use.name || 'Account deleted'} <span className="es-value--small">{dayOf(use.at)}</span></li>)}
+          {used.map((use, at) => <li key={at}>{use.name || 'No longer a member'} <span className="es-value--small">{dayOf(use.at)}</span></li>)}
         </ul>
       ) : null}
     </li>
@@ -186,7 +186,7 @@ export function Membership({ arrived }: { arrived: Kept | null }) {
   const asked = kept.asking.find((a) => a.id === open) ?? kept.asking[0];
   const tabs: Array<[Tab, string, number]> = [
     ['asking', 'Asking', kept.asking.length], ['waiting', 'Waiting on a code', kept.waiting.length],
-    ['members', 'Members', kept.members.length], ['closed', 'Ended', kept.closed.length],
+    ['members', 'Members', kept.members.length], ['closed', 'Declined', kept.closed.length],
     ['invitations', 'Invitations', kept.invitations.filter((i) => !i.over).length],
   ];
   const invitation = (i: Invitation): ReactNode => (
@@ -284,7 +284,7 @@ export function Membership({ arrived }: { arrived: Kept | null }) {
                   </p>
                 </div>
                 <div className="kept-acts">
-                  <Act variant="quiet" act={() => act(`${m.id}/end`, undefined, `End ${m.name}’s membership?`)}>End membership</Act>
+                  <Act variant="quiet" act={() => act(`${m.id}/end`, undefined, `End ${m.name}’s membership? Their profile is deleted. What they wrote stays.`)}>End membership</Act>
                 </div>
               </li>
             ))}
@@ -293,7 +293,7 @@ export function Membership({ arrived }: { arrived: Kept | null }) {
       ) : null}
 
       {tab === 'closed' ? (
-        kept.closed.length === 0 ? <p className="results-none">Nothing has ended.</p> : (
+        kept.closed.length === 0 ? <p className="results-none">Nobody has been declined.</p> : (
           <ul className="kept-rows">
             {kept.closed.map((c) => (
               <li key={c.id}>
@@ -301,11 +301,6 @@ export function Membership({ arrived }: { arrived: Kept | null }) {
                   <p><b>{c.name}</b> <span className="es-value--small">{c.email}</span></p>
                   <p className="es-value--small">{OVER[c.note]} · {dayOf(c.closedAt)}</p>
                 </div>
-                {c.note === 'ended' ? (
-                  <div className="kept-acts">
-                    <Act variant="quiet" act={() => act(`${c.id}/let-back`, undefined, `Let ${c.name} back in?`)}>Let back in</Act>
-                  </div>
-                ) : null}
               </li>
             ))}
           </ul>

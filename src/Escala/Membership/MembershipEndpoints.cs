@@ -66,8 +66,7 @@ public static class MembershipEndpoints
                 _ => Results.StatusCode(StatusCodes.Status410Gone),
             });
 
-        // An invitation code makes a member at once. 400 is a code that does not exist, 410 one that can no longer be used, 429 too many wrong tries,
-        // 403 someone whose membership was ended.
+        // An invitation code makes a member at once. 400 is a code that does not exist, 410 one that can no longer be used, 429 too many wrong tries.
         mine.MapPost("/invitation", async (CodeGiven given, HttpContext context, CancellationToken cancellationToken) =>
         {
             var email = context.User.FindFirstValue(SignIn.Claims.Email) ?? "";
@@ -77,7 +76,6 @@ public static class MembershipEndpoints
                 Invited.In => Results.NoContent(),
                 Invited.Wrong => Results.BadRequest(),
                 Invited.Over => Results.StatusCode(StatusCodes.Status410Gone),
-                Invited.Ended => Results.StatusCode(StatusCodes.Status403Forbidden),
                 Invited.Stopped => Results.StatusCode(StatusCodes.Status429TooManyRequests),
                 _ => Results.Conflict(),
             };
@@ -123,8 +121,6 @@ public static class MembershipEndpoints
             Done(await Store(context).CloseAsync(id, "declined", cancellationToken)));
         kept.MapPost("/{id:guid}/end", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>
             Done(await Store(context).EndAsync(id, cancellationToken)));
-        kept.MapPost("/{id:guid}/let-back", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>
-            Done(await Store(context).LetBackAsync(id, cancellationToken)));
         kept.MapPost("/invitations", async (InvitationGiven given, HttpContext context, CancellationToken cancellationToken) =>
             given.Max is not (>= 1 and <= MembershipStore.MostPeopleOnACode) || Trimmed(given.Note, MembershipStore.LongestNote) is not { } note
                 ? Results.BadRequest()

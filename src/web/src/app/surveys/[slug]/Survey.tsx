@@ -132,7 +132,7 @@ export function Survey({ slug, state, survey, signedIn, name = null }: { slug: s
       >
         {paragraphs(survey.thanks)}
         {signedIn ? null : <p>Create an account to stay involved. I’ll keep you updated as this takes shape and ask for your view again along the way. We’ll email you a one-time code; there’s no password to remember.</p>}
-        <p>Your survey answers stay anonymous.</p>
+        <p>We don’t keep your name with your survey answers.</p>
       </Cover>
     );
   } else {

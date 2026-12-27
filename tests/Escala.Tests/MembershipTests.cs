@@ -313,31 +313,27 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         Assert.Equal(HttpStatusCode.NotFound, (await ada.Browser.GetAsync("/api/messages", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ada.Browser.GetAsync("/api/messages/find?all=true", Ct)).StatusCode);
         var mine = await ada.Mine();
-        Assert.Equal(("none", "ended"), (mine.State, mine.Note));
+        Assert.Equal(("none", null), (mine.State, mine.Note));
     }
 
     [Fact]
-    public async Task An_ended_membership_comes_back_only_when_whoever_keeps_it_says()
+    public async Task Ending_a_membership_keeps_nothing_of_it_and_an_invitation_lets_them_back_in()
     {
         NeedsPostgres();
         var (ada, keeper) = (Someone("Ada"), Someone("Keeper"));
         var code = await keeper.Invite(5);
         await ada.Invited(code);
-        Assert.Equal(HttpStatusCode.NotFound, await keeper.Post($"/kept/{ada.Id}/let-back"));
-        await keeper.Post($"/kept/{ada.Id}/end");
+        Assert.Equal(HttpStatusCode.NoContent, await keeper.Post($"/kept/{ada.Id}/end"));
 
-        // Not by the code, nor by asking or starting over first.
-        Assert.Equal(HttpStatusCode.Forbidden, await ada.Invited(code));
-        Assert.Equal(HttpStatusCode.Conflict, await ada.Ask("desk"));
-        await ada.Post("/start-over");
-        Assert.Equal(HttpStatusCode.Forbidden, await ada.Invited(await keeper.Invite(1)));
-        Assert.Equal("ended", (await ada.Mine()).Note);
-        Assert.Single((await keeper.Kept()).Invitations.Single(i => i.Code == code).Used);
+        var kept = await keeper.Kept();
+        Assert.DoesNotContain(kept.Members, m => m.Id == ada.Id);
+        Assert.DoesNotContain(kept.Closed, c => c.Id == ada.Id);
+        Assert.Equal("", Assert.Single(kept.Invitations.Single(i => i.Code == code).Used).Name);
+        var mine = await ada.Mine();
+        Assert.Equal(("none", null), (mine.State, mine.Note));
 
-        Assert.Equal(HttpStatusCode.NotFound, await Someone("Resident", admin: false).Post($"/kept/{ada.Id}/let-back"));
-        Assert.Equal(HttpStatusCode.NoContent, await keeper.Post($"/kept/{ada.Id}/let-back"));
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Invited(code));
         Assert.Equal("member", (await ada.Mine()).State);
-        Assert.DoesNotContain((await keeper.Kept()).Closed, c => c.Id == ada.Id);
     }
 
     [Fact]
@@ -385,7 +381,8 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         Assert.Equal(HttpStatusCode.NotFound, await ada.Post("/link"));
         Assert.Equal(HttpStatusCode.Gone, await Someone("Grace", admin: false).Invited(last));
 
-        await keeper.Post($"/kept/{ada.Id}/let-back");
+        // Coming back doesn't bring more links.
+        await ada.Invited(await keeper.Invite(1));
         Assert.Equal(HttpStatusCode.NotFound, await ada.Post("/link"));
     }
 

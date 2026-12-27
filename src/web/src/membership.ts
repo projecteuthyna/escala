@@ -23,7 +23,7 @@ export interface Waiting extends Omit<Asking, 'askedAt'> { code: string; codeTo:
 export interface Joined { id: string; name: string; email: string; memberAt: string; unit: string; invitation: string }
 export interface Closed { id: string; name: string; email: string; note: 'no-email' | 'declined' | 'ended'; closedAt: string }
 export interface Change { id: number; account: string; name: string; what: 'name' | 'unit'; was: string; became: string; at: string }
-/** An invitation code and who has used it. `over` says why it can no longer be used, when it can't, and `by` which member made it to pass on, when one did. A name is empty once the account is gone. */
+/** An invitation code and who has used it. `over` says why it can no longer be used, when it can't, and `by` which member made it to pass on, when one did. A name is empty once the membership or the account is gone. */
 export interface Invitation { code: string; note: string; by: string; max: number; madeAt: string; expiresOn: string; over: '' | 'full' | 'expired' | 'canceled'; used: Array<{ name: string; at: string }> }
 export interface Kept { asking: Asking[]; waiting: Waiting[]; members: Joined[]; closed: Closed[]; changes: Change[]; invitations: Invitation[] }
 
@@ -55,8 +55,7 @@ export const signUpPath = (to: string): string => `${signInPath(to)}&create=1`;
 /** What to say when an invitation code didn't let someone in, by the status the server answered. */
 export const refused = (status: number): string =>
   status === 400 ? 'That code didn’t match. Check it and try again.'
-    : status === 403 ? 'This account can’t use an invitation code.'
-      : status === 410 ? 'That code can’t be used anymore.'
+    : status === 410 ? 'That code can’t be used anymore.'
         : status === 429 ? 'That’s too many tries. Try again later.'
           : 'Something went wrong. Try again in a moment.';
 
