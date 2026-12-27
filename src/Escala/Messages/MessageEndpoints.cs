@@ -105,6 +105,9 @@ public static class MessageEndpoints
             return await Store(context).SayAsync(Id(context), id, text, cancellationToken) is { } kept ? Results.Ok(new Kept(kept)) : Results.NotFound();
         });
 
+        allowed.MapPost("/conversations/{id:guid}/messages/{message:long}/delete", async (Guid id, long message, HttpContext context, CancellationToken cancellationToken) =>
+            Answer(await Store(context).UnsayAsync(Id(context), id, message, cancellationToken)));
+
         allowed.MapPost("/conversations/{id:guid}/read", async (Guid id, ReadGiven given, HttpContext context, CancellationToken cancellationToken) =>
         {
             await Store(context).MarkReadAsync(Id(context), id, given.To, cancellationToken);

@@ -52,6 +52,7 @@ if (database.Configured)
     builder.Services.AddSingleton<ZoomStore>();
     builder.Services.AddSingleton<MessageHub>();
     builder.Services.AddHostedService<MessageListener>();
+    builder.Services.AddHostedService<LogKeeper>();
     builder.Services.AddOptions<KeyManagementOptions>()
         .Configure<NpgsqlDataSource>((o, source) => o.XmlRepository = new SessionKeyRing(source));
     if (sessionKeys.VaultKey.Length > 0)
@@ -95,7 +96,6 @@ var app = builder.Build();
 if (database.Configured)
 {
     await Database.PrepareAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), CancellationToken.None);
-    await app.Services.GetRequiredService<SurveyStore>().TrimLogAsync(CancellationToken.None);
 }
 app.UseForwardedHeaders();
 app.Use(async (context, next) =>

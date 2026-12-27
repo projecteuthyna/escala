@@ -208,6 +208,25 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
         return id;
     }
 
+    /// <summary>
+    /// Deletes something its author said, for everyone, and any notice of it.
+    /// What anyone else wrote is not found, whoever asks.
+    /// </summary>
+    public async Task<Outcome> UnsayAsync(Guid me, Guid conversation, long message, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (await Scalar(connection,
+            "delete from messages where id = $3 and conversation = $2 and author = $1 and kind = 'said' returning id",
+            cancellationToken, me, conversation, message) is null)
+        {
+            return Outcome.NotFound;
+        }
+        await Announce(connection, conversation, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Outcome.Done;
+    }
+
     /// <summary>Records how far someone has read, and drops the notices for what they have now seen.</summary>
     public async Task MarkReadAsync(Guid me, Guid conversation, long to, CancellationToken cancellationToken)
     {

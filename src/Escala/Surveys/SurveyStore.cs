@@ -223,7 +223,7 @@ public sealed class SurveyStore(NpgsqlDataSource database)
         await insert.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    /// <summary>Notes that this account's owner has taken a survey: the fact, and nothing of what they answered.</summary>
+    /// <summary>Notes that this account's owner has taken a survey: the fact, and nothing of when or what they answered.</summary>
     public Task MarkAccountAsync(string survey, Guid accountId, CancellationToken cancellationToken) =>
         Run("insert into survey_takers (survey, account_id) values ($1, $2) on conflict do nothing", cancellationToken, survey, accountId);
 
@@ -235,8 +235,12 @@ public sealed class SurveyStore(NpgsqlDataSource database)
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
-    public Task ForgetAccountAsync(Guid accountId, CancellationToken cancellationToken) =>
-        Run("delete from survey_takers where account_id = $1", cancellationToken, accountId);
+    /// <summary>Forgets an account that has been deleted, in the list the first survey kept for itself too.</summary>
+    public async Task ForgetAccountAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        await Run("delete from survey_takers where account_id = $1", cancellationToken, accountId);
+        await Run("delete from survey_accounts where account_id = $1", cancellationToken, accountId);
+    }
 
     public Task BlockAsync(string source, CancellationToken cancellationToken) =>
         Run("insert into blocked_sources (source) values ($1) on conflict do nothing", cancellationToken, source);
