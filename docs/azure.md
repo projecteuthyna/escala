@@ -201,14 +201,16 @@ A page whose document isn't in the container is not found.
 
 `site/meetings.json` is the dates: `{"usual": [item], "meetings":
 [{"date", "kind", "time", "line", "place", "earlier", "parts", "agenda",
-"decided", "raised", "zoom", "email", "form"}]}`, with the time as Seattle
+"decided", "raised", "zoom", "email", "form", "package"}]}`, with the time as Seattle
 keeps it. `kind` is `board` for a Board meeting, which it is when it isn't
 given, `annual` for the owners' annual meeting, or `nominations` for the day
 nominations for the Board close. An item is `{"title", "note", "speak",
 "outcome"}`. `usual` is the agenda a Board meeting shows until it has one of
 its own, and the minutes are in once a meeting has `decided`. For
 nominations, `place` and `email` are where the form goes, and `form` is the
-form itself, a PDF under `site/`. `/governance` opens on the next date, and
+form itself, a PDF under `site/`. `package` is what the directors were sent
+to read before a meeting, also a PDF there. A part is `{"title", "text",
+"items"}`, with words, a list of items, or both. `/governance` opens on the next date, and
 on `/governance/how-it-works` where there is none. Anyone may know what a
 date is, when it is, its `line`, and whether its agenda, a way to join on
 Zoom and its minutes are there. The rest is sent to members only. `zoom` is how to join on Zoom: `{"link", "number", "passcode",

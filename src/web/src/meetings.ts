@@ -12,7 +12,7 @@ export interface Zoom { link: string; number: string; passcode: string; phone: s
 
 /** What a member sees of a meeting. `usual` says the agenda is the one meetings have until their own is out. */
 export interface Meeting {
-  place?: string; email?: string; form: boolean; earlier?: string; parts: Array<{ title: string; text: string }>; agenda: Item[]; usual: boolean;
+  place?: string; email?: string; form: boolean; package: boolean; earlier?: string; parts: Array<{ title: string; text?: string; items?: Item[] }>; agenda: Item[]; usual: boolean;
   decided?: Item[]; raised?: string; zoom?: Zoom; mayChange: boolean;
 }
 
@@ -51,6 +51,7 @@ export function onTheRow(list: readonly Listed[], now: Date, open?: string): Lis
 
 export const meetingHref = (date: string): string => `/governance/meetings/${date}`;
 export const formHref = (date: string): string => `/api${meetingHref(date)}/form`;
+export const packageHref = (date: string): string => `/api${meetingHref(date)}/package`;
 export const calendarHref = (date: string): string => `/api${meetingHref(date)}/calendar`;
 
 const said = (date: string, how: Intl.DateTimeFormatOptions): string => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { ...how, timeZone: 'UTC' });

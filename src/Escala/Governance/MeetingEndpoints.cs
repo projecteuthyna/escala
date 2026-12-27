@@ -13,7 +13,7 @@ public static class MeetingEndpoints
     private sealed record Listed(DateOnly Date, string Kind, string? Time, string? Line, bool Agenda, bool Zoom, bool Minutes);
 
     /// <summary>What a member sees of one. `Usual` says the agenda is the one meetings have until their own is out.</summary>
-    private sealed record Shown(string? Place, string? Email, bool Form, string? Earlier, Part[] Parts, Item[] Agenda, bool Usual, Item[]? Decided, string? Raised, Zoom? Zoom, bool MayChange);
+    private sealed record Shown(string? Place, string? Email, bool Form, bool Package, string? Earlier, Part[] Parts, Item[] Agenda, bool Usual, Item[]? Decided, string? Raised, Zoom? Zoom, bool MayChange);
 
     private sealed record ZoomGiven(string? Link, string? Number, string? Passcode, string? Phone, bool? Later);
 
@@ -51,18 +51,21 @@ public static class MeetingEndpoints
             var list = await Read(context, cancellationToken);
             return list.Meetings.FirstOrDefault(m => m.Date == day) is not { } meeting
                 ? Results.NotFound()
-                : Results.Ok(new Shown(meeting.Place, meeting.Email, meeting.Form is not null, meeting.Earlier, meeting.Parts ?? [],
+                : Results.Ok(new Shown(meeting.Place, meeting.Email, meeting.Form is not null, meeting.Package is not null, meeting.Earlier, meeting.Parts ?? [],
                     meeting.Agenda ?? (meeting.Kind == Kinds.Board ? list.Usual : []), meeting.Agenda is null,
                     meeting.Decided, meeting.Raised, meeting.Zoom, Access.MayKeepTheMeetings(context.User)));
         });
 
-        // The form to fill in, for members.
-        meetings.MapGet("/{day}/form", async (DateOnly day, HttpContext context, CancellationToken cancellationToken) =>
+        // The form to fill in, and what the directors were sent to read, for members.
+        static async Task<IResult> Paper(DateOnly day, Func<Meeting, string?> which, HttpContext context, CancellationToken cancellationToken) =>
             await IsMember(context, cancellationToken)
-            && (await Read(context, cancellationToken)).Meetings.FirstOrDefault(m => m.Date == day)?.Form is { } form
-            && await context.RequestServices.GetRequiredService<IDocuments>().FileAsync($"site/{form}", cancellationToken) is { } file
+            && (await Read(context, cancellationToken)).Meetings.FirstOrDefault(m => m.Date == day) is { } meeting
+            && which(meeting) is { } path
+            && await context.RequestServices.GetRequiredService<IDocuments>().FileAsync($"site/{path}", cancellationToken) is { } file
                 ? Results.File(file, "application/pdf")
-                : Results.NotFound());
+                : Results.NotFound();
+        meetings.MapGet("/{day}/form", (DateOnly day, HttpContext context, CancellationToken cancellationToken) => Paper(day, m => m.Form, context, cancellationToken));
+        meetings.MapGet("/{day}/package", (DateOnly day, HttpContext context, CancellationToken cancellationToken) => Paper(day, m => m.Package, context, cancellationToken));
 
         // The same address for everyone. Where the meeting is, and how to join it, go only into a member's copy.
         meetings.MapGet("/{day}/calendar", async (DateOnly day, HttpContext context, CancellationToken cancellationToken) =>

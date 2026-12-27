@@ -200,6 +200,9 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 /* A Board meeting. */
 .meet-part + .meet-part { margin-top: var(--space-10); }
 .meet-part h3 { margin: 0 0 var(--space-2); font: var(--font-title); color: var(--text-strong); }
+.meet-package { margin: var(--space-6) 0 0; }
+.meet-package + .meet-part { margin-top: var(--space-10); }
+.meet-say + .meet-list { margin-top: var(--space-4); }
 .meet-note { margin: 0 0 var(--space-4); font: var(--font-row); color: var(--text-muted); }
 .meet-say { margin: 0; max-width: 38rem; font: var(--font-body-serif); color: var(--text-body); }
 .meet-list { margin: 0; padding: 0; list-style: none; border-top: var(--border-hair) solid var(--border-default); }
