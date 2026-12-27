@@ -28,8 +28,8 @@ select id, 'resident-app', received_on, jsonb_build_object(
 from survey_responses
 on conflict (id) do nothing;
 
-insert into survey_takers (survey, account_id, marked_at)
-select 'resident-app', account_id, marked_at from survey_accounts
+insert into survey_takers (survey, account_id)
+select 'resident-app', account_id from survey_accounts
 on conflict do nothing;
 
 commit;

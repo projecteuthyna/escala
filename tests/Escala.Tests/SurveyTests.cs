@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Xunit;
 
 namespace Escala.Tests;
@@ -401,6 +402,15 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
         Assert.Contains(elsewhere.Headers.GetValues("Set-Cookie"), c => c.StartsWith($"escala.survey.{Open}=1;", StringComparison.Ordinal));
         // Having taken one survey says nothing about another.
         Assert.False((await Browser("other").GetFromJsonAsync<Asked>($"/api/surveys/{Closed}", Ct))!.Taken);
+    }
+
+    [Fact]
+    public async Task The_list_of_who_has_taken_a_survey_says_nothing_of_when()
+    {
+        await NeedsPostgres();
+        await using var command = factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(
+            "select string_agg(table_name || '.' || column_name, ' ' order by table_name, column_name) from information_schema.columns where table_name in ('survey_takers', 'survey_accounts')");
+        Assert.Equal("survey_accounts.account_id survey_takers.account_id survey_takers.survey", await command.ExecuteScalarAsync(Ct));
     }
 
     [Fact]
