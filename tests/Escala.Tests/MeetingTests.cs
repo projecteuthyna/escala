@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Escala.Accounts;
+using Escala.Connector;
 using Escala.Governance;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
@@ -13,7 +14,8 @@ namespace Escala.Tests;
 
 /// <summary>
 /// The Board's meetings: what anyone may know of one, and what only a member
-/// does. The meetings and the people are made up. Most of these need a real
+/// does, and what the connector keeps of them. The meetings and the people are
+/// made up. The dates are kept in the database, so most of these need a real
 /// Postgres, which ESCALA_TEST_POSTGRES names, as the build does.
 /// </summary>
 public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<MeetingTests.Factory>
@@ -29,7 +31,7 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
               "decided": [{ "title": "Kites are allowed", "outcome": "Approved by all" }], "raised": "Someone asked about string.",
               "package": "packages/kites.pdf", "parts": [{ "title": "The report", "items": [{ "title": "String", "note": "Forty yards." }] }] },
             { "date": "2031-06-03", "time": "17:00", "place": "The Attic" },
-            { "date": "2031-05-13", "time": "17:00", "place": "The Attic", "zoom": { "link": "https://example.zoom.us/j/9", "passcode": "made-up-list" } },
+            { "date": "2031-05-13", "time": "17:00", "place": "The Attic" },
             { "date": "2031-06-10", "kind": "annual", "line": "Two seats are open.", "parts": [{ "title": "The vote", "text": "How the kites are counted." }] },
             { "date": "2031-05-27", "kind": "nominations", "time": "17:00", "line": "Anyone can run.", "place": "The Attic desk", "email": "ada@example.com", "form": "forms/kites.pdf" }
           ]
@@ -46,7 +48,6 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
                 builder.UseSetting("Database:ConnectionString", MessageTests.Factory.Postgres);
             }
             var documents = new GovernanceTests.KeptDocuments();
-            documents.Kept["site/meetings.json"] = Kept;
             documents.Kept["site/forms/kites.pdf"] = "%PDF a made-up form";
             documents.Kept["site/packages/kites.pdf"] = "%PDF a made-up package";
             builder.ConfigureTestServices(services =>
@@ -71,6 +72,22 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
 
     private static void NeedsPostgres() => Assert.SkipWhen(string.IsNullOrEmpty(MessageTests.Factory.Postgres), "ESCALA_TEST_POSTGRES is not set.");
 
+    /// <summary>The made-up dates, kept as they would be. Keeping them again changes nothing.</summary>
+    private async Task Dates()
+    {
+        NeedsPostgres();
+        var store = factory.Services.GetRequiredService<MeetingStore>();
+        var list = System.Text.Json.JsonSerializer.Deserialize<MeetingList>(Kept, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+        await store.KeepUsualAsync(list.Usual, Ct);
+        foreach (var meeting in list.Meetings)
+        {
+            await store.KeepAsync(meeting, Ct);
+        }
+    }
+
+    /// <summary>The connector's tools, as a caller who may use them has them.</summary>
+    private ContentTools Tools() => ActivatorUtilities.CreateInstance<ContentTools>(factory.Services);
+
     /// <summary>The browser of someone made up for one test. An admin keeps the meetings.</summary>
     private HttpClient SignedIn(bool admin = false)
     {
@@ -81,6 +98,7 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
 
     private async Task<HttpClient> Member(bool admin = false)
     {
+        await Dates();
         var made = await (await SignedIn(admin: true).PostAsJsonAsync("/api/membership/kept/invitations", new { max = 1, note = "" }, Ct)).Content.ReadFromJsonAsync<Made>(Ct);
         var client = SignedIn(admin);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("/api/membership/invitation", new { code = made!.Code }, Ct)).StatusCode);
@@ -96,6 +114,7 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
     [Fact]
     public async Task Anyone_knows_when_the_meetings_are_and_nothing_of_what_is_in_them()
     {
+        await Dates();
         var said = await factory.CreateClient().GetStringAsync("/api/governance/meetings", Ct);
         var list = (await factory.CreateClient().GetFromJsonAsync<Listed[]>("/api/governance/meetings", Ct))!;
 
@@ -227,6 +246,7 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
     [Fact]
     public async Task A_date_with_no_time_and_a_closing_day_take_the_whole_day_in_a_calendar()
     {
+        await Dates();
         var annual = await Calendar(factory.CreateClient(), "2031-06-10");
         Assert.Contains("DTSTART;VALUE=DATE:20310610\r\nDTEND;VALUE=DATE:20310611\r\n", annual);
         Assert.Contains("SUMMARY:Escala annual meeting\r\n", annual);
@@ -236,25 +256,70 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
     }
 
     [Fact]
-    public async Task The_list_says_how_to_join_until_an_admin_does()
+    public async Task How_to_join_is_kept_in_one_place_whoever_keeps_it()
     {
-        NeedsPostgres();
         var (admin, member) = (await Member(admin: true), await Member());
-        await using (var clear = factory.Services.GetRequiredService<Npgsql.NpgsqlDataSource>().CreateCommand("delete from meeting_zoom where meeting_on = '2031-05-13'"))
-        {
-            await clear.ExecuteNonQueryAsync(Ct);
-        }
-        var listed = new Zoom("https://example.zoom.us/j/9", "", "made-up-list");
 
-        Assert.Equal(listed, (await Read(member, "2031-05-13")).Zoom);
+        await Tools().SetMeetingZoomAsync("2031-05-13", "https://example.zoom.us/j/9", passcode: "made-up-list", cancellationToken: Ct);
+        Assert.Equal(new Zoom("https://example.zoom.us/j/9", "", "made-up-list"), (await Read(member, "2031-05-13")).Zoom);
         Assert.DoesNotContain("zoom.us", await factory.CreateClient().GetStringAsync("/api/governance/meetings", Ct));
         Assert.DoesNotContain("made-up-list", await Calendar(SignedIn(), "2031-05-13"));
 
         await Keep(admin, "2031-05-13", new { link = "https://example.zoom.us/j/10" });
         Assert.Equal("https://example.zoom.us/j/10", (await Read(member, "2031-05-13")).Zoom!.Link);
-        // Taken down, it stays down, whatever the list says.
-        await Keep(admin, "2031-05-13", new { link = "" });
+        Assert.Equal("https://example.zoom.us/j/10", (await Tools().MeetingsAsync(Ct)).Meetings.Single(m => m.Date == "2031-05-13").Zoom!.Link);
+        await Tools().SetMeetingZoomAsync("2031-05-13", "", cancellationToken: Ct);
         Assert.Null((await Read(member, "2031-05-13")).Zoom);
+
+        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => Tools().SetMeetingZoomAsync("2031-05-13", "https://elsewhere.example/j/1", cancellationToken: Ct));
+        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => Tools().SetMeetingZoomAsync("2031-05-27", "https://example.zoom.us/j/1", cancellationToken: Ct));
+    }
+
+    [Fact]
+    public async Task The_connector_keeps_a_date_changes_only_what_it_is_given_and_takes_it_away()
+    {
+        var member = await Member();
+        var tools = Tools();
+
+        var made = await tools.SetMeetingAsync("2032-02-03", time: "17:00", place: " The Attic ", agenda: [new("Kites", " String. ", true, null), new("Adjourn", "", false, "")], cancellationToken: Ct);
+        Assert.Equal(("board", "17:00", "The Attic"), (made.Kind, made.Time, made.Place));
+        Assert.Equal([new Item("Kites", "String.", true, null), new Item("Adjourn", null, null, null)], made.Agenda!);
+        var shown = await Read(member, "2032-02-03");
+        Assert.Equal(("The Attic", false), (shown.Place, shown.Usual));
+        Assert.Equal(2, shown.Agenda.Length);
+
+        // What is left out stays; what is given empty is cleared.
+        var held = await tools.SetMeetingAsync("2032-02-03", time: "", agenda: [], line: "Moved to the roof.",
+            decided: [new("Kites are allowed", null, null, "Approved by all")], parts: [new("The report", "Windy.", [])], cancellationToken: Ct);
+        Assert.Equal((null, "The Attic", null, "Moved to the roof."), (held.Time, held.Place, held.Agenda, held.Line));
+        Assert.Equal(new Part("The report", "Windy."), Assert.Single(held.Parts!));
+        var listed = (await factory.CreateClient().GetFromJsonAsync<Listed[]>("/api/governance/meetings", Ct))!.Single(m => m.Date == "2032-02-03");
+        Assert.Equal((null, "Moved to the roof.", false, true), (listed.Time, listed.Line, listed.Agenda, listed.Minutes));
+        Assert.True((await Read(member, "2032-02-03")).Usual);
+        Assert.Contains(await tools.MeetingsAsync(Ct) is var all ? all.Meetings : [], m => m.Date == "2032-02-03" && m.Decided![0].Outcome == "Approved by all");
+
+        await tools.SetMeetingZoomAsync("2032-02-03", "https://example.zoom.us/j/2", cancellationToken: Ct);
+        Assert.Equal("2032-02-03 is gone.", await tools.RemoveMeetingAsync("2032-02-03", Ct));
+        Assert.Equal(HttpStatusCode.NotFound, await Status(member, "/2032-02-03"));
+        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => tools.RemoveMeetingAsync("2032-02-03", Ct));
+        // Kept again, it has no way to join left over from before.
+        await tools.SetMeetingAsync("2032-02-03", cancellationToken: Ct);
+        Assert.Null((await Read(member, "2032-02-03")).Zoom);
+        await tools.RemoveMeetingAsync("2032-02-03", Ct);
+    }
+
+    [Theory]
+    [InlineData("the third of May", null, null, null)]
+    [InlineData("2032-03-02", "social", null, null)]
+    [InlineData("2032-03-02", null, "five", null)]
+    [InlineData("2032-03-02", null, null, "../secrets.pdf")]
+    [InlineData("2032-03-02", null, null, "packages/Kites.PDF")]
+    public async Task The_connector_keeps_no_date_that_is_not_whole(string date, string? kind, string? time, string? package)
+    {
+        NeedsPostgres();
+        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => Tools().SetMeetingAsync(date, kind: kind, time: time, package: package, cancellationToken: Ct));
+        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => Tools().SetMeetingAsync("2032-03-02", agenda: [new("", null, null, null)], cancellationToken: Ct));
+        Assert.DoesNotContain((await Tools().MeetingsAsync(Ct)).Meetings, m => m.Date == "2032-03-02");
     }
 
     [Fact]

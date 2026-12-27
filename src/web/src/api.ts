@@ -48,6 +48,9 @@ export interface Overview {
 /** The home page's question. The counts are there once this person has answered and `shownAt` answers are in. */
 export interface HomeQuestion { slug: string; ask: string; options: Option[]; taken: boolean; shownAt: number; counts?: Tally[] }
 
+/** What the home page says is good to know: a line, and a sentence or two under it. */
+export interface GoodToKnow { title: string; body: string }
+
 /** Who is here: the account, null for someone not signed in, or undefined when the server couldn't be asked. */
 export async function whoIsHere(): Promise<Me | null | undefined> {
   try {
