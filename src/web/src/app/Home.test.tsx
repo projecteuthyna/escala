@@ -70,8 +70,8 @@ test('a member who has answered can get a link for a neighbor', async () => {
   render(home({ who: 'member', question: { ...asked, taken: true } }));
   await user.click(screen.getByRole('button', { name: 'Get a sign-up link' }));
   expect(sent).toEqual([{ path: '/api/membership/link', body: {} }]);
-  expect(screen.getByText(/\/join\/ABCD2345$/)).toBeTruthy();
-  expect(screen.getByText('Good through March 31, for up to six people.')).toBeTruthy();
+  expect(screen.getByText('ABCD2345').parentElement?.textContent).toMatch(/\/join\/ABCD2345$/);
+  expect(screen.getByText('Send it to a neighbor so they can sign up.')).toBeTruthy();
 });
 
 test('a room leads to its page, and with no question the suggestion box is on the cover', () => {

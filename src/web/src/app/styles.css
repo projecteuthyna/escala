@@ -84,6 +84,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .home-next { margin-top: var(--space-5); padding-top: var(--space-5); border-top: var(--border-hair) solid var(--border-default); }
 .home-link { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border: var(--border-hair) solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-page); }
 .home-link > span { flex: 1; min-width: 0; font: var(--font-row); color: var(--text-strong); overflow-wrap: anywhere; }
+.home-code { white-space: nowrap; }
 /* On its sheet the box is a line and not a sheet of its own. */
 .home-box .es-composer { border: var(--border-hair) solid var(--border-default); box-shadow: none; }
 .home-box .es-composer:focus-within { border-color: var(--accent); box-shadow: var(--ring); }
