@@ -15,17 +15,23 @@ public interface IDocuments
 {
     /// <summary>A document's text, or null where there is none at that path.</summary>
     Task<string?> ReadAsync(string path, CancellationToken cancellationToken);
+
+    /// <summary>A file as it is, or null where there is none at that path.</summary>
+    Task<byte[]?> FileAsync(string path, CancellationToken cancellationToken);
 }
 
 /// <summary>The documents in the storage container, read as the service's own identity.</summary>
 public sealed class BlobDocuments(BlobContainerClient container) : IDocuments
 {
-    public async Task<string?> ReadAsync(string path, CancellationToken cancellationToken)
+    public async Task<string?> ReadAsync(string path, CancellationToken cancellationToken) => (await ContentAsync(path, cancellationToken))?.ToString();
+
+    public async Task<byte[]?> FileAsync(string path, CancellationToken cancellationToken) => (await ContentAsync(path, cancellationToken))?.ToArray();
+
+    private async Task<BinaryData?> ContentAsync(string path, CancellationToken cancellationToken)
     {
         try
         {
-            var blob = await container.GetBlobClient(path).DownloadContentAsync(cancellationToken);
-            return blob.Value.Content.ToString();
+            return (await container.GetBlobClient(path).DownloadContentAsync(cancellationToken)).Value.Content;
         }
         catch (RequestFailedException e) when (e.Status == StatusCodes.Status404NotFound)
         {

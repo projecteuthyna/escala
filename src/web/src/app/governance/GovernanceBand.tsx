@@ -6,9 +6,9 @@
 import { Band, Carousel, DateCard, Pill, Pills } from '../../../design/components/index.js';
 import { IconBookOpen } from '../../../design/components/Icons.jsx';
 import { HOW_HREF } from '../../governance';
-import { type Listed, lineOf, meetingHref, monthOf, onTheRow } from '../../meetings';
+import { type Listed, lineOf, meetingHref, monthOf, nameOf, onTheRow } from '../../meetings';
 
-/** `open` is the open meeting's date, and nothing on How it works. */
+/** `open` is the open date, and nothing on How it works. */
 export function GovernanceBand({ list, now, open }: { list: Listed[]; now: Date; open?: string }) {
   const row = onTheRow(list, now, open);
   return (
@@ -18,7 +18,7 @@ export function GovernanceBand({ list, now, open }: { list: Listed[]; now: Date;
         <Carousel label="Dates" previousLabel="Earlier" nextLabel="Later">
           {row.map((each) => (
             <DateCard key={each.date} href={meetingHref(each.date)} current={each.date === open} month={monthOf(each.date)} day={Number(each.date.slice(8))}
-              title="Board meeting" line={lineOf(each, now)} />
+              title={nameOf(each.kind)} line={lineOf(each, now)} />
           ))}
         </Carousel>
       )}

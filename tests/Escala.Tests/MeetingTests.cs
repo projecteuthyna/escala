@@ -27,7 +27,10 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
               "agenda": [{ "title": "Painting the attic", "note": "Two colors." }], "parts": [{ "title": "The paint", "text": "Blue or green." }] },
             { "date": "2031-04-01", "time": "17:30", "place": "The Attic", "agenda": [{ "title": "Kites" }],
               "decided": [{ "title": "Kites are allowed", "outcome": "Approved by all" }], "raised": "Someone asked about string." },
-            { "date": "2031-06-03", "time": "17:00", "place": "The Attic" }
+            { "date": "2031-06-03", "time": "17:00", "place": "The Attic" },
+            { "date": "2031-05-13", "time": "17:00", "place": "The Attic", "zoom": { "link": "https://example.zoom.us/j/9", "passcode": "made-up-list" } },
+            { "date": "2031-06-10", "kind": "annual", "line": "Two seats are open.", "parts": [{ "title": "The vote", "text": "How the kites are counted." }] },
+            { "date": "2031-05-27", "kind": "nominations", "time": "17:00", "line": "Anyone can run.", "place": "The Attic desk", "email": "ada@example.com", "form": "forms/kites.pdf" }
           ]
         }
         """;
@@ -43,6 +46,7 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
             }
             var documents = new GovernanceTests.KeptDocuments();
             documents.Kept["site/meetings.json"] = Kept;
+            documents.Kept["site/forms/kites.pdf"] = "%PDF a made-up form";
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<IAccountDirectory>(new SignInTests.RecordingDirectory());
@@ -53,10 +57,10 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
         }
     }
 
-    private sealed record Listed(string Date, string Time, bool Agenda, bool Zoom, bool Minutes);
+    private sealed record Listed(string Date, string Kind, string? Time, string? Line, bool Agenda, bool Zoom, bool Minutes);
     private sealed record Thing(string Title, string? Note, bool? Speak, string? Outcome);
     private sealed record Told(string Title, string Text);
-    private sealed record Shown(string Place, string? Earlier, Told[] Parts, Thing[] Agenda, bool Usual, Thing[]? Decided, string? Raised, Zoom? Zoom, bool MayChange);
+    private sealed record Shown(string? Place, string? Email, bool Form, string? Earlier, Told[] Parts, Thing[] Agenda, bool Usual, Thing[]? Decided, string? Raised, Zoom? Zoom, bool MayChange);
     private sealed record Made(string Code);
 
     private static readonly object Details = new { link = "https://example.zoom.us/j/1?pwd=made.up", number = "000 0000 0000", passcode = "made-up-word", phone = "(253) 555-0100" };
@@ -93,10 +97,15 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
         var said = await factory.CreateClient().GetStringAsync("/api/governance/meetings", Ct);
         var list = (await factory.CreateClient().GetFromJsonAsync<Listed[]>("/api/governance/meetings", Ct))!;
 
-        Assert.Equal(["2031-04-01", "2031-05-06", "2031-05-20", "2031-06-03"], list.Select(m => m.Date));
+        Assert.Equal(["2031-04-01", "2031-05-06", "2031-05-13", "2031-05-20", "2031-05-27", "2031-06-03", "2031-06-10"], list.Select(m => m.Date));
         Assert.Equal(("17:30", true, true), (list[0].Time, list[0].Agenda, list[0].Minutes));
         Assert.Equal((true, false), (list[1].Agenda, list[1].Minutes));
-        Assert.False(list[2].Agenda);
+        Assert.Equal(("board", null), (list[1].Kind, list[1].Line));
+        Assert.Equal(("nominations", "Anyone can run."), (list[4].Kind, list[4].Line));
+        Assert.Equal(("annual", null, false), (list[6].Kind, list[6].Time, list[6].Agenda));
+        Assert.DoesNotContain("ada@", said);
+        Assert.DoesNotContain("pdf", said);
+        Assert.False(list[3].Agenda);
         Assert.DoesNotContain("Attic", said);
         Assert.DoesNotContain("Kites", said);
         Assert.DoesNotContain("aint", said);
@@ -163,6 +172,72 @@ public sealed class MeetingTests(MeetingTests.Factory factory) : IClassFixture<M
         Assert.Null((await Read(member, "2031-05-20")).Zoom);
         Assert.NotNull((await Read(member, "2031-06-03")).Zoom);
         await Keep(admin, "2031-06-03", new { link = "" });
+    }
+
+    [Fact]
+    public async Task The_annual_meeting_has_no_usual_agenda_and_the_same_details_for_later_meetings_pass_it_by()
+    {
+        NeedsPostgres();
+        var (admin, member) = (await Member(admin: true), await Member());
+
+        var annual = await Read(member, "2031-06-10");
+        Assert.Equal((null, true), (annual.Place, annual.Usual));
+        Assert.Empty(annual.Agenda);
+        Assert.Equal("The vote", Assert.Single(annual.Parts).Title);
+
+        await Keep(admin, "2031-06-03", new { link = "https://example.zoom.us/j/3", later = true });
+        Assert.Null((await Read(member, "2031-06-10")).Zoom);
+        await Keep(admin, "2031-06-03", new { link = "" });
+        Assert.Equal(HttpStatusCode.NotFound, await Keep(admin, "2031-05-27", Details));
+    }
+
+    [Fact]
+    public async Task The_form_opens_for_members_only()
+    {
+        NeedsPostgres();
+        var member = await Member();
+
+        var shown = await Read(member, "2031-05-27");
+        Assert.Equal(("The Attic desk", "ada@example.com", true), (shown.Place, shown.Email, shown.Form));
+        var form = await member.GetAsync("/api/governance/meetings/2031-05-27/form", Ct);
+        Assert.Equal("application/pdf", form.Content.Headers.ContentType!.MediaType);
+        Assert.StartsWith("%PDF", await form.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(HttpStatusCode.NotFound, await Status(member, "/2031-05-20/form"));
+        Assert.Equal(HttpStatusCode.NotFound, await Status(SignedIn(), "/2031-05-27/form"));
+        Assert.Equal(HttpStatusCode.NotFound, await Status(factory.CreateClient(), "/2031-05-27/form"));
+    }
+
+    [Fact]
+    public async Task A_date_with_no_time_and_a_closing_day_take_the_whole_day_in_a_calendar()
+    {
+        var annual = await Calendar(factory.CreateClient(), "2031-06-10");
+        Assert.Contains("DTSTART;VALUE=DATE:20310610\r\nDTEND;VALUE=DATE:20310611\r\n", annual);
+        Assert.Contains("SUMMARY:Escala annual meeting\r\n", annual);
+        var closing = await Calendar(factory.CreateClient(), "2031-05-27");
+        Assert.Contains("DTSTART;VALUE=DATE:20310527\r\n", closing);
+        Assert.Contains("SUMMARY:Escala Board nominations close at 5:00 PM\r\n", closing);
+    }
+
+    [Fact]
+    public async Task The_list_says_how_to_join_until_an_admin_does()
+    {
+        NeedsPostgres();
+        var (admin, member) = (await Member(admin: true), await Member());
+        await using (var clear = factory.Services.GetRequiredService<Npgsql.NpgsqlDataSource>().CreateCommand("delete from meeting_zoom where meeting_on = '2031-05-13'"))
+        {
+            await clear.ExecuteNonQueryAsync(Ct);
+        }
+        var listed = new Zoom("https://example.zoom.us/j/9", "", "made-up-list");
+
+        Assert.Equal(listed, (await Read(member, "2031-05-13")).Zoom);
+        Assert.DoesNotContain("zoom.us", await factory.CreateClient().GetStringAsync("/api/governance/meetings", Ct));
+        Assert.DoesNotContain("made-up-list", await Calendar(SignedIn(), "2031-05-13"));
+
+        await Keep(admin, "2031-05-13", new { link = "https://example.zoom.us/j/10" });
+        Assert.Equal("https://example.zoom.us/j/10", (await Read(member, "2031-05-13")).Zoom!.Link);
+        // Taken down, it stays down, whatever the list says.
+        await Keep(admin, "2031-05-13", new { link = "" });
+        Assert.Null((await Read(member, "2031-05-13")).Zoom);
     }
 
     [Fact]
