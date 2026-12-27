@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Xunit;
 
@@ -411,6 +413,37 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
         await using var command = factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(
             "select string_agg(table_name || '.' || column_name, ' ' order by table_name, column_name) from information_schema.columns where table_name in ('survey_takers', 'survey_accounts')");
         Assert.Equal("survey_accounts.account_id survey_takers.account_id survey_takers.survey", await command.ExecuteScalarAsync(Ct));
+    }
+
+    [Fact]
+    public async Task The_log_drops_lines_older_than_ninety_days_while_the_service_runs()
+    {
+        await NeedsPostgres();
+        var database = factory.Services.GetRequiredService<NpgsqlDataSource>();
+        var source = Guid.NewGuid().ToString("N");
+        await using (var add = database.CreateCommand(
+            "insert into submission_log (at, kind, source, outcome) values (now() - interval '91 days', 'note', $1, 'kept'), (now() - interval '89 days', 'note', $1, 'kept')"))
+        {
+            add.Parameters.AddWithValue(source);
+            await add.ExecuteNonQueryAsync(Ct);
+        }
+        async Task<long> Lines()
+        {
+            await using var count = database.CreateCommand("select count(*) from submission_log where source = $1");
+            count.Parameters.AddWithValue(source);
+            return (long)(await count.ExecuteScalarAsync(Ct))!;
+        }
+
+        Assert.Contains(factory.Services.GetServices<IHostedService>(), s => s is LogKeeper);
+        using var keeper = new LogKeeper(factory.Services.GetRequiredService<SurveyStore>(), NullLogger<LogKeeper>.Instance);
+        await keeper.StartAsync(Ct);
+        for (var tries = 0; tries < 100 && await Lines() > 1; tries++)
+        {
+            await Task.Delay(50, Ct);
+        }
+        await keeper.StopAsync(Ct);
+
+        Assert.Equal(1, await Lines());
     }
 
     [Fact]

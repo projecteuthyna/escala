@@ -287,6 +287,19 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 
 /* What is said, and the line to say something on. */
 .msg-said { padding: 0 var(--space-5) var(--space-2); }
+/* It scrolls, so the keyboard can reach it; the ring is inside, where the scrolling doesn't cut it off. */
+.msg-said:focus-visible { box-shadow: none; outline: var(--border-thick) solid var(--accent); outline-offset: -2px; }
+/* Heard and not seen: what has just been said, for a screen reader. */
+.msg-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* The way to delete one's own message, beside it: with a mouse, once it is pointed at. */
+.msg-own { position: relative; }
+.msg-own .es-iconbtn { position: absolute; right: 100%; top: 50%; width: 32px; height: 32px; margin-right: var(--space-1); transform: translateY(-50%); color: var(--text-muted); }
+@media (hover: hover) {
+  .msg-own .es-iconbtn { opacity: 0; }
+  .msg-own:hover .es-iconbtn, .msg-own .es-iconbtn:focus-visible { opacity: 1; }
+  /* The gap between the two is part of the message, so crossing it doesn't lose the button. */
+  .msg-own::before { content: ""; position: absolute; right: 100%; top: 0; bottom: 0; width: 40px; }
+}
 .msg-start { padding-bottom: var(--space-2); }
 .msg-earlier { align-self: center; border-radius: var(--radius-pill); }
 .msg-write { flex: none; width: 100%; max-width: calc(46rem + 2 * var(--space-5)); margin: 0 auto; padding: 10px var(--space-5) 14px; }

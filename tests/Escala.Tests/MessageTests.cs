@@ -414,6 +414,34 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
     }
 
     [Fact]
+    public async Task Someone_can_delete_what_they_said_and_nobody_elses()
+    {
+        NeedsPostgres();
+        var (ada, grace) = (Someone("Ada"), Someone("Grace"));
+        var room = await ada.StartRoom($"Second thoughts {Guid.NewGuid():N}");
+        await grace.Join(room);
+        await ada.Say(room, "First.");
+        await ada.Say(room, "Second.");
+        var messages = (await grace.Read(room)).Messages;
+        var second = messages.Single(m => m.Text == "Second.").Id;
+        var joined = messages.Last(m => m.Kind == "joined").Id;
+        var elsewhere = await ada.StartRoom($"Elsewhere {Guid.NewGuid():N}");
+
+        Assert.Equal(HttpStatusCode.NotFound, await grace.Post($"/conversations/{room}/messages/{second}/delete"));
+        Assert.Equal(HttpStatusCode.NotFound, await grace.Post($"/conversations/{room}/messages/{joined}/delete"));
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Post($"/conversations/{elsewhere}/messages/{second}/delete"));
+        Assert.Equal(["First.", "Second."], Texts(await grace.Read(room)));
+
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Post($"/conversations/{room}/messages/{second}/delete"));
+
+        Assert.Equal(["First."], Texts(await grace.Read(room)));
+        Assert.Equal("First.", (await grace.List()).Conversations.Single(c => c.Id == room).LastText);
+        Assert.Equal(1, (await grace.Get<Count>("/unread")).Value);
+        Assert.Equal(1, await factory.Services.GetRequiredService<MessageStore>().WaitingNoticesAsync(grace.Id, Ct));
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Post($"/conversations/{room}/messages/{second}/delete"));
+    }
+
+    [Fact]
     public async Task What_is_new_is_counted_until_it_is_read_and_never_from_someone_blocked()
     {
         NeedsPostgres();
