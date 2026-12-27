@@ -1,0 +1,9 @@
+/* One thing, lifted off the page. */
+.es-sheet { padding: var(--space-6); border-radius: var(--radius-xl); background: var(--surface-raised); box-shadow: var(--shadow-md); }
+.es-sheet > :last-child { margin-bottom: 0; }
+.es-sheet__title { margin: 0 0 var(--space-3); font: var(--font-title); color: var(--text-strong); text-wrap: balance; }
+.es-sheet__note { margin: var(--space-3) 0 0; font: var(--font-small); color: var(--text-muted); }
+/* Options have a sheet of their own; on this one they lie flat, and their
+   words line up with the title. */
+.es-sheet .es-options__list { margin: 0 calc(-1 * var(--space-4)); padding: 0; background: none; box-shadow: none; }
+@container (max-width: 39.99rem) { .es-sheet { padding: var(--space-5); } }

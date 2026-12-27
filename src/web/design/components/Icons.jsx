@@ -12,6 +12,7 @@ function Glyph({ size = 24, className = '', children, ...rest }) {
 export function IconArrowRight(p) { return <Glyph {...p}><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></Glyph>; }
 export function IconArrowUp(p) { return <Glyph {...p}><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></Glyph>; }
 export function IconBell(p) { return <Glyph {...p}><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></Glyph>; }
+export function IconBookOpen(p) { return <Glyph {...p}><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></Glyph>; }
 export function IconCalendar(p) { return <Glyph {...p}><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /></Glyph>; }
 export function IconCar(p) { return <Glyph {...p}><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /><circle cx="7" cy="17" r="2" /><path d="M9 17h6" /><circle cx="17" cy="17" r="2" /></Glyph>; }
 export function IconCheck(p) { return <Glyph {...p}><path d="M20 6 9 17l-5-5" /></Glyph>; }

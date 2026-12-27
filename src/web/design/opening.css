@@ -1,0 +1,14 @@
+/* How a page begins. */
+.es-opening > * { margin: 0; }
+.es-opening__when { font: var(--font-row-strong); color: var(--text-link); }
+.es-opening__title { max-width: 16ch; font: var(--font-headline); letter-spacing: -0.01em; color: var(--text-strong); text-wrap: balance; }
+.es-opening > .es-opening__when + * { margin-top: var(--space-3); }
+.es-opening > .es-opening__say { margin-top: var(--space-4); max-width: 38ch; font: var(--font-lead); color: var(--text-body); text-wrap: pretty; }
+.es-opening > .es-opening__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
+.es-opening > .es-opening__more { margin-top: var(--space-4); font: var(--font-row); }
+@container (max-width: 39.99rem) {
+  .es-opening__title { font-size: var(--text-4xl); }
+  .es-opening > .es-opening__when + * { margin-top: var(--space-2); }
+  .es-opening > .es-opening__say { margin-top: var(--space-3); }
+  .es-opening > .es-opening__actions { margin-top: var(--space-5); }
+}

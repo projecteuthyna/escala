@@ -5,7 +5,7 @@ import * as React from 'react';
 // pieces frame a few words of our own.
 export function Scrollwork({
   part = 'both',           // 'both' frames the words · 'top' · 'bottom'
-  tone = 'ink',            // the scrollwork's ink: 'ink' · 'faint' · 'reverse' · 'cobalt'
+  tone = 'ink',            // the scrollwork's ink: 'ink' · 'faint' · 'reverse' · 'cobalt' · 'pale'
   width = 168,             // the scrollwork's width in px; 160 or more
   title = null,            // a place's name, in marquee capitals
   line = null,             // a line in the reading face's italic

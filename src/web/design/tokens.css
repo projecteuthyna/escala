@@ -42,6 +42,7 @@
   --surface-ink: var(--charcoal-900);
   --surface-ink-raised: var(--charcoal-750);
   --surface-wood: var(--amber-050);
+  --surface-cobalt: var(--cobalt-900);
   --surface-own: var(--cobalt-900);
   --text-strong: var(--charcoal-900);
   --text-body: var(--charcoal-700);
@@ -108,6 +109,7 @@
   --text-2xl: 1.75rem;
   --text-3xl: 2.25rem;
   --text-4xl: 2.5rem;
+  --text-5xl: 3.25rem;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;

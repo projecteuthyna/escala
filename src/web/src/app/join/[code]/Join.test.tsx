@@ -20,16 +20,16 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-test.each([204, 409])('the code is entered once and leads to Messages (%i)', async (answer) => {
+test.each([204, 409])('the code is entered once and leads to the page they came for (%i)', async (answer) => {
   status = answer;
-  render(<Join code="K7MP4TQ9" />);
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/messages'));
+  render(<Join code="K7MP4TQ9" to="/rooms/r1" />);
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/rooms/r1'));
   expect(sent).toEqual([['/api/membership/invitation', { code: 'K7MP4TQ9' }]]);
 });
 
 test('an account that was let go is told so, and not offered another try', async () => {
   status = 403;
-  render(<Join code="K7MP4TQ9" />);
+  render(<Join code="K7MP4TQ9" to="/rooms/r1" />);
   expect(await screen.findByText('This account can’t use an invitation code.')).toBeTruthy();
   expect(screen.queryByRole('button')).toBeNull();
   expect(router.replace).not.toHaveBeenCalled();
@@ -37,9 +37,9 @@ test('an account that was let go is told so, and not offered another try', async
 
 test('a failure can be tried again', async () => {
   status = 500;
-  render(<Join code="K7MP4TQ9" />);
+  render(<Join code="K7MP4TQ9" to="/rooms/r1" />);
   const again = await screen.findByRole('button', { name: 'Try again' });
   status = 204;
   await userEvent.setup().click(again);
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/messages'));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/rooms/r1'));
 });

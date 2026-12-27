@@ -1,7 +1,7 @@
 /* Who or what a row is about, in one of four inks from the building. A
    person is round, with their initials; a room is a tile with the people glyph. */
 .es-avatar { flex: none; display: inline-grid; place-items: center; width: var(--control-round); height: var(--control-round); border-radius: var(--radius-pill);
-  font: var(--weight-medium) 14px/1 var(--font-sans); letter-spacing: 0.02em; color: var(--on-accent); user-select: none; }
+  font: var(--weight-medium) 14px/1 var(--font-sans); letter-spacing: 0.02em; color: var(--marble-050); user-select: none; }
 .es-avatar--xs { width: 22px; height: 22px; font-size: 9px; }
 .es-avatar--sm { width: 28px; height: 28px; font-size: 11px; }
 .es-avatar--lg { width: 76px; height: 76px; font-size: 26px; }

@@ -125,6 +125,16 @@ public sealed class SignInTests(SignInTests.Factory factory) : IClassFixture<Sig
     }
 
     [Fact]
+    public async Task Creating_an_account_asks_the_tenant_to_open_there_and_signing_in_does_not()
+    {
+        var create = await Client(signedIn: false).GetAsync("/signin?return=%2Fjoin%2FK7MP4TQ9&create=1", Ct);
+        var signIn = await Client(signedIn: false).GetAsync("/signin?return=%2Fjoin%2FK7MP4TQ9", Ct);
+
+        Assert.Contains("prompt=create", create.Headers.Location!.Query);
+        Assert.DoesNotContain("prompt=", signIn.Headers.Location!.Query);
+    }
+
+    [Fact]
     public async Task Someone_signed_in_is_sent_home_not_to_sign_in_again()
     {
         var response = await Client(signedIn: true).GetAsync("/signin", Ct);

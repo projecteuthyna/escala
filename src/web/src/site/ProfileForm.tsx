@@ -1,8 +1,7 @@
 'use client';
 
 // One's own profile: what neighbors see, on the page they see it on, with its
-// lines open to be typed on. The first time in it is already open, and is the
-// last step before Messages.
+// lines open to be typed on.
 
 import { useRouter } from 'next/navigation';
 import { type FormEvent, type ReactNode, useState } from 'react';
@@ -24,12 +23,12 @@ const LINES: Record<Line, { label: string; holder: string; longest: number; type
 };
 const wordsOf = ({ name, about, unit, email, phone }: Profile): Words => ({ name, about, unit, email, phone });
 
-export function ProfileForm({ arrived, first = false }: { arrived: Profile; first?: boolean }) {
+export function ProfileForm({ arrived }: { arrived: Profile }) {
   const router = useRouter();
   const [kept, setKept] = useState(wordsOf(arrived));
   const [words, setWords] = useState(kept);
   // The line someone pressed to begin, which is where the typing starts.
-  const [editing, setEditing] = useState<Line | null>(first ? 'name' : null);
+  const [editing, setEditing] = useState<Line | null>(null);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -49,14 +48,11 @@ export function ProfileForm({ arrived, first = false }: { arrived: Profile; firs
       setProblem(status === 400 ? 'Check the email address and try again.' : 'Your changes weren’t saved. Try again in a moment.');
       return;
     }
-    if (first) router.push('/messages');
-    else {
-      const now = Object.fromEntries(Object.entries(words).map(([line, text]) => [line, text.trim()])) as Words;
-      now.unit = now.unit.replace(/^(unit\b|apt\b\.?|#)\s*(?=\S)/i, '');
-      setKept(now);
-      setEditing(null);
-    }
-    // The frame, and the page this was a step toward, follow what was kept.
+    const now = Object.fromEntries(Object.entries(words).map(([line, text]) => [line, text.trim()])) as Words;
+    now.unit = now.unit.replace(/^(unit\b|apt\b\.?|#)\s*(?=\S)/i, '');
+    setKept(now);
+    setEditing(null);
+    // The frame follows what was kept.
     router.refresh();
   }
 
@@ -65,7 +61,7 @@ export function ProfileForm({ arrived, first = false }: { arrived: Profile; firs
     return (
       <input
         type={type} className={className} aria-label={label} placeholder={holder} maxLength={longest} autoComplete={fill}
-        required={line === 'name'} autoFocus={!first && editing === line}
+        required={line === 'name'} autoFocus={editing === line}
         value={words[line]} onChange={(event) => { setWords({ ...words, [line]: event.target.value }); setProblem(''); }}
       />
     );
@@ -77,11 +73,10 @@ export function ProfileForm({ arrived, first = false }: { arrived: Profile; firs
 
   return (
     <main className="pf">
-      {first ? <div className="pf-welcome"><h1>You’re in</h1><p>This is how neighbors will see you.</p></div> : null}
       <Cover />
       <form className="pf-in" onSubmit={(event) => void keep(event)}>
         <ProfileTop id={arrived.id} name={(editing ? words.name.trim() : '') || kept.name}>
-          {first ? null : editing ? (
+          {editing ? (
             <>
               <Button key="cancel" variant="quiet" disabled={busy} onClick={() => setEditing(null)}>Cancel</Button>
               <Button key="save" type="submit" disabled={busy || !words.name.trim()}>Save</Button>
@@ -100,7 +95,6 @@ export function ProfileForm({ arrived, first = false }: { arrived: Profile; firs
           {fact('phone', <IconPhone size={22} />, 'Add a phone number')}
         </ul>
         {problem ? <p className="box-failed" role="alert">{problem}</p> : null}
-        {first ? <Button className="pf-go" type="submit" size="lg" block disabled={busy || !words.name.trim()}>Continue to Messages</Button> : null}
       </form>
     </main>
   );

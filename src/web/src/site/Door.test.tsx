@@ -1,5 +1,4 @@
-// The door as someone meets it: one sentence, and a code to enter. The server
-// and the people are made up.
+// The door as someone meets it. The server and the people are made up.
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -25,16 +24,24 @@ afterEach(cleanup);
 
 const user = userEvent.setup();
 const none: Mine = { state: 'none', welcomed: false };
-const door = (mine: Mine) => render(<Door mine={mine} feature="Messages" />);
+const door = (mine: Mine) => render(<Door mine={mine} path="/messages" title="Come on in." />);
 const enter = async (code: string): Promise<void> => {
   await user.clear(screen.getByLabelText('Invitation code'));
   await user.type(screen.getByLabelText('Invitation code'), code);
   await user.click(screen.getByRole('button', { name: 'Continue' }));
 };
 
-test('the door says what is needed, and nothing about where a code comes from', () => {
+test('someone not signed in signs in or makes an account, and hears nothing of a code', () => {
+  render(<Door mine={null} path="/rooms/r1" title="Come on in." />);
+  expect(screen.getByRole('heading', { name: 'Come on in.' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/signin?return=%2Frooms%2Fr1');
+  expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe('/join?to=%2Frooms%2Fr1');
+  expect(document.body.textContent).not.toMatch(/code|member/i);
+});
+
+test('someone with an account and no code is asked for it, and told nothing about where one comes from', () => {
   door(none);
-  expect(screen.getByRole('heading', { name: 'You need an Inside Escala invitation code to use Messages.' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Finish signing up.' })).toBeTruthy();
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Continue']);
   expect(document.body.textContent).not.toMatch(/member|BuildingLink|front desk/i);
 });
