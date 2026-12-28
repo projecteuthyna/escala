@@ -18,7 +18,7 @@ const APPS: ReadonlyArray<{ href: string; name: string; icon: ReactElement; also
   { href: '/governance', name: 'Governance', icon: <IconLandmark /> },
 ];
 /** The account's own pages. */
-const ACCOUNT = ['/account', '/profile', '/membership', '/results'];
+const ACCOUNT = ['/account', '/profile', '/admin'];
 
 /** Whether a page is a place, or under it. */
 const within = (path: string, href: string): boolean => path === href || path.startsWith(`${href}/`);

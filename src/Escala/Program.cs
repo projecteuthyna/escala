@@ -2,6 +2,7 @@ using Azure.Core;
 using Azure.Identity;
 using Azure.Storage.Blobs;
 using Escala.Accounts;
+using Escala.Admin;
 using Escala.Archive;
 using Escala.Connector;
 using Escala.Governance;
@@ -45,6 +46,8 @@ if (database.Configured)
 {
     builder.Services.AddSingleton(Database.Connect(database, azure));
     builder.Services.AddSingleton<SurveyStore>();
+    builder.Services.AddSingleton<JobLog>();
+    builder.Services.AddSingleton<AdminStore>();
     builder.Services.AddSingleton<SourceNamer>();
     builder.Services.AddSingleton<MessageStore>();
     builder.Services.AddSingleton<MembershipStore>();
@@ -94,6 +97,13 @@ if (database.Configured)
     }
 }
 
+// The server logs, which the admin pages count visits and errors from.
+var logs = builder.Configuration.GetSection("Logs").Get<LogOptions>() ?? new();
+if (logs.Workspace.Length > 0)
+{
+    builder.Services.AddSingleton<ISiteLogs>(new WorkspaceLogs(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, logs, azure));
+}
+
 // The connector: what Claude and other agents keep the site's changing parts
 // through. Stateless, so any copy of the service answers any request.
 var connector = builder.Configuration.GetSection("Connector").Get<ConnectorOptions>() ?? new();
@@ -140,6 +150,7 @@ if (connector.Configured && database.Configured)
 }
 app.MapMembership();
 app.MapMessages();
+app.MapAdmin(version);
 
 app.MapGet("/healthz", () => new { status = "ok", version });
 app.MapGet("/api", () => new { service = "escala", version });

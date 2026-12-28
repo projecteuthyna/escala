@@ -1,25 +1,23 @@
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { Ornament } from '../../../../../design/components/index.js';
+import { PEOPLE, personHref } from '../../../../admin';
 import { longDay, spaced } from '../../../../membership';
-import { readKept, whoIsHere } from '../../../../server/api';
-import { Page } from '../../../../site/Page';
+import { readKept } from '../../../../server/api';
+import { forAdmins } from '../../../../site/Admin';
 import { Print } from './Print';
 
 export const metadata: Metadata = { title: 'Letter · Inside Escala' };
 
 // The letter that goes in the envelope at the front desk: who it is for, and their code.
 export default async function LetterPage({ params }: { params: Promise<{ id: string }> }) {
-  const me = await whoIsHere();
-  if (!me) redirect('/signin?return=%2Fmembership');
-  if (!me.membership) notFound();
   const { id } = await params;
-  const waiting = (await readKept())?.waiting.find((w) => w.id === id && w.way === 'desk');
-  if (!waiting) notFound();
-  return (
-    <Page me={me}>
+  return forAdmins(personHref(id), PEOPLE, async () => {
+    const waiting = (await readKept())?.waiting.find((w) => w.id === id && w.way === 'desk');
+    if (!waiting) notFound();
+    return (
       <main className="letter">
-        <Print />
+        <Print id={id} />
         <article className="letter-paper">
           <img src="/assets/brand/wordmark-small-ink.svg" alt="Inside Escala" width={132} height={44} />
           <Ornament />
@@ -30,6 +28,6 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
           <p className="letter-foot">Inside Escala is operated by Project Euthyna, Inc. It is not run by the Association or its management company.</p>
         </article>
       </main>
-    </Page>
-  );
+    );
+  }, true);
 }

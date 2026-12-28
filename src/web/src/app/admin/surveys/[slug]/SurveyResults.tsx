@@ -1,10 +1,11 @@
 'use client';
 
-// One survey's results, for the accounts allowed to see them: for each
+// One survey's results: for each
 // question the counts or what was written, then every response.
 
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
+import { SURVEYS } from '../../../../admin';
 import { type SurveyResults, type Tally, read, send } from '../../../../api';
 import { Act, Line, Said, count, day } from '../../../../site/results';
 import { type Definition, NONE, OTHER, type Question, WRITTEN, inWords, labelOf, questionsOf } from '../../../../surveys';
@@ -54,8 +55,8 @@ export function SurveyResultsView({ slug, arrived }: { slug: string; arrived: Su
   const r = results;
   if (r === null) {
     return (
-      <main className="results">
-        <h1 className="sv-display">Survey results</h1>
+      <main className="results adm-in">
+        <h2 className="sv-display">Survey results</h2>
         <p className="sv-prose">The results can’t be read right now.</p>
       </main>
     );
@@ -63,15 +64,15 @@ export function SurveyResultsView({ slug, arrived }: { slug: string; arrived: Su
   const survey = r.definition;
   const questions = questionsOf(survey);
   return (
-    <main className="results">
-      <p className="results-back"><Link href="/results" prefetch={false}>All results</Link></p>
-      <h1 className="sv-display">{survey.title}</h1>
+    <main className="results adm-in">
+      <p className="results-back"><Link href={SURVEYS} prefetch={false}>All surveys</Link></p>
+      <h2 className="sv-display">{survey.title}</h2>
       <p className="sv-prose">
         {`${count(r.responses, 'response', 'responses')}, and ${count(r.accounts, 'account', 'accounts')} whose owner has taken it. ${STATES[r.state]}.`}
       </p>
       {questions.map((question) => (
         <section key={question.id}>
-          <h2 className="results-q">{question.ask}</h2>
+          <h3 className="results-q">{question.ask}</h3>
           {question.kind === 'written' ? (
             <Said>
               {r.answers.filter((a) => inWords(survey, question, a.answers))
@@ -83,7 +84,7 @@ export function SurveyResultsView({ slug, arrived }: { slug: string; arrived: Su
         </section>
       ))}
       <section>
-        <h2 className="es-eyebrow">Every response</h2>
+        <h3 className="es-eyebrow">Every response</h3>
         <Said>
           {r.answers.map((a) => (
             <li key={a.id}>

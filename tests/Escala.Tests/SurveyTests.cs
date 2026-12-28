@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Escala.Accounts;
+using Escala.Admin;
 using Escala.Surveys;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
@@ -117,12 +118,12 @@ public sealed class SurveyRulesTests
         static ClaimsPrincipal Person(string[] roles, bool signedIn = true) => new(new ClaimsIdentity(
             roles.Select(role => new Claim(SignIn.Claims.Role, role)), signedIn ? "test" : null));
 
-        Assert.True(Access.MaySeeResults(Person(["Admin"])));
-        Assert.True(Access.MaySeeResults(Person(["Resident", "Admin"])));
-        Assert.False(Access.MaySeeResults(Person(["Resident"])));
-        Assert.False(Access.MaySeeResults(Person(["admin"])));
-        Assert.False(Access.MaySeeResults(Person([])));
-        Assert.False(Access.MaySeeResults(Person(["Admin"], signedIn: false)));
+        Assert.True(Access.MayAdminister(Person(["Admin"])));
+        Assert.True(Access.MayAdminister(Person(["Resident", "Admin"])));
+        Assert.False(Access.MayAdminister(Person(["Resident"])));
+        Assert.False(Access.MayAdminister(Person(["admin"])));
+        Assert.False(Access.MayAdminister(Person([])));
+        Assert.False(Access.MayAdminister(Person(["Admin"], signedIn: false)));
     }
 }
 
@@ -170,7 +171,7 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
 
     private sealed record Asked(string Slug, string State, bool Taken);
     private sealed record Listed(string Slug, string Title, string State, bool Taken);
-    private sealed record Me(string Name, string Email, bool Results);
+    private sealed record Me(string Name, string Email, bool Admin);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
     private static int nextAddress;
@@ -435,7 +436,7 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
         }
 
         Assert.Contains(factory.Services.GetServices<IHostedService>(), s => s is LogKeeper);
-        using var keeper = new LogKeeper(factory.Services.GetRequiredService<SurveyStore>(), NullLogger<LogKeeper>.Instance);
+        using var keeper = new LogKeeper(factory.Services.GetRequiredService<SurveyStore>(), factory.Services.GetRequiredService<JobLog>(), NullLogger<LogKeeper>.Instance);
         await keeper.StartAsync(Ct);
         for (var tries = 0; tries < 100 && await Lines() > 1; tries++)
         {
@@ -502,8 +503,8 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
         Assert.Equal(HttpStatusCode.NotFound, (await Browser("other").GetAsync($"/api/results/surveys/{Open}", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await Browser("other").PostAsync($"/api/results/sources/{new string('a', 20)}/block", null, Ct)).StatusCode);
 
-        Assert.True((await Browser("ada").GetFromJsonAsync<Me>("/api/me", Ct))!.Results);
-        Assert.False((await Browser("other").GetFromJsonAsync<Me>("/api/me", Ct))!.Results);
+        Assert.True((await Browser("ada").GetFromJsonAsync<Me>("/api/me", Ct))!.Admin);
+        Assert.False((await Browser("other").GetFromJsonAsync<Me>("/api/me", Ct))!.Admin);
     }
 
     [Fact]

@@ -21,10 +21,20 @@ public sealed class SignInTests(SignInTests.Factory factory) : IClassFixture<Sig
 {
     internal const string AccountId = "0f6c0e52-3b0a-4f0e-9a51-6f0a3f2f7c11";
 
-    /// <summary>Remembers what it was asked to delete, and deletes nothing.</summary>
+    /// <summary>Holds the made-up accounts a test gives it. Remembers what it was asked to delete, and deletes nothing.</summary>
     public sealed class RecordingDirectory : IAccountDirectory
     {
         public List<string> Deleted { get; } = [];
+        public System.Collections.Concurrent.ConcurrentDictionary<Guid, DirectoryAccount> Accounts { get; } = new();
+
+        /// <summary>What reading the accounts fails with, when it does.</summary>
+        public Exception? Failing { get; set; }
+
+        public Task<DirectoryAccount[]> ListAsync(CancellationToken cancellationToken) =>
+            Failing is { } failing ? Task.FromException<DirectoryAccount[]>(failing) : Task.FromResult(Accounts.Values.ToArray());
+
+        public Task<DirectoryAccount?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+            Failing is { } failing ? Task.FromException<DirectoryAccount?>(failing) : Task.FromResult(Accounts.GetValueOrDefault(id));
 
         public Task DeleteAsync(string accountId, CancellationToken cancellationToken)
         {

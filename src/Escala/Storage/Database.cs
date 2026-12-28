@@ -350,6 +350,19 @@ public static class Database
         create index archive_passages_document on archive_passages (document);
         create index archive_passages_words on archive_passages using gin (words);
         """,
+        // A member an admin added, who asked for nothing and used no code. And
+        // how each of the service's recurring jobs last went, for the admin pages.
+        """
+        alter table memberships drop constraint memberships_way_check;
+        alter table memberships add constraint memberships_way_check check (way in ('email', 'desk', 'invitation', 'added'));
+        create table job_runs (
+            name text primary key,
+            started_at timestamptz,
+            finished_at timestamptz,
+            succeeded_at timestamptz,
+            failure text not null default ''
+        );
+        """,
     ];
 
     /// <summary>

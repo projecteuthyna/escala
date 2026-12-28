@@ -104,7 +104,7 @@ public static class MembershipEndpoints
 
         // For whoever keeps the membership.
         var kept = mine.MapGroup("/kept").AddEndpointFilter(async (context, next) =>
-            Access.MayKeepTheMembership(context.HttpContext.User) ? await next(context) : Results.NotFound());
+            Access.MayAdminister(context.HttpContext.User) ? await next(context) : Results.NotFound());
 
         kept.MapGet("", (HttpContext context, CancellationToken cancellationToken) => Store(context).OverviewAsync(cancellationToken));
         kept.MapPost("/{id:guid}/confirm", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>

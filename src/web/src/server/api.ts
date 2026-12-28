@@ -2,6 +2,7 @@
 // as the person whose request it is: their cookies go along.
 import 'server-only';
 import { cookies } from 'next/headers';
+import type { People, Site } from '../admin';
 import type { Asked, GoodToKnow, HomeQuestion, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
 import type { Answer, Paper } from '../archive';
 import type { Listed as Meet, Meeting } from '../meetings';
@@ -90,6 +91,15 @@ export const readProfile = (): Promise<Profile | null> => ask<Profile>('/api/mem
 
 /** What whoever keeps the membership works from, or null for anyone else. */
 export const readKept = (): Promise<Kept | null> => ask<Kept>('/api/membership/kept');
+
+/** Everyone with an account or a membership, or null for anyone but an admin. */
+export const readPeople = (): Promise<People | null> => ask<People>('/api/admin/people');
+
+/** One of them, or null where there is nobody by that id. */
+export const readPerson = (id: string): Promise<People | null> => ask<People>(`/api/admin/people/${encodeURIComponent(id)}`);
+
+/** How the site is doing, or null for anyone but an admin. */
+export const readSite = (): Promise<Site | null> => ask<Site>('/api/admin/site');
 
 /** The version the service was built from, or null when it doesn't answer. */
 export async function apiVersion(): Promise<string | null> {

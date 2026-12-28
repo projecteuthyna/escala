@@ -1,13 +1,13 @@
 'use client';
 
-// A question asked before something that can't be taken back.
+// A question asked before something that can't be taken back, or that someone should mean to do.
 
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../../design/components/index.js';
 
 /** `onAct` answers whether it was done. When it wasn't, the question stays, with `failure`. */
-export function Confirm({ open, title, keep, act, failure, onAct, onClose, children }: {
-  open: boolean; title: string; keep: string; act: string; failure: string; onAct: () => Promise<boolean>; onClose: () => void; children: ReactNode;
+export function Confirm({ open, title, keep, act, failure, tone = 'danger', onAct, onClose, children }: {
+  open: boolean; title: string; keep: string; act: string; failure: string; tone?: 'danger' | 'primary'; onAct: () => Promise<boolean>; onClose: () => void; children: ReactNode;
 }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -37,7 +37,7 @@ export function Confirm({ open, title, keep, act, failure, onAct, onClose, child
       {failed ? <p className="confirm-error" role="alert">{failure}</p> : null}
       <div className="confirm-actions">
         <Button variant="secondary" onClick={onClose}>{keep}</Button>
-        <Button variant="danger" disabled={busy} onClick={() => void go()}>{act}</Button>
+        <Button variant={tone} disabled={busy} onClick={() => void go()}>{act}</Button>
       </div>
     </dialog>
   );

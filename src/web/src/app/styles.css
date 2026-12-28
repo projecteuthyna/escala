@@ -156,7 +156,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 /* The results: counts first, then what was written, then where it came from. */
 .results { flex: 1; width: 100%; max-width: var(--width-content); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-16); display: flex; flex-direction: column; gap: var(--space-5); }
 .results section { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-6); margin-top: var(--space-5); border-top: var(--border-hair) solid var(--border-default); }
-.results h2 { margin: 0; }
+.results :is(h2, h3) { margin: 0; }
 .results ol, .results ul { list-style: none; margin: 0; padding: 0; }
 .results-none, .results-note { font: var(--font-small); color: var(--text-muted); margin: 0; text-align: left; }
 .tally li { display: grid; grid-template-columns: 1fr auto; column-gap: var(--space-4); row-gap: var(--space-1); padding: var(--space-2) 0; font: var(--font-row); }
@@ -440,22 +440,17 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   .pf-room .pf-acts .es-btn { padding: 0 var(--space-4); }
 }
 
-/* The membership, for whoever keeps it. */
+/* The parts of a request, and of the invitation codes. */
 .kept { flex: 1; width: 100%; max-width: var(--width-wide); margin: 0 auto; padding: var(--space-8) var(--page-gutter) var(--space-16); display: flex; flex-direction: column; gap: var(--space-5); }
-.kept p { margin: 0; }
-.kept ul { list-style: none; margin: 0; padding: 0; }
-.kept b { font-weight: var(--weight-medium); color: var(--text-strong); }
+.kept p, .kept-sheet p, .kept-changes p { margin: 0; }
+.kept ul, .kept-changes ul { list-style: none; margin: 0; padding: 0; }
+.kept b, .kept-changes b { font-weight: var(--weight-medium); color: var(--text-strong); }
 .kept-changes { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--surface-wood); }
-.kept-changes h2 { margin: 0; }
+.kept-changes h3 { margin: 0; }
 .kept-changes li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); font: var(--font-row); }
-.kept-asking { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-8); align-items: start; }
-@media (max-width: 52rem) { .kept-asking { grid-template-columns: 1fr; } }
-.kept-list button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; padding: var(--space-3); border: 0; border-bottom: var(--border-hair) solid var(--border-faint); background: none; text-align: left; cursor: pointer; font: var(--font-row); color: var(--text-body); }
-.kept-list button[aria-current] { background: var(--accent-tint-soft); border-radius: var(--radius-md); border-bottom-color: transparent; }
-.kept-list small { display: block; font: var(--font-small); color: var(--text-muted); }
 .kept-sheet { padding: var(--space-6) var(--space-8); border-radius: var(--radius-lg); background: var(--surface-raised); box-shadow: var(--shadow-md), 0 0 0 var(--border-hair) rgba(20, 21, 24, 0.05); }
 .kept-sheet header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); }
-.kept-sheet h2 { font: var(--font-heading); margin: 0; color: var(--text-strong); }
+.kept-sheet h3 { font: var(--font-heading); margin: 0; color: var(--text-strong); }
 .kept-facts { margin: var(--space-4) 0; }
 .kept-outcome { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); padding: var(--space-4) 0; border-top: var(--border-hair) solid var(--border-default); }
 .kept-outcome > div { flex: 1 1 14rem; min-width: 0; }
@@ -491,9 +486,67 @@ button.inv-who:hover { text-decoration: underline; }
 .inv-used li { break-inside: avoid; padding: 3px 0; }
 .inv-used span { margin-left: var(--space-2); }
 .inv--fresh .inv-code::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: var(--space-3); border-radius: var(--radius-pill); background: var(--highlight); vertical-align: middle; }
-.kept h2.inv-past-head { margin: var(--space-6) 0 0; }
+.kept h3.inv-past-head { margin: var(--space-6) 0 0; }
 .inv-list--past .inv-code, .inv-list--past .inv-who { color: var(--text-muted); }
 @media (max-width: 40rem) { .inv-state, .inv-acts { flex: 1 1 auto; } .inv-acts { justify-content: flex-start; } }
+
+/* Admin. How the site is doing, and the people. */
+.adm { flex: 1; width: 100%; padding-block: var(--space-10) var(--space-16); display: flex; flex-direction: column; gap: var(--space-8); }
+/* Every admin page starts where the band's title does. */
+.adm, .adm-in { max-width: none; padding-inline: max(3.25rem, calc((100% - var(--width-wide)) / 2)); }
+@media (max-width: 45rem) { .adm, .adm-in { padding-inline: var(--space-4); } }
+.adm section { min-width: 0; }
+.adm-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); margin: 0 0 var(--space-4); font: var(--font-title); color: var(--text-strong); }
+.adm-head a { font: var(--font-row); }
+.adm-sub { margin: var(--space-6) 0 var(--space-2); font: var(--font-row-strong); color: var(--text-strong); }
+.adm-quiet { margin: var(--space-3) 0 0; max-width: 44rem; font: var(--font-small); color: var(--text-muted); }
+.adm-wrong { margin: var(--space-3) 0 0; font: var(--font-row); color: var(--critical-strong); }
+.adm-note { margin: 0; padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--surface-wood); font: var(--font-row); color: var(--text-strong); }
+.adm-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-8) var(--space-10); align-items: start; }
+.adm-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-3); margin: 0; }
+.adm-figure { display: flex; flex-direction: column; padding: var(--space-4) var(--space-5); border: var(--border-hair) solid var(--border-default); border-radius: var(--radius-xl); background: var(--surface-raised); }
+.adm-figure dt { font: var(--font-row); color: var(--text-body); }
+.adm-figure dd { margin: var(--space-1) 0 0; font: var(--weight-regular) var(--text-3xl)/1.1 var(--font-sans); font-variant-numeric: lining-nums; color: var(--text-strong); }
+.adm-figure dd.adm-figure-line { font: var(--font-small); color: var(--text-muted); }
+/* A mark and words, so it never rests on the colour alone. */
+.adm-state { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--font-small); color: var(--text-strong); white-space: nowrap; }
+.adm-state::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--secondary); }
+.adm-state--waiting::before { background: var(--warm); }
+.adm-state--bad { color: var(--critical-strong); }
+.adm-state--bad::before { border-radius: 2px; background: var(--critical); }
+.adm-failure { display: block; margin-top: var(--space-1); color: var(--critical-strong); overflow-wrap: anywhere; }
+/* Pages opened: a bar for each day, the people signed in at its foot. */
+.adm-chart { margin: 0; }
+.adm-chart figcaption { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); font: var(--font-row); color: var(--text-body); }
+.adm-chart figcaption b { font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; color: var(--text-strong); }
+.adm-reading { margin-left: auto; font: var(--font-small); font-variant-numeric: tabular-nums; }
+.adm-key { display: inline-block; width: 10px; height: 10px; margin-right: var(--space-2); border-radius: 2px; }
+.adm-key--in, .adm-bar--in { background: var(--cobalt-700); }
+.adm-key--out, .adm-bar--out { background: var(--cobalt-200); }
+.adm-plot { position: relative; display: flex; height: 11rem; margin: var(--space-8) 0 0 2.5rem; border-bottom: var(--border-hair) solid var(--border-strong); }
+.adm-line { position: absolute; left: 0; right: 0; border-top: var(--border-hair) solid var(--border-faint); pointer-events: none; }
+.adm-line b { position: absolute; right: 100%; margin-right: var(--space-2); transform: translateY(-50%); font: var(--font-meta); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.adm-day { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
+.adm-day.is-at { background: var(--surface-recessed); }
+.adm-bar { display: block; flex: none; width: min(70%, 22px); min-height: 2px; }
+.adm-day > .adm-bar:first-child { border-radius: 4px 4px 0 0; }
+.adm-ends { display: flex; justify-content: space-between; margin: var(--space-2) 0 0 2.5rem; font: var(--font-meta); color: var(--text-muted); }
+.adm-table { margin-top: var(--space-3); font: var(--font-small); }
+.adm-table summary { width: fit-content; color: var(--text-link); cursor: pointer; }
+.adm-table table { max-width: 26rem; margin-top: var(--space-2); }
+/* The people. */
+.adm .adm-search { max-width: 28rem; background: var(--surface-raised); box-shadow: inset 0 0 0 var(--border-hair) var(--border-default); }
+.adm .adm-search:focus-within { box-shadow: var(--ring); }
+.adm-ends-row { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
+/* On a phone the name needs the room, and the day is on the person's own page. */
+@media (max-width: 45rem) { .adm-when { display: none; } }
+.adm-off { color: var(--critical-strong); }
+.adm-stands { color: var(--text-muted); }
+.adm-stands--member { color: var(--secondary-strong); }
+.adm-stands--waiting { color: var(--text-strong); font-weight: var(--weight-medium); }
+.account-who h2.adm-name { margin: 0; font: var(--font-app-title); overflow-wrap: anywhere; }
+.adm-id { font: var(--font-small); font-family: var(--font-mono); }
+.adm-acts { margin-top: var(--space-5); }
 
 /* The letter for the envelope: a sheet on the screen, and the whole page at the printer. */
 .letter { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--space-6); padding: var(--space-8) var(--page-gutter) var(--space-16); }

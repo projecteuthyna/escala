@@ -1,18 +1,20 @@
+using Escala.Admin;
+
 namespace Escala.Surveys;
 
 /// <summary>Drops the lines of the log that are older than it is kept, every hour the service runs.</summary>
-public sealed class LogKeeper(SurveyStore store, ILogger<LogKeeper> logger) : BackgroundService
+public sealed class LogKeeper(SurveyStore store, JobLog jobs, ILogger<LogKeeper> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var hourly = new PeriodicTimer(TimeSpan.FromHours(1));
+        using var hourly = new PeriodicTimer(Job.TrimLog.Every);
         try
         {
             do
             {
                 try
                 {
-                    await store.TrimLogAsync(stoppingToken);
+                    await jobs.RunAsync(Job.TrimLog, store.TrimLogAsync, stoppingToken);
                 }
                 catch (Exception error) when (!stoppingToken.IsCancellationRequested)
                 {
