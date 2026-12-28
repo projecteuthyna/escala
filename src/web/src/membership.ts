@@ -36,9 +36,9 @@ export const spaced = (code: string): string => code.replace(/(.{4})(?=.)/g, '$1
 /** Where someone who becomes a member goes when they came from nowhere in particular. */
 const START = '/messages';
 
-/** The page to go on to: the one asked for when it is one of the site's own, and Messages otherwise. */
-export const pageToGoTo = (asked: unknown): string =>
-  typeof asked === 'string' && asked.length <= 256 && /^\/(?![/\\])[^\\\p{Cc}]+$/u.test(asked) ? asked : START;
+/** The page to go on to: the one asked for when it is one of the site's own, and `otherwise` when it isn't. */
+export const pageToGoTo = (asked: unknown, otherwise = START): string =>
+  typeof asked === 'string' && asked.length <= 256 && /^\/(?![/\\])[^\\\p{Cc}]+$/u.test(asked) ? asked : otherwise;
 
 const goingOn = (to: string): string => (to === START ? '' : `?to=${encodeURIComponent(to)}`);
 

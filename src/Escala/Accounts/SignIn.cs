@@ -92,6 +92,14 @@ public static class SignIn
                     context.Principal = new ClaimsPrincipal(kept);
                     return Task.CompletedTask;
                 };
+                // Coming back without having signed in: it was canceled, or this
+                // browser no longer holds the cookie it began with, or never did.
+                o.Events.OnRemoteFailure = context =>
+                {
+                    context.Response.Redirect(UnfinishedPage(context.Properties));
+                    context.HandleResponse();
+                    return Task.CompletedTask;
+                };
                 o.Events.OnRedirectToIdentityProviderForSignOut = context =>
                 {
                     if (context.HttpContext.User.FindFirstValue(Claims.SignOutHint) is { } hint)
@@ -133,6 +141,16 @@ public static class SignIn
             ? asked
             : "/";
 
+    /// <summary>Kept with a sign-in that asked to open on making an account, so trying again does too.</summary>
+    private const string Creating = "create";
+
+    /// <summary>The site's page for a sign-in that didn't finish. What the sign-in began with is null when it can't be read.</summary>
+    private static string UnfinishedPage(AuthenticationProperties? began)
+    {
+        var page = $"/sign-in-unfinished?return={Uri.EscapeDataString(PageToReturnTo(began?.RedirectUri))}";
+        return began?.Items.ContainsKey(Creating) == true ? $"{page}&create=1" : page;
+    }
+
     public static void MapSignIn(this WebApplication app)
     {
         // A request that changes something has to come from our own pages.
@@ -151,11 +169,20 @@ public static class SignIn
 
         // Signing in ends where it began: `return` names the page the person was on.
         // `create` asks the tenant to open on making an account. Where it doesn't, its sign-in page has the way to make one.
-        app.MapGet("/signin", (HttpContext context, string? @return, string? create) => context.User.Identity?.IsAuthenticated == true
-            ? Results.Redirect(PageToReturnTo(@return))
-            : Results.Challenge(
-                new OpenIdConnectChallengeProperties { RedirectUri = PageToReturnTo(@return), Prompt = create is null ? null : "create" },
-                [OpenIdConnectDefaults.AuthenticationScheme]));
+        app.MapGet("/signin", (HttpContext context, string? @return, string? create) =>
+        {
+            if (context.User.Identity?.IsAuthenticated == true)
+            {
+                return Results.Redirect(PageToReturnTo(@return));
+            }
+            var begin = new OpenIdConnectChallengeProperties { RedirectUri = PageToReturnTo(@return) };
+            if (create is not null)
+            {
+                begin.Prompt = "create";
+                begin.Items[Creating] = "1";
+            }
+            return Results.Challenge(begin, [OpenIdConnectDefaults.AuthenticationScheme]);
+        });
 
         // Ends the session here, then at the tenant, which sends the browser back.
         app.MapPost("/signout", (HttpContext context) => context.User.Identity?.IsAuthenticated == true
