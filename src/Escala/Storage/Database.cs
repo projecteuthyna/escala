@@ -320,8 +320,14 @@ public static class Database
         // part it is in, its words to be looked for and its meaning as
         // numbers. The mark says what a document was made from. There are few
         // enough passages to compare with every one, so the meaning has no index.
+        // Azure refuses `create extension` to the service's role even where the
+        // extension is there already, so it is asked for only where it isn't.
         """
-        create extension if not exists vector;
+        do $$ begin
+            if not exists (select 1 from pg_extension where extname = 'vector') then
+                create extension vector;
+            end if;
+        end $$;
         create table archive_documents (
             id text primary key,
             title text not null,
