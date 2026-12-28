@@ -7,9 +7,10 @@ import type { ReactNode } from 'react';
 import { Button, Opening, Page as Front, Sheet } from '../../../design/components/index.js';
 import { IconCalendar } from '../../../design/components/Icons.jsx';
 import type { Me } from '../../api';
+import { type Paper, paperHref, papersOf } from '../../archive';
 import { type Item, type Listed, type Meeting, type Stage, calendarHref, dayOf, formHref, hourOf, meetingHref, nextOf, packageHref, stageOf, weekdayOf } from '../../meetings';
 import type { Mine } from '../../membership';
-import { listMeetings, readMeeting, readMembership } from '../../server/api';
+import { listMeetings, listPapers, readMeeting, readMembership } from '../../server/api';
 import { Door } from '../../site/Door';
 import { Page } from '../../site/Page';
 import { GovernanceBand } from './GovernanceBand';
@@ -47,6 +48,8 @@ function headline({ kind, date, line, minutes }: Listed, stage: Stage): [title: 
 export async function OneDate({ meeting, list, me, now }: { meeting: Listed; list: Listed[]; me: Me | null; now: Date }) {
   const { date, kind } = meeting;
   const seen: Meeting | null = me?.member ? await readMeeting(date) : null;
+  // What the archive has from it: the minutes, the agenda and what was handed out.
+  const papers: Paper[] = seen ? papersOf((await listPapers()) ?? [], date, kind) : [];
   // Someone who has an account and never entered an invitation code enters it here.
   const mine: Mine | null = me && !seen ? await readMembership() : null;
   const stage = stageOf(meeting, now);
@@ -125,7 +128,8 @@ export async function OneDate({ meeting, list, me, now }: { meeting: Listed; lis
                 {part.items ? <Items items={part.items} past={past} /> : null}
               </Part>
             ))}
-            {seen.package ? <p className="meet-package"><Button shape="pill" variant="secondary" href={packageHref(date)} target="_blank" rel="noreferrer">Open the Board package</Button></p> : null}
+            {papers.length > 0 ? <Part title="Documents"><ul className="arc-papers">{papers.map((each) => <li key={each.id}><a href={paperHref(each.id)} target="_blank" rel="noreferrer">{each.title}</a></li>)}</ul></Part> : null}
+            {seen.package && !papers.some((each) => /package/i.test(each.title)) ? <p className="meet-package"><Button shape="pill" variant="secondary" href={packageHref(date)} target="_blank" rel="noreferrer">Open the Board package</Button></p> : null}
             {seen.decided || seen.agenda.length === 0 || (past && seen.usual) ? null : (
               <Part title={past ? 'What was on the agenda' : 'On the agenda'}>
                 {seen.usual ? <p className="meet-note">The usual agenda. This meeting’s isn’t out yet.</p> : null}

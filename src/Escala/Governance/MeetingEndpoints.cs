@@ -17,6 +17,12 @@ public static class MeetingEndpoints
 
     private sealed record ZoomGiven(string? Link, string? Number, string? Passcode, string? Phone, bool? Later);
 
+    /// <summary>Whether whoever is asking is a member.</summary>
+    internal static async Task<bool> IsMember(HttpContext context, CancellationToken cancellationToken) =>
+        SurveyEndpoints.AccountOf(context.User) is { } account
+        && context.RequestServices.GetService<MembershipStore>() is { } membership
+        && await membership.NameOfMemberAsync(account, cancellationToken) is not null;
+
     public static void MapMeetings(this WebApplication app)
     {
         var meetings = app.MapGroup("/api/governance/meetings").WithMetadata(new RequestSizeLimitAttribute(16 * 1024));
@@ -24,11 +30,6 @@ public static class MeetingEndpoints
         // The dates as they are kept, or none where there is no database.
         static async Task<MeetingList> Read(HttpContext context, CancellationToken cancellationToken) =>
             context.RequestServices.GetService<MeetingStore>() is { } store ? await store.ReadAsync(cancellationToken) : new([], []);
-
-        static async Task<bool> IsMember(HttpContext context, CancellationToken cancellationToken) =>
-            SurveyEndpoints.AccountOf(context.User) is { } account
-            && context.RequestServices.GetService<MembershipStore>() is { } membership
-            && await membership.NameOfMemberAsync(account, cancellationToken) is not null;
 
         // For everyone, signed in or not.
         meetings.MapGet("", async (HttpContext context, CancellationToken cancellationToken) =>

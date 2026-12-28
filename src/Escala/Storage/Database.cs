@@ -314,6 +314,36 @@ public static class Database
         insert into good_to_know (title, body) values
             ('You can go to a Board meeting on Zoom.', 'The dates are on the calendar here, with the link once you’re signed in.');
         """,
+        // The archive. A document is one of a meeting's, by the day and the
+        // kind of meeting, or one the Association is governed by, by the page
+        // it is on. A passage is a few sentences of one, with the page or the
+        // part it is in, its words to be looked for and its meaning as
+        // numbers. The mark says what a document was made from. There are few
+        // enough passages to compare with every one, so the meaning has no index.
+        """
+        create extension if not exists vector;
+        create table archive_documents (
+            id text primary key,
+            title text not null,
+            held_on date,
+            kind text not null,
+            href text,
+            place int not null,
+            mark text not null
+        );
+        create table archive_passages (
+            id bigserial primary key,
+            document text not null references archive_documents (id) on delete cascade,
+            page int,
+            anchor text,
+            heading text not null default '',
+            body text not null,
+            words tsvector not null generated always as (to_tsvector('english', heading || ' ' || body)) stored,
+            meaning halfvec(1024)
+        );
+        create index archive_passages_document on archive_passages (document);
+        create index archive_passages_words on archive_passages using gin (words);
+        """,
     ];
 
     /// <summary>
