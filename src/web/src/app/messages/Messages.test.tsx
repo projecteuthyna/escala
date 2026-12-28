@@ -119,7 +119,7 @@ test('what is new shows on Messages from any page, and in the title', async () =
   const { unmount } = render(<Frame me={me}>The page</Frame>);
 
   expect(await screen.findByLabelText('3 new')).toBeTruthy();
-  expect(document.title).toBe('(3) Governance · Inside Escala');
+  await waitFor(() => expect(document.title).toBe('(3) Governance · Inside Escala'));
   unmount();
 });
 
