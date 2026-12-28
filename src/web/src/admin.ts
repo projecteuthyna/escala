@@ -24,7 +24,9 @@ export interface Site { version: string; runningSince: string; checks: Check[]; 
 
 export interface DayOpened { day: string; signedIn: number; notSignedIn: number }
 export interface Failed { what: string; status: number; count: number; lastAt: string }
-export interface Traffic { days: DayOpened[]; failures: Failed[]; typicalMs?: number; slowMs?: number }
+/** Sign-ins that came back from Entra in thirty days, and lately: in the last day. */
+export interface SignIns { finished: number; unfinished: number; lastUnfinishedAt?: string; finishedLately: number; unfinishedLately: number }
+export interface Traffic { days: DayOpened[]; failures: Failed[]; signIns: SignIns; typicalMs?: number; slowMs?: number }
 export interface TrafficRead { state: Read; traffic?: Traffic }
 
 export const ADMIN = '/admin';
@@ -88,6 +90,9 @@ export const JOBS: Record<string, { name: string; line: string }> = {
   'keep-archive': { name: 'Archive', line: 'Brings the search in step with the documents' },
   'trim-log': { name: 'Submission log', line: 'Drops lines older than 90 days' },
 };
+/** Whether nobody can get in. One or two that don't finish are people who changed their mind; three in a day with none that did is likely the site. */
+export const nobodyGetsIn = ({ finishedLately, unfinishedLately }: SignIns): boolean => finishedLately === 0 && unfinishedLately >= 3;
+
 /** What to call a part of the site that failed. Any other goes by its address. */
 export const PARTS: Record<string, string> = { '/signin-oidc': 'Coming back from signing in' };
 export const CHECKS: Record<Check['name'], { name: string; line: string }> = {

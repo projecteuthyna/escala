@@ -26,7 +26,7 @@ public sealed class AdminTests(AdminTests.Factory factory) : IClassFixture<Admin
     {
         public Exception? Failing { get; set; }
         public Task<Traffic> TrafficAsync(CancellationToken cancellationToken) =>
-            Failing is { } failing ? Task.FromException<Traffic>(failing) : Task.FromResult(new Traffic([new("2030-01-02", 3, 4)], [], 12, 90));
+            Failing is { } failing ? Task.FromException<Traffic>(failing) : Task.FromResult(new Traffic([new("2030-01-02", 3, 4)], [], new(2, 1, null, 0, 0), 12, 90));
     }
 
     /// <summary>A container with the list of rules in it, and nothing else.</summary>
@@ -257,7 +257,8 @@ public sealed class AdminTests(AdminTests.Factory factory) : IClassFixture<Admin
         {
             var query = request.Content!.ReadAsStringAsync(Ct).Result;
             asked.Add(query);
-            var rows = query.Contains("/api/me") ? """["2030-01-02",5,7]""" : query.Contains("percentile") ? "[17.0,284.5]" : """["/signin-oidc",500,4,"2030-01-02T03:04:05.123Z"]""";
+            var rows = query.Contains("/api/me") ? """["2030-01-02",5,7]""" : query.Contains("percentile") ? "[17.0,284.5]"
+                : query.Contains("sign-in-unfinished") ? """[9,3,"2030-01-02T03:04:05.123Z",1,2]""" : """["/signin-oidc",500,4,"2030-01-02T03:04:05.123Z"]""";
             return (HttpStatusCode.OK, $$"""{"tables":[{"name":"PrimaryResult","rows":[{{rows}}]}]}""");
         });
 
@@ -265,6 +266,8 @@ public sealed class AdminTests(AdminTests.Factory factory) : IClassFixture<Admin
 
         Assert.Equal([new DayOpened("2030-01-02", 5, 7)], traffic.Days);
         Assert.Equal([new Failed("/signin-oidc", 500, 4, DateTimeOffset.Parse("2030-01-02T03:04:05.123Z"))], traffic.Failures);
+        // Nine came back and three of them didn't finish. Lately one came back and the page was loaded twice, which is one that didn't finish.
+        Assert.Equal(new SignIns(6, 3, DateTimeOffset.Parse("2030-01-02T03:04:05.123Z"), 0, 1), traffic.SignIns);
         Assert.Equal((17, 284.5), (traffic.TypicalMs, traffic.SlowMs));
         // Totals only: nothing asks for where a request came from.
         Assert.All(asked, query => { Assert.Contains("summarize", query); Assert.DoesNotContain("XForwardedFor", query); Assert.DoesNotContain("UserAgent", query); });

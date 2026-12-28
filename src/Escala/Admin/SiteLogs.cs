@@ -21,8 +21,11 @@ public sealed record DayOpened(string Day, long SignedIn, long NotSignedIn);
 /// <summary>Requests the site failed at, by the part of the site they were for.</summary>
 public sealed record Failed(string What, int Status, long Count, DateTimeOffset LastAt);
 
-/// <summary>What the logs say of the last days: pages opened on each, what failed, and how long a page takes, in milliseconds.</summary>
-public sealed record Traffic(DayOpened[] Days, Failed[] Failures, double? TypicalMs, double? SlowMs);
+/// <summary>How many sign-ins came back from the tenant and finished or didn't, over all the days counted and over the last one.</summary>
+public sealed record SignIns(long Finished, long Unfinished, DateTimeOffset? LastUnfinishedAt, long FinishedLately, long UnfinishedLately);
+
+/// <summary>What the logs say of the last days: pages opened on each, what failed, sign-ins, and how long a page takes, in milliseconds.</summary>
+public sealed record Traffic(DayOpened[] Days, Failed[] Failures, SignIns SignIns, double? TypicalMs, double? SlowMs);
 
 /// <summary>The logs answered that the service isn't allowed to read them.</summary>
 public sealed class LogsRefusedException(string message) : Exception(message);
@@ -74,12 +77,35 @@ public sealed class WorkspaceLogs(HttpClient http, LogOptions options, TokenCred
             {Lines} and Method == 'GET' and StatusCode == 200 and tostring(split(Path, '/')[1]) in ('', 'governance', 'messages', 'surveys', 'rooms', 'neighbors', 'profile', 'account')
             | summarize percentile(RequestDuration, 50), percentile(RequestDuration, 95)
             """, cancellationToken);
-        await Task.WhenAll(opened, failed, speed);
+        // Every sign-in comes back to /signin-oidc. One that didn't finish goes on to a page that says so, and before there was one it failed there.
+        var signedIn = AskAsync(
+            $"""
+            {Lines} and TimeGenerated > ago({Days}d)
+            | extend Page = tostring(split(Path, '?')[0])
+            | where Page in ('/signin-oidc', '/sign-in-unfinished')
+            | extend Back = Page == '/signin-oidc', Not = (Page == '/signin-oidc' and StatusCode >= 500) or (Page == '/sign-in-unfinished' and StatusCode == 200), Lately = TimeGenerated > ago(1d)
+            | summarize countif(Back), countif(Not), maxif(TimeGenerated, Not), countif(Back and Lately), countif(Not and Lately)
+            """, cancellationToken);
+        await Task.WhenAll(opened, failed, speed, signedIn);
         var took = (await speed).FirstOrDefault();
         return new(
             [.. (await opened).Select(row => new DayOpened(row[0].GetString()!, row[1].GetInt64(), row[2].GetInt64()))],
             [.. (await failed).Select(row => new Failed(row[0].GetString()!, row[1].GetInt32(), row[2].GetInt64(), DateTimeOffset.Parse(row[3].GetString()!, CultureInfo.InvariantCulture)))],
-            Number(took, 0), Number(took, 1));
+            SignInsOf((await signedIn).FirstOrDefault()), Number(took, 0), Number(took, 1));
+    }
+
+    private static SignIns SignInsOf(JsonElement[]? row)
+    {
+        if (row is null)
+        {
+            return new(0, 0, null, 0, 0);
+        }
+        // The page can be loaded again, or by someone who never signed in, so no more didn't finish than came back.
+        static (long Finished, long Unfinished) Of(long back, long not) => (back - Math.Min(back, not), Math.Min(back, not));
+        var all = Of(row[0].GetInt64(), row[1].GetInt64());
+        var lately = Of(row[3].GetInt64(), row[4].GetInt64());
+        var last = row[2].ValueKind == JsonValueKind.String ? DateTimeOffset.Parse(row[2].GetString()!, CultureInfo.InvariantCulture) : (DateTimeOffset?)null;
+        return new(all.Finished, all.Unfinished, all.Unfinished > 0 ? last : null, lately.Finished, lately.Unfinished);
     }
 
     private static double? Number(JsonElement[]? row, int at) =>

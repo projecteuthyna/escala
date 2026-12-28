@@ -6,7 +6,7 @@
 
 import Link from 'next/link';
 import { type ReactNode, useEffect, useState } from 'react';
-import { CHECKS, type Health, JOBS, PARTS, PEOPLE, type Site, type TrafficRead, jobSays, seattleDay } from '../../admin';
+import { CHECKS, type Health, JOBS, PARTS, PEOPLE, type Site, type TrafficRead, jobSays, nobodyGetsIn, seattleDay } from '../../admin';
 import { read } from '../../api';
 import { List, Row } from '../../../design/components/index.js';
 import { count, moment } from '../../site/results';
@@ -38,13 +38,18 @@ function TrafficPart({ read: got, today }: { read: TrafficRead | null; today: st
       </p>
     );
   }
-  const { days, failures, typicalMs, slowMs } = got.traffic;
+  const { days, failures, signIns, typicalMs, slowMs } = got.traffic;
   return (
     <>
       <Opened days={days} today={today} />
       {typicalMs === undefined ? null : (
         <p className="adm-quiet">Half of all pages come back within {seconds(typicalMs)}{slowMs === undefined ? '' : `, and 95 in 100 within ${seconds(slowMs)}`}.</p>
       )}
+      <h3 className="adm-sub">Signing in</h3>
+      <p className="adm-quiet">
+        {count(signIns.finished, 'sign-in', 'sign-ins')} finished in 30 days, and {signIns.unfinished} didn’t.
+        {signIns.lastUnfinishedAt ? ` The last that didn’t was ${moment(signIns.lastUnfinishedAt)}. A few are ordinary: someone cancels, or finishes in a different browser.` : ''}
+      </p>
       <h3 className="adm-sub">Errors</h3>
       {failures.length === 0 ? <p className="adm-quiet">The site hasn’t failed at a request in 30 days.</p> : (
         <div className="sources-wrap">
@@ -78,6 +83,7 @@ export function Overview({ site, now: at }: { site: Site | null; now: string }) 
   const wrong = [
     ...site.checks.filter((c) => c.state !== 'ok').map((c) => `${CHECKS[c.name].name}: ${STATES[c.state][1].toLowerCase()}`),
     ...jobs.filter((j) => j.health === 'bad').map((j) => `${JOBS[j.job.name]?.name ?? j.job.name}: ${j.says.toLowerCase()}`),
+    ...(traffic?.traffic && nobodyGetsIn(traffic.traffic.signIns) ? [`Signing in: ${traffic.traffic.signIns.unfinishedLately} didn’t finish in the last day, and none did`] : []),
   ];
   const { pending, numbers } = site;
   const waiting = pending ? [
