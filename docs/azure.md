@@ -45,12 +45,14 @@ the service principal `agent-ed`, on its way out. Each row is a grant Frank
 made. Anything not listed can't be reached from a session, and is a request
 to Frank.
 
-Both rows were checked with the identity's own token on 2026-12-18, and
-not yet from a session.
+Both containers were listed and read from a session on 2026-12-28. The
+sign-in tenant's row was checked with the identity's own token on
+2026-12-18, and not yet from a session.
 
 | Resource | Access | Since |
 |---|---|---|
-| Container `documents` in `escalaapp` | List and read, at `https://escalaapp.blob.core.windows.net/documents`. `agent-ed` holds Storage Blob Data Reader on that container only. Send the header `x-ms-version: 2023-11-03`, which Azure requires on a token-signed request. | 2026-12-18 |
+| Container `documents` in `escalaapp` | List and read, at `https://escalaapp.blob.core.windows.net/documents`. Send the header `x-ms-version: 2023-11-03`, which Azure requires on a token-signed request. | 2026-12-18 |
+| Container `record` in `escalaapp` | List and read, at `https://escalaapp.blob.core.windows.net/record`, with the same header. It is private: nothing from it goes in this repository. | 2026-12-28 |
 | The sign-in tenant's configuration | Read, through Microsoft Graph at `https://graph.microsoft.com`: app registrations, user flows and identity providers. A separate `agent-ed`, in the sign-in tenant, holds `Application.Read.All`, `IdentityUserFlow.Read.All` and `IdentityProvider.Read.All`. It can't read users and can't change anything. | 2026-12-18 |
 
 ## The address
