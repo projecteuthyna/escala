@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -258,4 +259,45 @@ public sealed class SignInTests(SignInTests.Factory factory) : IClassFixture<Sig
 
         Assert.Contains(Uri.EscapeDataString("https://escala.example/signin-oidc"), response.Headers.Location!.Query);
     }
+
+    /// <summary>Begins a sign-in, and comes back from the tenant with what it answered, in the same browser or in another.</summary>
+    private async Task<HttpResponseMessage> ComeBackAsync(string begin, string answer, bool sameBrowser)
+    {
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+        var began = await client.GetAsync(begin, Ct);
+        var state = QueryHelpers.ParseQuery(began.Headers.Location!.Query)["state"].ToString();
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/signin-oidc?{answer}&state={Uri.EscapeDataString(state)}");
+        if (sameBrowser)
+        {
+            request.Headers.Add("Cookie", string.Join("; ", began.Headers.GetValues("Set-Cookie").Select(c => c.Split(';')[0])));
+        }
+        return await client.SendAsync(request, Ct);
+    }
+
+    private static void AssertUnfinished(string expected, HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(expected, response.Headers.Location?.OriginalString);
+        Assert.DoesNotContain(response.Headers.TryGetValues("Set-Cookie", out var set) ? set : [], c => c.StartsWith("escala.session=", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Canceling_at_the_tenant_leads_to_the_page_that_offers_another_try() =>
+        AssertUnfinished("/sign-in-unfinished?return=%2Fresults", await ComeBackAsync("/signin?return=%2Fresults", "error=access_denied", sameBrowser: true));
+
+    [Fact]
+    public async Task Coming_back_without_the_cookie_it_began_with_leads_there_too() =>
+        AssertUnfinished("/sign-in-unfinished?return=%2Fresults", await ComeBackAsync("/signin?return=%2Fresults", "code=made-up", sameBrowser: false));
+
+    [Fact]
+    public async Task Another_try_at_making_an_account_is_still_making_an_account() =>
+        AssertUnfinished("/sign-in-unfinished?return=%2Fjoin%2FK7MP4TQ9&create=1",
+            await ComeBackAsync("/signin?return=%2Fjoin%2FK7MP4TQ9&create=1", "error=access_denied", sameBrowser: true));
+
+    [Theory]
+    [InlineData("/signin-oidc")]
+    [InlineData("/signin-oidc?code=made-up")]
+    [InlineData("/signin-oidc?code=made-up&state=not-ours")]
+    public async Task Coming_back_with_nothing_that_can_be_read_leads_there_and_then_home(string path) =>
+        AssertUnfinished("/sign-in-unfinished?return=%2F", await Client(signedIn: false).GetAsync(path, Ct));
 }

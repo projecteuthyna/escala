@@ -140,6 +140,12 @@ answers them: the site's server hands `/signin`, `/signout`, `/signin-oidc`,
 `/signout-callback-oidc` and everything under `/api` on to it, with the
 site's address in the forwarded headers, so the cookies are set there.
 
+Someone who comes back to `/signin-oidc` without having signed in, because
+they canceled or because the browser doesn't hold the cookie the sign-in
+began with, is sent to `/sign-in-unfinished`, which offers another try. The
+request is a redirect in the logs, not an error; why it failed is in the
+`escala` container's console log, from `OpenIdConnectHandler`.
+
 ## Roles
 
 What an account may do beyond signing in comes from the app roles on the
