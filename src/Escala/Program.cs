@@ -2,6 +2,7 @@ using Azure.Core;
 using Azure.Identity;
 using Azure.Storage.Blobs;
 using Escala.Accounts;
+using Escala.Archive;
 using Escala.Connector;
 using Escala.Governance;
 using Escala.Home;
@@ -76,6 +77,23 @@ if (documents.Container.Length > 0)
     builder.Services.AddSingleton<IDocuments>(new BlobDocuments(new BlobContainerClient(new Uri(documents.Container), azure)));
 }
 
+// The archive: the records of the meetings and the governing documents, kept
+// in the database to be searched by what they mean. The keeper brings it up to
+// date from the container; a developer's machine does that only when told to.
+var meaning = builder.Configuration.GetSection("Meaning").Get<MeaningOptions>() ?? new();
+if (database.Configured)
+{
+    builder.Services.AddSingleton<ArchiveStore>();
+    if (!builder.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Archive:Keep"))
+    {
+        builder.Services.AddHostedService<ArchiveKeeper>();
+        if (meaning.Endpoint.Length > 0)
+        {
+            builder.Services.AddSingleton<IMeaning>(new AzureMeaning(new HttpClient { Timeout = TimeSpan.FromSeconds(60) }, meaning, azure));
+        }
+    }
+}
+
 // The connector: what Claude and other agents keep the site's changing parts
 // through. Stateless, so any copy of the service answers any request.
 var connector = builder.Configuration.GetSection("Connector").Get<ConnectorOptions>() ?? new();
@@ -113,6 +131,7 @@ app.MapSignIn();
 app.MapSurvey();
 app.MapGovernance();
 app.MapMeetings();
+app.MapArchive();
 app.MapHome();
 if (connector.Configured && database.Configured)
 {

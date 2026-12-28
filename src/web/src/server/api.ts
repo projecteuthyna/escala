@@ -3,6 +3,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import type { Asked, GoodToKnow, HomeQuestion, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
+import type { Answer, Paper } from '../archive';
 import type { Listed as Meet, Meeting } from '../meetings';
 import type { Kept, Mine, Profile } from '../membership';
 import type { Card, Listing, RoomPage, StandingRoom } from '../messages';
@@ -61,6 +62,12 @@ export const listMeetings = async (): Promise<Meet[]> => (await ask<Meet[]>('/ap
 
 /** One meeting as a member sees it, or null for anyone else. */
 export const readMeeting = (date: string): Promise<Meeting | null> => ask<Meeting>(`/api/governance/meetings/${encodeURIComponent(date)}`);
+
+/** The archive's documents from the meetings, the newest first, or null for someone who is not a member. */
+export const listPapers = (): Promise<Paper[] | null> => ask<Paper[]>('/api/governance/archive');
+
+/** What the archive has on something, or null when it couldn't be searched. */
+export const searchArchive = (asked: string): Promise<Answer | null> => ask<Answer>(`/api/governance/archive/search?q=${encodeURIComponent(asked)}`);
 
 /** This person's conversations, or null where messages are not for them. */
 export const readMessages = (): Promise<Listing | null> => ask<Listing>('/api/messages');

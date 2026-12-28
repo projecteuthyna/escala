@@ -8,9 +8,10 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
 | Resource | As created |
 |---|---|
 | Container App `escala` | In the social service's Container Apps environment, `euthyna-social-env` (which is in `rg-euthyna-social` and logs to `log-euthyna-social`). Two containers in each replica, set by the deploy: `web`, the site's server, on port 8080; and `escala`, the .NET service, on localhost port 8081, which only `web` can reach. `web` isn't sent requests until its `/healthz` says the service beside it is answering. External ingress on port 8080, at `insideescala.com`, at two other names that send people on to it, and at its own address, `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io`; see [The address](#the-address). 0.25 vCPU and 0.5 GiB for each container. One replica, running all the time, so no request waits for one to start; the deploy sets this each time. `mi-escala` is attached, and its client ID is in the `escala` container's `AZURE_CLIENT_ID` environment variable. Its other settings are under [Sign-in](#sign-in). |
-| Database `escala` | On the social service's Postgres Flexible Server, `euthyna-social-pg` (`rg-euthyna-social`; Postgres 17, Entra sign-in only, the firewall admits Azure services). A separate database from `social`. The app makes its own tables when it starts (`src/Escala/Storage/Database.cs`); so far that is `session_keys`. |
-| Storage account `escalaapp` | Standard LRS. Shared keys disabled, no public blob access. Container `documents`, for documents the app may make available to signed-in users. The site reads what is under `site/`; see [Governance](#governance). |
+| Database `escala` | On the social service's Postgres Flexible Server, `euthyna-social-pg` (`rg-euthyna-social`; Postgres 17, Entra sign-in only, the firewall admits Azure services). A separate database from `social`. The app makes its own tables when it starts (`src/Escala/Storage/Database.cs`); so far that is `session_keys`. The extension `vector` is allowed on the server and was made in this database by an administrator, since `mi-escala` can't make one. |
+| Storage account `escalaapp` | Standard LRS. Shared keys disabled, no public blob access. Container `documents`, for documents the app may make available to signed-in users. The site reads what is under `site/` and `archive/`; see [Governance](#governance) and [The archive](#the-archive). |
 | Key Vault `kv-escala` | Role-based access. Holds the secret `escala-client-secret` and the RSA key `escala-session-keys`. |
+| Azure AI account `search-escala` | In West US 3. Keys disabled. One deployment, `text-embedding-3-large`, as Data Zone Standard, so what it is sent is processed in the United States, at 150,000 tokens a minute. See [The archive](#the-archive). |
 | Managed identity `mi-escala` | For the running service. Client ID `be5c78a7-9653-4cb3-8617-3d15d1808f1f`. |
 | Managed identity `mi-escala-deploy` | For deploys from GitHub Actions. Client ID `05578f41-24f6-4f79-8c03-49a5014d5e0d`. |
 
@@ -20,6 +21,7 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
 - Storage Blob Data Contributor on `escalaapp`.
 - Key Vault Secrets User on the secret `escala-client-secret`, and Key Vault
   Crypto User on the key `escala-session-keys`. Nothing else in the vault.
+- Cognitive Services OpenAI User on `search-escala`.
 - A Postgres role, `mi-escala`, which can connect to `escala` and has USAGE
   and CREATE on its `public` schema. It connects with host
   `euthyna-social-pg.postgres.database.azure.com`, database `escala`,
@@ -230,6 +232,36 @@ anything else written into a document as text.
 "blurb"}]}`, where `slug` is the rule's name in its address and its blob, and
 `blurb` is a few lines on what the rule covers. A rule is on the page once it
 is in the list.
+
+## The archive
+
+`/governance/archive` is for members: the documents of the meetings there have
+been, by year, and a search of them and the governing documents. A meeting's
+own page lists its documents too. The files are shown as they are.
+
+The records are kept in the `documents` container, under `archive/`:
+
+| Blob | What it is |
+|---|---|
+| `archive/index.json` | The list: `{"documents": [{"id", "title", "date", "kind", "mark"}]}`, in the order a meeting's documents are to be shown. `kind` is `board`, `special`, `organizational`, `annual` or `budget`. `mark` changes when the document's text does. |
+| `archive/text/<id>.json` | What the document says: `[{"number", "text"}]`, one for each page. `number` is null where pages aren't known. |
+| `archive/files/<id>.pdf` | The document. |
+
+An `id` is lowercase letters, numbers and hyphens. To add a document, put its
+file and text in first and then the list with it in.
+
+The service (`src/Escala/Archive`) reads the list when it starts and every ten
+minutes. It cuts each document that is new or changed into passages and keeps
+them in `archive_documents` and `archive_passages`, does the same with the
+Declaration, the Bylaws and the rules, and takes out what is no longer listed.
+It then asks `text-embedding-3-large` for each new passage's meaning, 1,024
+numbers, which `vector` keeps and compares. Changing the model means giving
+every passage its meaning again: set `meaning` to null in `archive_passages`.
+
+A search asks the model for the meaning of what was typed, and puts together
+the passages closest in meaning and those with the same words. When the model
+doesn't answer, the words alone are looked for, and the page says so. The site
+keeps no record of what is searched for.
 
 ## The home page
 
