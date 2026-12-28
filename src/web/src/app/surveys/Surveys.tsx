@@ -4,6 +4,7 @@
 
 import Link from 'next/link';
 import { type ReactNode, useEffect, useState } from 'react';
+import { surveyHref } from '../../admin';
 import { type Listed, listSurveys } from '../../api';
 import { dayOf } from '../../site/results';
 
@@ -59,7 +60,7 @@ export function SurveyList({ surveys: arrived, results }: { surveys: Listed[]; r
       <Group title="Past surveys" surveys={surveys.filter((s) => s.state === 'closed')}>
         {(survey) => ({
           detail: closed(survey.closedAt),
-          action: results ? <Link href={`/surveys/${survey.slug}/results`} prefetch={false}>See the results</Link> : null,
+          action: results ? <Link href={surveyHref(survey.slug)} prefetch={false}>See the results</Link> : null,
         })}
       </Group>
       <Group title="Drafts" surveys={surveys.filter((s) => s.state === 'draft')}>

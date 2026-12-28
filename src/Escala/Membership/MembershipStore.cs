@@ -44,6 +44,8 @@ public enum Invited { In, Wrong, Over, Stopped, Already }
 /// Ending a membership keeps nothing of it, so an invitation lets the person
 /// back in as it would anyone.
 ///
+/// Whoever keeps the membership can also add any account to it, asked or not.
+///
 /// An invitation code needs no request: whoever enters one is a member at
 /// once, until the code has been used by as many people as it was made for.
 ///
@@ -374,6 +376,21 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     /// <summary>Makes someone who is asking, or waiting on a code, a member with no code.</summary>
     public Task<bool> ConfirmAsync(Guid account, CancellationToken cancellationToken) =>
         Changed($"update memberships set {NowAMember} where account_id = $1 and state in ('asking', 'code')", cancellationToken, account);
+
+    /// <summary>
+    /// Makes a member of an account, whatever it has or hasn't asked for. The
+    /// name and the email are the account's own. False for someone who already is one.
+    /// </summary>
+    public Task<bool> AddAsync(Guid account, string name, string email, CancellationToken cancellationToken) =>
+        Changed(
+            """
+            insert into memberships (account_id, name, email, state, way, wrote, member_at) values ($1, $2, $3, 'member', 'added', '', now())
+            on conflict (account_id) do update set
+                name = excluded.name, email = excluded.email, state = 'member', way = 'added', wrote = '', note = '',
+                code = null, code_to = '', code_expires_on = null, code_ready_at = null, code_tries = 0,
+                member_at = now(), closed_at = null, invitation = ''
+            where memberships.state <> 'member'
+            """, cancellationToken, account, name, email);
 
     /// <summary>
     /// Makes a code for someone who is asking. One that goes by email, to the

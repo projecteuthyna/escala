@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Escala.Accounts;
+using Escala.Admin;
 using Escala.Archive;
 using Escala.Governance;
 using Microsoft.AspNetCore.Authentication;
@@ -100,7 +101,7 @@ public sealed class ArchiveTests(ArchiveTests.Factory factory) : IClassFixture<A
 
     private static void NeedsPostgres() => Assert.SkipWhen(string.IsNullOrEmpty(MessageTests.Factory.Postgres), "ESCALA_TEST_POSTGRES is not set.");
 
-    private Task Keep() => new ArchiveKeeper(factory.Services.GetRequiredService<ArchiveStore>(), factory.Documents, NullLogger<ArchiveKeeper>.Instance, factory.Meaning).KeepAsync(Ct);
+    private Task Keep() => new ArchiveKeeper(factory.Services.GetRequiredService<ArchiveStore>(), factory.Documents, factory.Services.GetRequiredService<JobLog>(), NullLogger<ArchiveKeeper>.Instance, factory.Meaning).KeepAsync(Ct);
 
     private HttpClient SignedIn(bool admin = false)
     {

@@ -43,7 +43,7 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
             Post("/profile", new { name, unit, email, phone, about });
     }
 
-    private sealed record Me(string Name, bool Member, bool Messages, bool Membership);
+    private sealed record Me(string Name, bool Member, bool Messages, bool Admin);
     private sealed record Made(string Code);
     private sealed record Stands(string Standing);
 
@@ -66,7 +66,7 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().GetAsync("/api/membership", Ct)).StatusCode);
         var me = (await resident.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!;
         Assert.True(me.Messages);
-        Assert.False(me.Membership || me.Member);
+        Assert.False(me.Admin || me.Member);
     }
 
     [Fact]

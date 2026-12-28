@@ -42,6 +42,11 @@ const config: NextConfig = {
       })),
       // The first survey's address from when it was the only one.
       { source: '/survey', destination: firstSurvey, permanent: false },
+      // Where the admin pages were before they were one place.
+      { source: '/membership', destination: '/admin/people', permanent: false },
+      { source: '/membership/letter/:id', destination: '/admin/letter/:id', permanent: false },
+      { source: '/results', destination: '/admin/surveys', permanent: false },
+      { source: '/surveys/:slug/results', destination: '/admin/surveys/:slug', permanent: false },
     ];
   },
 

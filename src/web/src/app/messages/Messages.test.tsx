@@ -115,7 +115,7 @@ test('a neighbor found by unit opens their profile', async () => {
 
 test('what is new shows on Messages from any page, and in the title', async () => {
   document.title = 'Governance · Inside Escala';
-  const me = { id: 'a1', name: 'Ada Example', email: 'ada@example.com', results: false, messages: true, membership: false, member: true };
+  const me = { id: 'a1', name: 'Ada Example', email: 'ada@example.com', admin: false, messages: true, member: true };
   const { unmount } = render(<Frame me={me}>The page</Frame>);
 
   expect(await screen.findByLabelText('3 new')).toBeTruthy();
@@ -131,7 +131,7 @@ test('Every app is in the frame for everyone, signed in or not, and the account 
   expect(screen.queryByText('Membership')).toBeNull();
 
   unmount();
-  render(<Frame me={{ name: 'Ada Example', email: 'ada@example.com', results: false, messages: true, membership: false, member: false }}>The page</Frame>);
+  render(<Frame me={{ name: 'Ada Example', email: 'ada@example.com', admin: false, messages: true, member: false }}>The page</Frame>);
   expect(screen.getByRole('link', { name: 'Messages' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Your account, Ada Example' }).getAttribute('href')).toBe('/account');
   expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();

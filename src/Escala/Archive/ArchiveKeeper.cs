@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Escala.Admin;
 using Escala.Governance;
 
 namespace Escala.Archive;
@@ -26,7 +27,7 @@ public static class Archives
 /// `archive/files/`. The governing documents are the ones the site shows. What
 /// has changed is cut into passages again, and each new passage is given its meaning.
 /// </summary>
-public sealed class ArchiveKeeper(ArchiveStore store, IDocuments documents, ILogger<ArchiveKeeper> logger, IMeaning? meaning = null) : BackgroundService
+public sealed class ArchiveKeeper(ArchiveStore store, IDocuments documents, JobLog jobs, ILogger<ArchiveKeeper> logger, IMeaning? meaning = null) : BackgroundService
 {
     private const int AtOnce = 64;
 
@@ -48,14 +49,14 @@ public sealed class ArchiveKeeper(ArchiveStore store, IDocuments documents, ILog
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var often = new PeriodicTimer(TimeSpan.FromMinutes(10));
+        using var often = new PeriodicTimer(Job.KeepArchive.Every);
         try
         {
             do
             {
                 try
                 {
-                    await KeepAsync(stoppingToken);
+                    await jobs.RunAsync(Job.KeepArchive, KeepAsync, stoppingToken);
                 }
                 catch (Exception error) when (!stoppingToken.IsCancellationRequested)
                 {

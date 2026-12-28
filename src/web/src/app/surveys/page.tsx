@@ -9,7 +9,7 @@ export default async function SurveysPage() {
   const [me, surveys] = await Promise.all([whoIsHere(), listSurveys()]);
   return (
     <Page me={me}>
-      <SurveyList surveys={surveys} results={me?.results ?? false} />
+      <SurveyList surveys={surveys} results={me?.admin ?? false} />
     </Page>
   );
 }

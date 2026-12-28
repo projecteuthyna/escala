@@ -11,7 +11,7 @@ import { DeleteAccount } from '../../site/Account';
 export function Account({ me }: { me: Me }) {
   const [deleting, setDeleting] = useState(false);
   const name = me.name || me.email || 'Signed in';
-  const theirs = me.member || me.membership || me.results;
+  const theirs = me.member || me.admin;
   return (
     <main className="account-page">
       <header className="account-who">
@@ -24,8 +24,7 @@ export function Account({ me }: { me: Me }) {
       {theirs ? (
         <List card>
           {me.member ? <Row title="Profile" line="Your name, and what neighbors see of you" go href="/profile" /> : null}
-          {me.membership ? <Row title="Admin" line="Who is in, and the invitation codes" go href="/membership" /> : null}
-          {me.results ? <Row title="Survey results" line="What the surveys and the suggestion box have gathered" go href="/results" /> : null}
+          {me.admin ? <Row title="Admin" line="How the site is doing, the people, invitations and surveys" go href="/admin" /> : null}
         </List>
       ) : null}
       <div className="account-out">

@@ -22,6 +22,8 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
 - Key Vault Secrets User on the secret `escala-client-secret`, and Key Vault
   Crypto User on the key `escala-session-keys`. Nothing else in the vault.
 - Cognitive Services OpenAI User on `search-escala`.
+- Reading the site's own lines in `log-euthyna-social` is not granted yet.
+  [Admin](#admin) says what it is for.
 - A Postgres role, `mi-escala`, which can connect to `escala` and has USAGE
   and CREATE on its `public` schema. It connects with host
   `euthyna-social-pg.postgres.database.azure.com`, database `escala`,
@@ -94,7 +96,7 @@ separate from the tenant the resources above are in.
 |---|---|
 | Tenant | `Escala`, `escalaseattle.onmicrosoft.com`, ID `ba7b8aea-0cf4-49eb-b32c-13a0fb7980fb`. Sign-in pages are at `escalaseattle.ciamlogin.com`. |
 | App registration | `Escala`, client ID `83276694-67aa-4150-93de-57360ee3e4f9`. Return addresses `/signin-oidc` and `/signout-callback-oidc`, on `https://insideescala.com`, on `https://escala.projecteuthyna.com`, on the Container App's own address and on `http://localhost:5081`. Its ID tokens carry the `email` and `login_hint` optional claims. |
-| What the app may do there | Sign people in, and the Microsoft Graph permission `User.DeleteRestore.All`, which is how someone's account is deleted when they ask. That permission covers every account in the tenant; the app only ever uses it on the account that is signed in. |
+| What the app may do there | Sign people in, and the Microsoft Graph permission `User.DeleteRestore.All`, which is how someone's account is deleted when they ask. That permission covers every account in the tenant; the app only ever uses it on the account that is signed in. [Admin](#admin) also needs to read accounts: `User.Read.All` for the accounts, `AuditLog.Read.All` for when each last signed in, and `Application.Read.All` for who holds the `Admin` role. Those three are not granted yet. |
 | User flow | `Escala sign-up and sign-in`. Signing up asks for a name and has a required checkbox, kept on the account as `AgreedToTerms`: that the person is 18 or older, agrees to the Terms and has read the Privacy page. |
 | Who can sign in | Anyone with an email address, by a one-time code sent to it (the tenant's built-in `Email One Time Passcode` provider); anyone with a Google account, through the identity provider `Google`; and work accounts in the Project Euthyna tenant, through the identity provider `Project Euthyna`. An account by itself shows nothing about the building. |
 
@@ -146,10 +148,46 @@ says what each role allows.
 
 | Role | ID | Allows |
 |---|---|---|
-| `Admin` | `5a60e835-4084-448a-ba1c-d5af0c5ba07b` | The surveys' results, and what goes with them. The governance section. |
+| `Admin` | `5a60e835-4084-448a-ba1c-d5af0c5ba07b` | [Admin](#admin), surveys that are still drafts, and changing how to join a meeting on Zoom. |
 
 An account needs no role to sign in: the enterprise application does not
 require assignment.
+
+Being a member is not a role. It is a row in the `memberships` table, and the
+service looks at it on each request, so it takes effect at once.
+
+## Admin
+
+`/admin` is for the accounts that hold the `Admin` role. To anyone else its
+pages and everything under `/api/admin` are not found. The service's side is
+`src/Escala/Admin`.
+
+| Page | What is there |
+|---|---|
+| `/admin` | Whether the site is working, what is waiting for an admin, how many people there are, the pages opened, and the recurring jobs. |
+| `/admin/people` | Everyone with an account in the sign-in tenant or a membership here, in one list. |
+| `/admin/people/<account id>` | What Entra keeps of someone beside what the site keeps. A request to join is answered here, and a membership given or ended. |
+| `/admin/invitations` | Invitation codes. |
+| `/admin/surveys`, `/admin/surveys/<name>` | The suggestion box, the log's counts and the block, and each survey's results. |
+
+The accounts are read from Microsoft Graph when a page asks, and no copy is
+kept. Where Graph can't be read, the pages say so and show the memberships.
+
+The pages opened are counted from the Container Apps environment's logs, in
+`log-euthyna-social`, which are kept for thirty days. `Logs` in
+`src/Escala/appsettings.json` names the workspace. A page opened is a request
+for `/api/me`, which the site's frame makes once for each page a browser
+opens. The service asks the logs for totals only: never an address, an
+account, or which page someone opened. Nothing is recorded for these counts,
+so the number of people active is the least it can be: those who signed in or
+wrote a message in thirty days. Someone who stays signed in and only reads is
+not in it.
+
+A recurring job is a loop inside the service. Each run is noted in `job_runs`,
+one row for each job, with when it last started, finished and worked, and what
+went wrong if it didn't. A job is late once three of its turns have passed
+without a run that worked. There are two: `keep-archive`, every ten minutes,
+and `trim-log`, every hour.
 
 ## Surveys
 
@@ -176,9 +214,8 @@ the `sealed_keys` table, sealed the same way the session cookie is. A source
 may send ten surveys and thirty notes a day, and a blocked source nothing.
 The log is kept for ninety days: the service drops older lines every hour.
 
-The suggestion box, the log's counts and the block are at `/results`, and each
-survey's results at `/surveys/<name>/results`, for the accounts that hold the
-`Admin` role and no others. See [Roles](#roles).
+The results, the suggestion box, the log's counts and the block are in
+[Admin](#admin).
 
 ## Governance
 

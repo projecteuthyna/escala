@@ -162,7 +162,7 @@ public static class SurveyEndpoints
         // The results, and what can be done about misuse, for the accounts
         // that may see them. To anyone else there is nothing here.
         var allowed = app.MapGroup("/api/results").AddEndpointFilter(async (context, next) =>
-            !Access.MaySeeResults(context.HttpContext.User) ? Results.NotFound()
+            !Access.MayAdminister(context.HttpContext.User) ? Results.NotFound()
             : context.HttpContext.RequestServices.GetService<SurveyStore>() is null ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable)
             : await next(context));
         // The filter above has seen that there is a store, so the handlers below take it as given.
@@ -205,7 +205,7 @@ public static class SurveyEndpoints
     /// A draft is seen only by the accounts that may see results; an open or
     /// closed survey by anyone. The home page's question is not among the surveys.
     /// </summary>
-    private static bool MaySee(ClaimsPrincipal user, Survey survey) => !survey.Home && (survey.State != SurveyStore.Draft || Access.MaySeeResults(user));
+    private static bool MaySee(ClaimsPrincipal user, Survey survey) => !survey.Home && (survey.State != SurveyStore.Draft || Access.MayAdminister(user));
 
     /// <summary>
     /// Whether this visitor has taken a survey: this browser has, or the

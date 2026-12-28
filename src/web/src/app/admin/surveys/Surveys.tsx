@@ -1,18 +1,18 @@
 'use client';
 
-// What isn't one survey's own, for the accounts allowed to see results: the
-// surveys there are, the suggestion box, and where it all came from, with a
+// The surveys there are, the suggestion box, and where it all came from, with a
 // way to block a source that misuses the site and to remove what it sent.
 
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
-import { type Overview, read, send } from '../../api';
-import { Act, Said, count, day, moment } from '../../site/results';
+import { surveyHref } from '../../../admin';
+import { type Overview, read, send } from '../../../api';
+import { Act, Said, count, day, moment } from '../../../site/results';
 
 const STATES = { draft: 'Draft', open: 'Open', closed: 'Closed' };
 
 /** The overview as the page arrived with it, read again after each change. */
-export function ResultsView({ arrived }: { arrived: Overview | null }) {
+export function SurveysView({ arrived }: { arrived: Overview | null }) {
   const [overview, setOverview] = useState<Overview | null>(arrived);
   const reread = useCallback(async (): Promise<void> => setOverview(await read<Overview>('/api/results')), []);
 
@@ -24,8 +24,8 @@ export function ResultsView({ arrived }: { arrived: Overview | null }) {
 
   const r = overview;
   return (
-    <main className="results">
-      <h1 className="sv-display">Results</h1>
+    <main className="results adm-in">
+      <h2 className="sv-display">Surveys</h2>
       <p className="sv-prose">
         {r === null ? 'The results can’t be read right now.'
           : `${count(r.surveys.length, 'survey', 'surveys')}, and ${count(r.notes.length, 'note', 'notes')} in the suggestion box.`}
@@ -33,18 +33,18 @@ export function ResultsView({ arrived }: { arrived: Overview | null }) {
       {r ? (
         <>
           <section>
-            <h2 className="es-eyebrow">Surveys</h2>
+            <h3 className="es-eyebrow">Results</h3>
             <ul className="said">
               {r.surveys.length === 0 ? <li className="results-none">There are no surveys yet.</li> : r.surveys.map((s) => (
                 <li key={s.slug}>
                   <p className="es-value--small">{STATES[s.state]} · {count(s.responses, 'response', 'responses')}</p>
-                  <p className="said-line"><Link href={`/surveys/${s.slug}/results`} prefetch={false}>{s.title}</Link></p>
+                  <p className="said-line"><Link href={surveyHref(s.slug)} prefetch={false}>{s.title}</Link></p>
                 </li>
               ))}
             </ul>
           </section>
           <section>
-            <h2 className="es-eyebrow">The suggestion box</h2>
+            <h3 className="es-eyebrow">The suggestion box</h3>
             <Said>
               {r.notes.map((n) => (
                 <li key={n.id}>
@@ -56,7 +56,7 @@ export function ResultsView({ arrived }: { arrived: Overview | null }) {
             </Said>
           </section>
           <section>
-            <h2 className="es-eyebrow">Where it came from</h2>
+            <h3 className="es-eyebrow">Where it came from</h3>
             <p className="results-note">Each source is one network address, kept only as a code. Neighbors can share one. A source may send ten surveys and thirty notes a day; a blocked source can send nothing.</p>
             <div className="sources-wrap">
               <table className="sources">
