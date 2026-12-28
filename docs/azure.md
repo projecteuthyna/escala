@@ -193,6 +193,10 @@ so the number of people active is the least it can be: those who signed in or
 wrote a message in thirty days. Someone who stays signed in and only reads is
 not in it.
 
+Sign-ins are counted from the same logs: those that came back from the sign-in
+tenant, and those of them that ended on `/sign-in-unfinished`. Three in a day
+that didn't finish, with none that did, is shown as something wrong.
+
 A recurring job is a loop inside the service. Each run is noted in `job_runs`,
 one row for each job, with when it last started, finished and worked, and what
 went wrong if it didn't. A job is late once three of its turns have passed
