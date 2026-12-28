@@ -22,7 +22,9 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
 - Key Vault Secrets User on the secret `escala-client-secret`, and Key Vault
   Crypto User on the key `escala-session-keys`. Nothing else in the vault.
 - Cognitive Services OpenAI User on `search-escala`.
-- Reading the site's own lines in `log-euthyna-social` is not granted yet.
+- Log Analytics Data Reader on the workspace `log-euthyna-social`, with a
+  condition that leaves it one table, `ContainerAppHTTPLogs`, and in it the
+  lines of the app `escala`. The workspace has the social service's logs too.
   [Admin](#admin) says what it is for.
 - A Postgres role, `mi-escala`, which can connect to `escala` and has USAGE
   and CREATE on its `public` schema. It connects with host
