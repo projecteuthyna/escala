@@ -4,7 +4,7 @@
 export const OURS = [
   { slug: 'about', name: 'About', meta: null },
   { slug: 'terms', name: 'Terms', meta: 'Effective December 27, 2026 · Version 1.0' },
-  { slug: 'privacy', name: 'Privacy', meta: 'Effective December 27, 2026 · Version 1.1' },
+  { slug: 'privacy', name: 'Privacy', meta: 'Effective December 29, 2026 · Version 1.2' },
   { slug: 'accessibility', name: 'Accessibility', meta: 'Last updated December 27, 2026' },
 ] as const;
 

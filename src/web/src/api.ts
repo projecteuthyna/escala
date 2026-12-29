@@ -8,7 +8,7 @@ export interface Me {
   email: string;
   /** Whether this account may open the admin pages. */
   admin: boolean;
-  /** Whether this account may use messages. */
+  /** Whether this account is in Messages: a member who has turned it on. */
   messages: boolean;
   /** Whether this account is a member. */
   member: boolean;

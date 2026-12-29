@@ -26,8 +26,8 @@ public static class Access
     /// <summary>Saying how to join a Board meeting on Zoom.</summary>
     public static bool MayKeepTheMeetings(ClaimsPrincipal user) => Holds(user, Roles.Admin);
 
-    /// <summary>Messages, and being found there by neighbors.</summary>
-    public static bool MayUseMessages(AccountStanding? account) => Has(account, Capabilities.Member);
+    /// <summary>Messages, and being found there by neighbors: a member who has turned it on.</summary>
+    public static bool MayUseMessages(AccountStanding? account) => Has(account, Capabilities.Member) && account!.Messages;
 
     /// <summary>What a meeting's page has beyond its date: the agenda, the papers, how to join it.</summary>
     public static bool MaySeeTheMeetings(AccountStanding? account) => Has(account, Capabilities.Member);

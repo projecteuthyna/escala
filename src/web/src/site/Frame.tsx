@@ -26,7 +26,7 @@ const within = (path: string, href: string): boolean => path === href || path.st
 export function Frame({ me: arrived, children }: { me: Me | null; children: ReactNode }) {
   const me = useMe(arrived);
   const path = usePathname();
-  const unread = useUnread(me?.member === true);
+  const unread = useUnread(me?.messages === true);
   // Signing in ends on the page it began on.
   const signIn = path === '/' ? '/signin' : `/signin?return=${encodeURIComponent(path)}`;
   return (

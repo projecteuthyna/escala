@@ -178,12 +178,16 @@ takes effect at once.
 
 | Capability | Allows |
 |---|---|
-| `member` | [Messages](#messages), a profile, what is on a meeting's page beyond its date, the archive, and a link to pass to neighbors. |
+| `member` | Turning on [Messages](#messages), a profile, what is on a meeting's page beyond its date, the archive, and a link to pass to neighbors. |
+
+`account_settings` has what a person has chosen for themselves. `messages` is
+whether they have Messages on, and an account with no row has it off. Only the
+person can change it.
 
 `profiles` has what a member shows neighbors. `membership_requests` has how
 someone asked or came to be let in, and gives them nothing itself. Ending a
-membership deletes the capability, the profile and the request, and the
-account's row too unless something in Messages carries their name.
+membership deletes the capability, the settings, the profile and the request,
+and the account's row too unless something in Messages carries their name.
 
 ## Admin
 
@@ -378,17 +382,21 @@ To connect Claude, add a custom connector with the address
 
 ## Messages
 
-Messages are at `/messages`, for members. To anyone else there is nothing under
-`/api/messages`, and the page says how to come in.
+Messages are at `/messages`, for members who have turned them on. To anyone
+else there is nothing under `/api/messages`. The page asks a member to turn
+them on, and tells anyone else how to come in.
+
+Someone with Messages off can't be found, isn't shown in a room and can't be
+written to or asked in. Their place in their rooms and conversations is kept
+for when they turn them on again, and what they wrote stays, with their name.
+Members turn them on or off on their profile.
 
 A conversation is a room or a direct one between two people. A room is open,
 or by invitation: an open room can be found and joined, and whoever joins
 reads what was said before; a room by invitation is known only to the people
 in it and the people asked in, who read only what is said after they join. A
-member can be found by name, and by unit if they gave one, once they have
-confirmed how neighbors see them, which is the first thing the site asks of
-someone who has come in. They have a profile at
-`/neighbors/` and their account's id. A room's page is at `/rooms/` and its
+member with Messages on can be found by name, and by unit if they gave one,
+and has a profile at `/neighbors/` and their account's id. A room's page is at `/rooms/` and its
 id, and its owner can change its name and purpose there. What a blocked person writes is not shown to whoever blocked them.
 Anyone
 can delete a message they wrote, for everyone in the conversation. Deleting an account

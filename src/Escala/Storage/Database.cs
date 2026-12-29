@@ -366,9 +366,10 @@ public static class Database
         // An account is anyone the app keeps something of, by their id in the
         // tenant: the name they go by, and the email they sign in with. What
         // it may do is a row for each capability it has been given, and
-        // nothing else says so. A profile is what a member shows neighbors,
-        // who can find them once they have confirmed it. A request is how
-        // someone asked or came to be let in, and gives them nothing itself.
+        // nothing else says so. What the person has chosen for themselves is
+        // in its settings: none yet is Messages off, for everyone, until they
+        // turn it on. A profile is what a member shows neighbors. A request is
+        // how someone asked or came to be let in, and gives them nothing itself.
         """
         alter table people rename to accounts;
         alter table accounts add column email text not null default '';
@@ -390,11 +391,15 @@ public static class Database
             unit text not null default '',
             email text not null default '',
             phone text not null default '',
-            about text not null default '',
-            confirmed_at timestamptz
+            about text not null default ''
         );
-        insert into profiles (account_id, unit, email, phone, about, confirmed_at)
-            select account_id, unit, shown_email, phone, about, welcomed_at from memberships where state = 'member';
+        insert into profiles (account_id, unit, email, phone, about)
+            select account_id, unit, shown_email, phone, about from memberships where state = 'member';
+
+        create table account_settings (
+            account_id uuid primary key references accounts (account_id) on delete cascade,
+            messages boolean not null default false
+        );
 
         delete from membership_changes c where not exists (select 1 from profiles p where p.account_id = c.account_id);
         alter table membership_changes drop constraint membership_changes_account_id_fkey;

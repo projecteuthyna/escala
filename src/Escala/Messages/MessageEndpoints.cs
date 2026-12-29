@@ -27,7 +27,7 @@ public static class MessageEndpoints
                 ? Results.Ok(await store.StandingRoomsAsync(SurveyEndpoints.AccountOf(context.User), cancellationToken))
                 : Results.Ok(Array.Empty<StandingRoom>()));
 
-        // For members. To anyone else there is nothing here.
+        // For members who have turned Messages on. To anyone else there is nothing here.
         var allowed = app.MapGroup("/api/messages").AddEndpointFilter(async (context, next) =>
         {
             var http = context.HttpContext;
@@ -46,7 +46,7 @@ public static class MessageEndpoints
             http.Items[typeof(Person)] = new Person(account.Id, account.Name);
             return await next(context);
         }).WithMetadata(new RequestSizeLimitAttribute(64 * 1024));
-        // The filter above has seen that there is a store and a member signed in, so the handlers below take both as given.
+        // The filter above has seen that there is a store and someone signed in who may use it, so the handlers below take both as given.
         static MessageStore Store(HttpContext context) => context.RequestServices.GetRequiredService<MessageStore>();
         static Person Me(HttpContext context) => (Person)context.Items[typeof(Person)]!;
         static Guid Id(HttpContext context) => Me(context).Id;

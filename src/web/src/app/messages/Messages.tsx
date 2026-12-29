@@ -462,15 +462,18 @@ export function Messages({ arrived, first, start = false }: { arrived: Listing |
   } else if (conversation) {
     const title = titleOf(conversation);
     const about = (): void => (room ? router.push(`/rooms/${conversation.id}`) : conversation.with ? seePerson(conversation.with.id) : undefined);
+    const away = conversation.away;
     pane = (
       <>
         <Head onBack={toList} backLabel="Conversations" leading={<Av id={conversation.with?.id ?? conversation.id} name={title} room={room} />}
           title={title} kind={room ? 'place' : 'name'} line={room ? `${peopleCount(conversation.people.length)}${conversation.purpose ? ` · ${conversation.purpose}` : ''}` : null}
-          onOpen={about} openLabel={`${title}, details`} />
+          onOpen={away ? undefined : about} openLabel={`${title}, details`} />
         <Scroll className="msg-said" key={`thread-${conversation.id}`} ref={scroller} tabIndex={0} role="region" aria-label="What’s been said">
           <Said conversation={conversation} newAfter={newAfter} onEarlier={() => void earlier()} onDelete={setDeleting} />
         </Scroll>
-        <Write key={`write-${conversation.id}`} to={title} onSend={say} />
+        {away
+          ? <p className="msg-away">{title} isn’t in Messages right now, so you can’t write to them.</p>
+          : <Write key={`write-${conversation.id}`} to={title} onSend={say} />}
       </>
     );
   } else {

@@ -11,6 +11,7 @@ public static class MembershipEndpoints
     private sealed record AskGiven(string? Way, string? Wrote);
     private sealed record CodeGiven(string? Code);
     private sealed record ProfileGiven(string? Name, string? Unit, string? Email, string? Phone, string? About);
+    private sealed record MessagesGiven(bool? On);
     private sealed record ToGiven(string? To);
     private sealed record InvitationGiven(int? Max, string? Note);
 
@@ -101,6 +102,12 @@ public static class MembershipEndpoints
             }
             return Done(await Store(context).KeepProfileAsync(Id(context), name, unit, email, phone, about, cancellationToken));
         });
+
+        // Messages, on or off, which is the member's own to say.
+        mine.MapPost("/messages", async (MessagesGiven given, HttpContext context, CancellationToken cancellationToken) =>
+            given.On is not { } on
+                ? Results.BadRequest()
+                : Done(await context.RequestServices.GetRequiredService<MessageStore>().TurnAsync(Id(context), on, cancellationToken)));
 
         // For whoever keeps the membership.
         var kept = mine.MapGroup("/kept").AddEndpointFilter(async (context, next) =>

@@ -13,6 +13,7 @@ export { Brief, Briefs } from './Brief.jsx';
 export { Choices } from './Choices.jsx';
 export { Ask } from './Ask.jsx';
 export { Field } from './Field.jsx';
+export { Switch } from './Switch.jsx';
 export { Facts } from './Facts.jsx';
 export { Tabs } from './Tabs.jsx';
 export { Person } from './Person.jsx';

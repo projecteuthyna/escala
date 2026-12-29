@@ -7,9 +7,9 @@ namespace Escala.Admin;
 /// What the app keeps of an account's membership. State is "asking", "code",
 /// "member" or "closed". Way is how they came in or asked to: "email", "desk",
 /// "invitation" or "added". Invitation is the code they used and InvitedBy the
-/// member who passed it on, where one did.
+/// member who passed it on, where one did. Messages is whether they have it on.
 /// </summary>
-public sealed record KeptMembership(Guid Id, string Name, string Email, string State, string Way, string Unit, DateTimeOffset AskedAt, DateTimeOffset? MemberAt, DateTimeOffset? ClosedAt, string Note, string Invitation, string InvitedBy);
+public sealed record KeptMembership(Guid Id, string Name, string Email, string State, string Way, string Unit, DateTimeOffset AskedAt, DateTimeOffset? MemberAt, DateTimeOffset? ClosedAt, string Note, string Invitation, string InvitedBy, bool Messages);
 
 /// <summary>What waits for an admin: requests with nothing done about them, codes out, and changed names or units not yet seen.</summary>
 public sealed record Pending(long Asking, long Waiting, long Changes);
@@ -21,7 +21,8 @@ public sealed class AdminStore(NpgsqlDataSource database)
     public Task<KeptMembership[]> MembershipsAsync(Guid? account, CancellationToken cancellationToken) => Rows(
         $"""
         select a.account_id, a.name, a.email, case when c.given_at is null then r.state else 'member' end, coalesce(r.way, 'added'), coalesce(p.unit, ''),
-               coalesce(r.asked_at, c.given_at), c.given_at, r.closed_at, coalesce(r.note, ''), coalesce(r.invitation, ''), coalesce(b.name, '')
+               coalesce(r.asked_at, c.given_at), c.given_at, r.closed_at, coalesce(r.note, ''), coalesce(r.invitation, ''), coalesce(b.name, ''),
+               {AccountStore.InMessages("a.account_id")}
         from accounts a
         left join account_capabilities c on c.account_id = a.account_id and c.capability = '{Capabilities.Member}'
         left join membership_requests r on r.account_id = a.account_id
@@ -31,7 +32,7 @@ public sealed class AdminStore(NpgsqlDataSource database)
         where ($1::uuid is null or a.account_id = $1) and (c.given_at is not null or r.state in ('asking', 'code', 'closed'))
         """,
         row => new KeptMembership(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5), row.GetFieldValue<DateTimeOffset>(6),
-            row.IsDBNull(7) ? null : row.GetFieldValue<DateTimeOffset>(7), row.IsDBNull(8) ? null : row.GetFieldValue<DateTimeOffset>(8), row.GetString(9), row.GetString(10), row.GetString(11)),
+            row.IsDBNull(7) ? null : row.GetFieldValue<DateTimeOffset>(7), row.IsDBNull(8) ? null : row.GetFieldValue<DateTimeOffset>(8), row.GetString(9), row.GetString(10), row.GetString(11), row.GetBoolean(12)),
         cancellationToken, account);
 
     public async Task<Pending> PendingAsync(CancellationToken cancellationToken) => (await Rows(

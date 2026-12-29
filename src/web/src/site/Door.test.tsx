@@ -23,7 +23,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const user = userEvent.setup();
-const none: Mine = { state: 'none', welcomed: false };
+const none: Mine = { state: 'none' };
 const door = (mine: Mine) => render(<Door mine={mine} path="/messages" title="Come on in." />);
 const enter = async (code: string): Promise<void> => {
   await user.clear(screen.getByLabelText('Invitation code'));
@@ -60,7 +60,7 @@ test('a wrong code says so and the right one goes on', async () => {
 });
 
 test('a code that was sent before invitations were the only way in still works', async () => {
-  door({ state: 'code', way: 'desk', welcomed: false });
+  door({ state: 'code', way: 'desk' });
   answers['/api/membership/invitation'] = 400;
   await enter('k7mp 4tq9');
   await waitFor(() => expect(refresh).toHaveBeenCalled());

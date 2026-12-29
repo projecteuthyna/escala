@@ -26,7 +26,7 @@ afterEach(cleanup);
 
 const user = userEvent.setup();
 const account: Account = { id: 'a1', name: 'Ada Example', email: 'ada@example.com', signsInWith: 'google', enabled: true, admin: false };
-const membership: Membership = { id: 'a1', name: 'Ada E', email: 'ada@example.com', state: 'member', way: 'invitation', unit: '', askedAt: '2030-01-02T00:00:00Z', memberAt: '2030-01-02T00:00:00Z', note: '', invitation: 'ABCD2345', invitedBy: 'Grace Example' };
+const membership: Membership = { id: 'a1', name: 'Ada E', email: 'ada@example.com', state: 'member', way: 'invitation', unit: '', askedAt: '2030-01-02T00:00:00Z', memberAt: '2030-01-02T00:00:00Z', note: '', invitation: 'ABCD2345', invitedBy: 'Grace Example', messages: true };
 /** The button that opens a question, and the one in it, have the same words. */
 const press = async (name: string): Promise<void> => {
   await user.click(screen.getAllByRole('button', { name })[0]!);
@@ -62,4 +62,12 @@ test('with no account to read there is nobody to make a member of', () => {
   render(<PersonView person={{ id: 'a1', membership: { ...membership, state: 'closed', note: 'declined' } }} directory="refused" />);
   expect(screen.queryByRole('button', { name: 'Make a member' })).toBeNull();
   expect(screen.getByText(/isn’t allowed to read the accounts/)).toBeTruthy();
+});
+
+test('the page says whether Messages is on, and leads to what neighbors see only when they can see it', () => {
+  const { rerender } = render(<PersonView person={{ id: 'a1', account, membership }} directory="ok" />);
+  expect(screen.getByRole('link', { name: 'See what neighbors see' })).toBeTruthy();
+  rerender(<PersonView person={{ id: 'a1', account, membership: { ...membership, messages: false } }} directory="ok" />);
+  expect(screen.getByText('Off, so neighbors can’t find them')).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'See what neighbors see' })).toBeNull();
 });

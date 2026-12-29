@@ -11,6 +11,7 @@
 @import "../../design/choices.css";
 @import "../../design/ask.css";
 @import "../../design/field.css";
+@import "../../design/switch.css";
 @import "../../design/facts.css";
 @import "../../design/tabs.css";
 @import "../../design/person.css";
@@ -345,6 +346,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .msg-earlier { align-self: center; border-radius: var(--radius-pill); }
 .msg-write { flex: none; width: 100%; max-width: calc(46rem + 2 * var(--space-5)); margin: 0 auto; padding: 10px var(--space-5) 14px; }
 .msg-write .msg-failed { padding: 0; }
+.msg-away { flex: none; margin: 0; padding: var(--space-4) var(--space-5) var(--space-5); font: var(--font-small); color: var(--text-muted); text-align: center; }
 
 /* A room's or a neighbor's own page, and the two things + starts. */
 .msg-form { width: 100%; max-width: 32.5rem; margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-10); display: flex; flex-direction: column; gap: var(--space-5); }
@@ -387,6 +389,9 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .in-you { margin-top: var(--space-6); }
 .in-you .es-avatar { width: 6rem; height: 6rem; font-size: 2rem; }
 .in-foot { margin-top: var(--space-6); }
+/* The same card inside the frame, where the rail has the word mark. */
+.in-within { padding-top: var(--space-8); }
+.in-note { margin: 0; font: var(--font-small); color: var(--text-muted); }
 /* What anyone sees of an app fills the frame, so the address stays at its foot. */
 .front { flex: 1; }
 
@@ -412,14 +417,15 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .pf-facts li { display: flex; align-items: center; gap: var(--space-4); min-height: 3.75rem; padding: var(--space-2) 0; border-bottom: var(--border-hair) solid var(--border-faint); font: var(--font-row); font-size: var(--text-base); color: var(--text-strong); }
 .pf-facts li > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .pf-facts svg { flex: none; color: var(--text-muted); }
-.pf input:where(:not(.es-field *)) { display: block; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text-strong); }
-.pf input:where(:not(.es-field *)):focus { outline: none; box-shadow: none; border-radius: 0; }
-.pf input:where(:not(.es-field *))::placeholder { color: var(--text-faint); }
+.pf input:where(:not(.es-field *, .es-switch *)) { display: block; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text-strong); }
+.pf input:where(:not(.es-field *, .es-switch *)):focus { outline: none; box-shadow: none; border-radius: 0; }
+.pf input:where(:not(.es-field *, .es-switch *))::placeholder { color: var(--text-faint); }
 .pf input.pf-name { margin-top: var(--space-4); border-bottom: var(--border-hair) solid var(--border-default); font: var(--weight-regular) var(--text-4xl)/1.1 var(--font-serif); }
 .pf input.pf-line { height: 2.25rem; margin-top: var(--space-2); border-bottom: var(--border-hair) solid transparent; font: italic var(--weight-regular) var(--text-lg)/1.4 var(--font-serif); }
 .pf input.pf-name:focus, .pf input.pf-line:focus { border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
 .pf-facts input { height: 2.5rem; font: var(--font-row); font-size: var(--text-base); }
 .pf-facts li:focus-within:has(input) { border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
+.pf-messages { margin-top: var(--space-6); }
 .pf-in .box-failed { margin: var(--space-4) 0 0; }
 .pf-ask { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-6); padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--surface-recessed); }
 .pf-ask p { flex: 1 1 16rem; margin: 0; font: var(--font-row); color: var(--text-strong); }

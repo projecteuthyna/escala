@@ -28,7 +28,7 @@ const enter = async (code: string): Promise<void> => {
 };
 
 test('a good code goes on to make an account, and comes back by the invitation', async () => {
-  render(<EnterCode to="/messages" signedIn={false} leave={leave} />);
+  render(<EnterCode to="/" signedIn={false} leave={leave} />);
   await enter('k7mp 4tq9');
   await waitFor(() => expect(leave).toHaveBeenCalledWith('/signin?return=%2Fjoin%2FK7MP4TQ9&create=1'));
   expect(asked).toEqual(['/api/invitations/K7MP4TQ9']);
@@ -48,7 +48,7 @@ test.each([
   [null, 'Something went wrong. Try again in a moment.'],
 ])('a code that is not good says so before anyone makes an account (%s)', async (answer, said) => {
   standing = answer;
-  render(<EnterCode to="/messages" signedIn={false} leave={leave} />);
+  render(<EnterCode to="/" signedIn={false} leave={leave} />);
   await enter('wrong123');
   expect(await screen.findByText(said)).toBeTruthy();
   expect(leave).not.toHaveBeenCalled();

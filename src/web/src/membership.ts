@@ -10,8 +10,6 @@ export interface Mine {
   note?: 'no-email' | 'declined' | 'ended';
   /** The last day their code can be entered. */
   expiresOn?: string;
-  /** Whether a member has been shown their choices once. */
-  welcomed: boolean;
 }
 
 /** What a member keeps about themselves. */
@@ -34,7 +32,7 @@ export interface SignUpLink { code: string; expiresOn: string; left: number }
 export const spaced = (code: string): string => code.replace(/(.{4})(?=.)/g, '$1 ');
 
 /** Where someone who becomes a member goes when they came from nowhere in particular. */
-const START = '/messages';
+const START = '/';
 
 /** The page to go on to: the one asked for when it is one of the site's own, and `otherwise` when it isn't. */
 export const pageToGoTo = (asked: unknown, otherwise = START): string =>

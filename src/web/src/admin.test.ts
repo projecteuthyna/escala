@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { type Account, type Job, type Membership, type Person, found, jobSays, nameOf, outOfStep, standingOf, thirtyDays, topOf } from './admin';
 
 const account = (more: Partial<Account> = {}): Account => ({ id: 'a', name: 'Ada Example', email: 'ada@example.com', signsInWith: 'email', enabled: true, admin: false, createdAt: '2030-01-01T00:00:00Z', ...more });
-const membership = (more: Partial<Membership> = {}): Membership => ({ id: 'a', name: 'Ada E', email: 'ada@example.com', state: 'member', way: 'added', unit: '1204', askedAt: '2030-01-02T00:00:00Z', note: '', invitation: '', invitedBy: '', ...more });
+const membership = (more: Partial<Membership> = {}): Membership => ({ id: 'a', name: 'Ada E', email: 'ada@example.com', state: 'member', way: 'added', unit: '1204', askedAt: '2030-01-02T00:00:00Z', note: '', invitation: '', invitedBy: '', messages: false, ...more });
 
 test('a member goes by their name here, and anyone else by their account’s', () => {
   expect(nameOf({ id: 'a', account: account(), membership: membership() })).toBe('Ada E');

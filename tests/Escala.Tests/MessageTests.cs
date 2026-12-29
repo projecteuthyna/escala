@@ -81,14 +81,14 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
 
         private Task? member;
 
-        /// <summary>Messages are for members, so whoever may use them asks to be one, is confirmed, and says who they are to neighbors, once.</summary>
+        /// <summary>Messages are for members, so whoever may use them asks to be one, is confirmed, and turns Messages on, once.</summary>
         private Task Member() => member ??= admin ? Become() : Task.CompletedTask;
 
         private async Task Become()
         {
             await Browser.PostAsJsonAsync("/api/membership/ask", new { way = "desk", wrote = Name }, Ct);
             await Browser.PostAsJsonAsync($"/api/membership/kept/{Id}/confirm", new { }, Ct);
-            await Browser.PostAsJsonAsync("/api/membership/profile", new { name = Name, unit = "", email = "", phone = "", about = "" }, Ct);
+            await Browser.PostAsJsonAsync("/api/membership/messages", new { on = true }, Ct);
         }
 
         public async Task<T> Get<T>(string path)
@@ -146,7 +146,7 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
         Assert.Equal(HttpStatusCode.NotFound, await resident.Status(""));
         Assert.Equal(HttpStatusCode.NotFound, await resident.Post("/rooms", new { name = "Garden" }));
         Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().GetAsync("/api/messages", Ct)).StatusCode);
-        Assert.True((await resident.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!.Messages);
+        Assert.False((await resident.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!.Messages);
     }
 
     [Fact]

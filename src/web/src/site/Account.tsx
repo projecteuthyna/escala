@@ -13,6 +13,8 @@ import { Confirm } from './Confirm';
  */
 export function useMe(arrived: Me | null): Me | null {
   const [me, setMe] = useState(arrived);
+  // Drawn again after they changed something of theirs, the page knows better than it did.
+  useEffect(() => setMe(arrived), [arrived]);
   useEffect(() => {
     void whoIsHere().then((now) => {
       if (now !== undefined) setMe(now);

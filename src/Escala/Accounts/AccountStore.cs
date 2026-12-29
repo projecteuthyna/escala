@@ -9,13 +9,14 @@ public static class Capabilities
     public const string Member = "member";
 }
 
-/// <summary>An account as the app keeps it: the name it goes by, and what it has been given.</summary>
-public sealed record AccountStanding(Guid Id, string Name, IReadOnlySet<string> Capabilities);
+/// <summary>An account as the app keeps it: the name it goes by, what it has been given, and whether the person has turned Messages on.</summary>
+public sealed record AccountStanding(Guid Id, string Name, IReadOnlySet<string> Capabilities, bool Messages);
 
 /// <summary>
-/// The accounts the app knows, and what each may do. This is the one place the
-/// app keeps who may do what as someone who uses the site. Who runs the site
-/// is a role in the tenant, and is not kept here.
+/// The accounts the app knows, what each may do, and what each has chosen. This
+/// is the one place the app keeps who may do what as someone who uses the site.
+/// A capability is given to someone; a setting is theirs to change. Who runs
+/// the site is a role in the tenant, and is not kept here.
 /// </summary>
 public sealed class AccountStore(NpgsqlDataSource database)
 {
@@ -23,18 +24,25 @@ public sealed class AccountStore(NpgsqlDataSource database)
     public static string Holds(string account, string capability) =>
         $"exists (select 1 from account_capabilities held where held.account_id = {account} and held.capability = '{capability}')";
 
+    /// <summary>
+    /// In a query, whether the account in a column is in Messages: a member who
+    /// has turned it on. Only someone who is can be found, seen in a room or written to.
+    /// </summary>
+    public static string InMessages(string account) =>
+        $"({Holds(account, Capabilities.Member)} and exists (select 1 from account_settings chosen where chosen.account_id = {account} and chosen.messages))";
+
     /// <summary>What the app keeps of an account, or null for one it does not know.</summary>
     public async Task<AccountStanding?> FindAsync(Guid account, CancellationToken cancellationToken)
     {
         await using var command = database.CreateCommand(
             """
-            select a.name, array(select capability from account_capabilities c where c.account_id = a.account_id)
-            from accounts a where a.account_id = $1
+            select a.name, array(select capability from account_capabilities c where c.account_id = a.account_id), coalesce(s.messages, false)
+            from accounts a left join account_settings s on s.account_id = a.account_id where a.account_id = $1
             """);
         command.Parameters.AddWithValue(account);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? new AccountStanding(account, reader.GetString(0), reader.GetFieldValue<string[]>(1).ToHashSet())
+            ? new AccountStanding(account, reader.GetString(0), reader.GetFieldValue<string[]>(1).ToHashSet(), reader.GetBoolean(2))
             : null;
     }
 

@@ -21,6 +21,8 @@ export interface Said { id: number; kind: 'said' | 'joined'; by: string; byName:
 export interface Conversation {
   id: string; kind: 'room' | 'direct'; name: string; purpose: string; open: boolean; role: 'owner' | 'member'; with?: Person;
   people: Member[]; messages: Said[]; readTo: number; more: boolean;
+  /** The other person in a direct conversation isn't in Messages now, so it can be read and not written in. */
+  away: boolean;
 }
 
 export interface FoundRoom { id: string; name: string; purpose: string; people: number }

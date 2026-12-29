@@ -5,7 +5,7 @@ using Npgsql;
 namespace Escala.Membership;
 
 /// <summary>Where someone's membership stands, as they see it.</summary>
-public sealed record Mine(string State, string? Way, string? Note, string? ExpiresOn, bool Welcomed);
+public sealed record Mine(string State, string? Way, string? Note, string? ExpiresOn);
 
 /// <summary>What a member keeps about themselves: their name, and what neighbors see of them.</summary>
 public sealed record Profile(Guid Id, string Name, string Unit, string Email, string Phone, string About, string SignedInWith);
@@ -96,26 +96,25 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         await using var command = Command(database.CreateCommand(
             """
             select case when c.given_at is null then r.state else 'member' end, coalesce(r.way, ''), coalesce(r.note, ''),
-                   r.code_ready_at is not null, to_char(r.code_expires_on, 'YYYY-MM-DD'), p.confirmed_at is not null
+                   r.code_ready_at is not null, to_char(r.code_expires_on, 'YYYY-MM-DD')
             from accounts a
             left join account_capabilities c on c.account_id = a.account_id and c.capability = $2
             left join membership_requests r on r.account_id = a.account_id
-            left join profiles p on p.account_id = a.account_id
             where a.account_id = $1 and (c.given_at is not null or r.state is not null)
             """), account, Capabilities.Member);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
         {
-            return new Mine("none", null, null, null, false);
+            return new Mine("none", null, null, null);
         }
         var (state, way, note) = (reader.GetString(0), reader.GetString(1), reader.GetString(2));
         return state switch
         {
             // A code that is made but not yet left at the desk is still a request to the person waiting for it.
-            "code" when reader.GetBoolean(3) => new Mine("code", way, null, reader.GetString(4), false),
-            "code" or "asking" => new Mine("asking", way, null, null, false),
-            "member" => new Mine("member", null, null, null, reader.GetBoolean(5)),
-            _ => new Mine("none", null, note.Length > 0 ? note : null, null, false),
+            "code" when reader.GetBoolean(3) => new Mine("code", way, null, reader.GetString(4)),
+            "code" or "asking" => new Mine("asking", way, null, null),
+            "member" => new Mine("member", null, null, null),
+            _ => new Mine("none", null, note.Length > 0 ? note : null, null),
         };
     }
 
@@ -389,10 +388,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             (wasName, wasUnit) = (reader.GetString(0), reader.GetString(1));
         }
         await Run(connection, "update accounts set name = $2 where account_id = $1", cancellationToken, account, name);
-        // Neighbors can find them from now on.
-        await Run(connection,
-            "update profiles set unit = $2, email = $3, phone = $4, about = $5, confirmed_at = coalesce(confirmed_at, now()) where account_id = $1",
-            cancellationToken, account, unit, email, phone, about);
+        await Run(connection, "update profiles set unit = $2, email = $3, phone = $4, about = $5 where account_id = $1", cancellationToken, account, unit, email, phone, about);
         if (wasName != name)
         {
             await Run(connection, "insert into membership_changes (account_id, what, was, became) values ($1, 'name', $2, $3)", cancellationToken, account, wasName, name);
@@ -512,7 +508,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             where account_id = $1 and state in ('asking', 'code')
             """, cancellationToken, account, note);
 
-    /// <summary>Ends a membership, and keeps nothing of it: not their email, their profile or how they came in. The person keeps their account and what they wrote, with their name on it, and the links they passed on stop working.</summary>
+    /// <summary>Ends a membership, and keeps nothing of it: not their email, their profile, what they had turned on or how they came in. The person keeps their account and what they wrote, with their name on it, and the links they passed on stop working.</summary>
     public async Task<bool> EndAsync(Guid account, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
@@ -522,6 +518,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             return false;
         }
         await Run(connection, "delete from profiles where account_id = $1", cancellationToken, account);
+        await Run(connection, "delete from account_settings where account_id = $1", cancellationToken, account);
         await Run(connection, "delete from membership_requests where account_id = $1", cancellationToken, account);
         await Run(connection, "update membership_invitation_uses set account_id = null, name = '' where account_id = $1", cancellationToken, account);
         await Run(connection, "update membership_invitations set canceled_at = now() where made_by = $1 and canceled_at is null", cancellationToken, account);

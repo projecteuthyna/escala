@@ -201,7 +201,7 @@ public static class SignIn
             var standing = await Access.StandingAsync(context, cancellationToken);
             var member = standing?.Capabilities.Contains(Capabilities.Member) == true;
             return Results.Ok(new Me(SurveyEndpoints.AccountOf(user), (member ? standing!.Name : user.FindFirstValue(Claims.Name)) ?? "", user.FindFirstValue(Claims.Email) ?? "",
-                Access.MayAdminister(user), Access.MayBecomeAMember(user), member));
+                Access.MayAdminister(user), Access.MayUseMessages(standing), member));
         });
 
         // Deletes the account of whoever is signed in, and no other: the id
