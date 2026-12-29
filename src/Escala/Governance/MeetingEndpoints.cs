@@ -17,11 +17,8 @@ public static class MeetingEndpoints
 
     private sealed record ZoomGiven(string? Link, string? Number, string? Passcode, string? Phone, bool? Later);
 
-    /// <summary>Whether whoever is asking is a member.</summary>
-    internal static async Task<bool> IsMember(HttpContext context, CancellationToken cancellationToken) =>
-        SurveyEndpoints.AccountOf(context.User) is { } account
-        && context.RequestServices.GetService<MembershipStore>() is { } membership
-        && await membership.NameOfMemberAsync(account, cancellationToken) is not null;
+    private static async Task<bool> MaySee(HttpContext context, CancellationToken cancellationToken) =>
+        Access.MaySeeTheMeetings(await Access.StandingAsync(context, cancellationToken));
 
     public static void MapMeetings(this WebApplication app)
     {
@@ -41,7 +38,7 @@ public static class MeetingEndpoints
         // For members. To anyone else there is nothing here.
         meetings.MapGet("/{day}", async (DateOnly day, HttpContext context, CancellationToken cancellationToken) =>
         {
-            if (!await IsMember(context, cancellationToken))
+            if (!await MaySee(context, cancellationToken))
             {
                 return Results.NotFound();
             }
@@ -55,7 +52,7 @@ public static class MeetingEndpoints
 
         // The form to fill in, and what the directors were sent to read, for members.
         static async Task<IResult> Paper(DateOnly day, Func<Meeting, string?> which, HttpContext context, CancellationToken cancellationToken) =>
-            await IsMember(context, cancellationToken)
+            await MaySee(context, cancellationToken)
             && (await Read(context, cancellationToken)).Meetings.FirstOrDefault(m => m.Date == day) is { } meeting
             && which(meeting) is { } path
             && await context.RequestServices.GetRequiredService<IDocuments>().FileAsync($"site/{path}", cancellationToken) is { } file
@@ -71,7 +68,7 @@ public static class MeetingEndpoints
             {
                 return Results.NotFound();
             }
-            var member = await IsMember(context, cancellationToken);
+            var member = await MaySee(context, cancellationToken);
             var page = $"{context.Request.Scheme}://{context.Request.Host}/governance/meetings/{day:yyyy-MM-dd}";
             var text = MeetingCalendar.Write(meeting, page, member ? meeting.Place : null, member ? meeting.Zoom : null, DateTimeOffset.UtcNow);
             return Results.File(Encoding.UTF8.GetBytes(text), "text/calendar; charset=utf-8", $"escala-{meeting.Kind}-{day:yyyy-MM-dd}.ics");

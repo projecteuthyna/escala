@@ -41,6 +41,7 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         public Task<Overview> Kept() => Get<Overview>("/kept");
         public Task<HttpStatusCode> Keep(string name, string unit = "", string email = "", string phone = "", string about = "") =>
             Post("/profile", new { name, unit, email, phone, about });
+        public Task<HttpStatusCode> TurnMessages(bool on) => Post("/messages", new { on });
     }
 
     private sealed record Me(string Name, bool Member, bool Messages, bool Admin);
@@ -65,8 +66,8 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         Assert.Equal(HttpStatusCode.NotFound, await resident.Post($"/kept/{resident.Id}/confirm"));
         Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().GetAsync("/api/membership", Ct)).StatusCode);
         var me = (await resident.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!;
-        Assert.True(me.Messages);
-        Assert.False(me.Admin || me.Member);
+        Assert.False(me.Admin || me.Member || me.Messages);
+        Assert.Equal(HttpStatusCode.NotFound, await resident.TurnMessages(true));
     }
 
     [Fact]
@@ -85,8 +86,11 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
 
         Assert.Equal(HttpStatusCode.NoContent, await keeper.Post($"/kept/{ada.Id}/confirm"));
         mine = await ada.Mine();
-        Assert.Equal(("member", false), (mine.State, mine.Welcomed));
-        Assert.True((await ada.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!.Member);
+        Assert.Equal("member", mine.State);
+        var me = (await ada.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!;
+        Assert.Equal((true, false), (me.Member, me.Messages));
+        await ada.TurnMessages(true);
+        Assert.True((await ada.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!.Messages);
         Assert.Equal(HttpStatusCode.Conflict, await ada.Ask("desk"));
     }
 
@@ -166,7 +170,7 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         // The code goes in as it is read: in fours, in any case. Someone with a request open comes in all the same.
         await ada.Ask("desk");
         Assert.Equal(HttpStatusCode.NoContent, await ada.Invited($"{code[..4].ToLowerInvariant()} {code[4..]}"));
-        Assert.Equal(new Mine("member", null, null, null, false), await ada.Mine());
+        Assert.Equal(new Mine("member", null, null, null), await ada.Mine());
         Assert.Equal(HttpStatusCode.Conflict, await ada.Invited(code));
 
         var kept = await keeper.Kept();
@@ -246,9 +250,10 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         {
             await person.Ask("desk");
             await keeper.Post($"/kept/{person.Id}/confirm");
+            await person.TurnMessages(true);
         }
 
-        // Every member who has kept a profile is there by name, and nothing else is until they say so.
+        // Every member with Messages on is there by name, and nothing else is until they say so.
         async Task<Messages.Card> Seen()
         {
             var all = (await grace.Browser.GetFromJsonAsync<Messages.Found>("/api/messages/find?all=true", Ct))!;
@@ -256,7 +261,6 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
             Assert.DoesNotContain(all.People, p => p.Id == grace.Id);
             return (await grace.Browser.GetFromJsonAsync<Messages.Card>($"/api/messages/people/{ada.Id}", Ct))!;
         }
-        Assert.Equal(HttpStatusCode.NoContent, await ada.Keep(ada.Name));
         var before = await Seen();
         Assert.Equal((ada.Name, "", "", "", ""), (before.Name, before.Unit, before.Email, before.Phone, before.About));
         Assert.Equal(HttpStatusCode.BadRequest, await ada.Keep(""));
@@ -268,7 +272,6 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         Assert.Equal((renamed, "1204", "ada@example.com"), (entry.Name, entry.Unit, entry.Email));
         Assert.Equal(("206 555 0142", "Walks a made-up dog"), (entry.Phone, entry.About));
         Assert.Equal(HttpStatusCode.BadRequest, await ada.Keep(renamed, about: new string('a', 81)));
-        Assert.True((await ada.Mine()).Welcomed);
         Assert.Equal(renamed, (await ada.Browser.GetFromJsonAsync<Me>("/api/me", Ct))!.Name);
 
         var changes = (await keeper.Kept()).Changes.Where(c => c.Account == ada.Id).ToArray();
@@ -291,12 +294,14 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
 
         await ada.Ask("desk");
         await keeper.Post($"/kept/{ada.Id}/confirm");
+        await ada.TurnMessages(true);
         Assert.Equal(HttpStatusCode.OK, (await ada.Browser.GetAsync("/api/messages", Ct)).StatusCode);
 
         // A neighbor finds her, by name or unit, and sees what she chose to show.
         var grace = Someone("Grace");
         await grace.Ask("desk");
         await keeper.Post($"/kept/{grace.Id}/confirm");
+        await grace.TurnMessages(true);
         var unit = $"9{Random.Shared.Next(100000, 999999)}";
         await ada.Keep(ada.Name, unit: unit, about: "Walks a made-up dog");
         async Task<bool> Finds(string typed) => (await grace.Browser.GetFromJsonAsync<Messages.Found>($"/api/messages/find?q={Uri.EscapeDataString(typed)}", Ct))!

@@ -363,6 +363,57 @@ public static class Database
             failure text not null default ''
         );
         """,
+        // An account is anyone the app keeps something of, by their id in the
+        // tenant: the name they go by, and the email they sign in with. What
+        // it may do is a row for each capability it has been given, and
+        // nothing else says so. What the person has chosen for themselves is
+        // in its settings: none yet is Messages off, for everyone, until they
+        // turn it on. A profile is what a member shows neighbors. A request is
+        // how someone asked or came to be let in, and gives them nothing itself.
+        """
+        alter table people rename to accounts;
+        alter table accounts add column email text not null default '';
+        insert into accounts (account_id, name, email) select account_id, name, email from memberships
+            on conflict (account_id) do update set name = excluded.name, email = excluded.email;
+
+        create table account_capabilities (
+            account_id uuid not null references accounts (account_id) on delete cascade,
+            capability text not null check (capability in ('member')),
+            given_at timestamptz not null default now(),
+            given_by uuid,
+            primary key (account_id, capability)
+        );
+        insert into account_capabilities (account_id, capability, given_at)
+            select account_id, 'member', coalesce(member_at, now()) from memberships where state = 'member';
+
+        create table profiles (
+            account_id uuid primary key references accounts (account_id) on delete cascade,
+            unit text not null default '',
+            email text not null default '',
+            phone text not null default '',
+            about text not null default ''
+        );
+        insert into profiles (account_id, unit, email, phone, about)
+            select account_id, unit, shown_email, phone, about from memberships where state = 'member';
+
+        create table account_settings (
+            account_id uuid primary key references accounts (account_id) on delete cascade,
+            messages boolean not null default false
+        );
+
+        delete from membership_changes c where not exists (select 1 from profiles p where p.account_id = c.account_id);
+        alter table membership_changes drop constraint membership_changes_account_id_fkey;
+        alter table membership_changes add foreign key (account_id) references profiles (account_id) on delete cascade;
+
+        alter table memberships rename to membership_requests;
+        alter table membership_requests drop constraint memberships_state_check;
+        update membership_requests set state = 'accepted' where state = 'member';
+        alter table membership_requests add constraint membership_requests_state_check check (state in ('asking', 'code', 'accepted', 'closed'));
+        alter table membership_requests add foreign key (account_id) references accounts (account_id) on delete cascade;
+        alter table membership_requests
+            drop column name, drop column email, drop column member_at, drop column welcomed_at, drop column listed,
+            drop column unit, drop column shown_email, drop column phone, drop column about;
+        """,
     ];
 
     /// <summary>
@@ -388,7 +439,10 @@ public static class Database
     }
 
     /// <summary>Makes the tables, if they aren't there. Safe to call again, and from several copies at once.</summary>
-    public static async Task PrepareAsync(NpgsqlDataSource database, CancellationToken cancellationToken)
+    public static Task PrepareAsync(NpgsqlDataSource database, CancellationToken cancellationToken) => PrepareAsync(database, Changes.Length, cancellationToken);
+
+    /// <summary>The same, stopping at one of the changes, so a test can put rows in the tables as they were before the next.</summary>
+    public static async Task PrepareAsync(NpgsqlDataSource database, int last, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
@@ -396,7 +450,7 @@ public static class Database
         await Run(connection, "create table if not exists escala_schema (version int primary key, applied_at timestamptz not null default now())", cancellationToken);
         await using var read = new NpgsqlCommand("select coalesce(max(version), 0) from escala_schema", connection);
         var applied = (int)(await read.ExecuteScalarAsync(cancellationToken))!;
-        for (var version = applied + 1; version <= Changes.Length; version++)
+        for (var version = applied + 1; version <= last; version++)
         {
             await Run(connection, Changes[version - 1], cancellationToken);
             await Run(connection, $"insert into escala_schema (version) values ({version})", cancellationToken);

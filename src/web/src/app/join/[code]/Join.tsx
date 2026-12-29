@@ -1,7 +1,7 @@
 'use client';
 
 // Enters the code from an invitation's link for someone signed in, then goes
-// on to the page they came for, which first asks who they are to their neighbors.
+// on to the page they came for.
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';

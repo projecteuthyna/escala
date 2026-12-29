@@ -13,6 +13,8 @@ export interface Account {
 export interface Membership {
   id: string; name: string; email: string; state: 'asking' | 'code' | 'member' | 'closed'; way: 'email' | 'desk' | 'invitation' | 'added';
   unit: string; askedAt: string; memberAt?: string; closedAt?: string; note: '' | 'no-email' | 'declined' | 'ended'; invitation: string; invitedBy: string;
+  /** Whether they have Messages on, without which no neighbor can find them. */
+  messages: boolean;
 }
 export interface Person { id: string; account?: Account; membership?: Membership }
 export interface People { directory: Read; everyone: Person[] }

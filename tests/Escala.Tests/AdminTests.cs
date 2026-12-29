@@ -112,6 +112,11 @@ public sealed class AdminTests(AdminTests.Factory factory) : IClassFixture<Admin
         var member = (await Find(account.Id)).Membership!;
         Assert.Equal(("member", "added", "Ada Example", "ada@example.com"), (member.State, member.Way, member.Name, member.Email));
         Assert.Equal("member", (await Browser(admin: false, id: account.Id).GetFromJsonAsync<Mine>("/api/membership", Ct))!.State);
+
+        // Messages is theirs to turn on, and the page says whether they have.
+        Assert.False(member.Messages);
+        await Browser(admin: false, id: account.Id).PostAsJsonAsync("/api/membership/messages", new { on = true }, Ct);
+        Assert.True((await Find(account.Id)).Membership!.Messages);
         Assert.Equal(HttpStatusCode.Conflict, (await Browser().PostAsync($"/api/admin/people/{account.Id}/add", null, Ct)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await Browser().PostAsJsonAsync($"/api/membership/kept/{account.Id}/end", new { }, Ct)).StatusCode);

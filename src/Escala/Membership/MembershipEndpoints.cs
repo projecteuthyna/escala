@@ -11,6 +11,7 @@ public static class MembershipEndpoints
     private sealed record AskGiven(string? Way, string? Wrote);
     private sealed record CodeGiven(string? Code);
     private sealed record ProfileGiven(string? Name, string? Unit, string? Email, string? Phone, string? About);
+    private sealed record MessagesGiven(bool? On);
     private sealed record ToGiven(string? To);
     private sealed record InvitationGiven(int? Max, string? Note);
 
@@ -102,13 +103,19 @@ public static class MembershipEndpoints
             return Done(await Store(context).KeepProfileAsync(Id(context), name, unit, email, phone, about, cancellationToken));
         });
 
+        // Messages, on or off, which is the member's own to say.
+        mine.MapPost("/messages", async (MessagesGiven given, HttpContext context, CancellationToken cancellationToken) =>
+            given.On is not { } on
+                ? Results.BadRequest()
+                : Done(await context.RequestServices.GetRequiredService<MessageStore>().TurnAsync(Id(context), on, cancellationToken)));
+
         // For whoever keeps the membership.
         var kept = mine.MapGroup("/kept").AddEndpointFilter(async (context, next) =>
             Access.MayAdminister(context.HttpContext.User) ? await next(context) : Results.NotFound());
 
         kept.MapGet("", (HttpContext context, CancellationToken cancellationToken) => Store(context).OverviewAsync(cancellationToken));
         kept.MapPost("/{id:guid}/confirm", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>
-            Done(await Store(context).ConfirmAsync(id, cancellationToken)));
+            Done(await Store(context).ConfirmAsync(id, Id(context), cancellationToken)));
         kept.MapPost("/{id:guid}/code", async (Guid id, ToGiven given, HttpContext context, CancellationToken cancellationToken) =>
             Trimmed(given.To, MembershipStore.LongestEmail) is not { } to || (to.Length > 0 && !LooksLikeAnAddress(to))
                 ? Results.BadRequest()

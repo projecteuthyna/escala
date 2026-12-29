@@ -26,7 +26,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/messages');
   pushed.mockClear();
   conversation = {
-    id: room, kind: 'room', name: 'Dog owners', purpose: 'Walks and sitters', open: true, role: 'member', readTo: 1, more: false,
+    id: room, kind: 'room', name: 'Dog owners', purpose: 'Walks and sitters', open: true, role: 'member', readTo: 1, more: false, away: false,
     people: [{ id: 'g1', name: 'Grace Example', role: 'owner' }, { ...ada, role: 'member' }],
     messages: [
       { id: 1, kind: 'joined', by: ada.id, byName: ada.name, mine: true, text: '', at: '2026-06-10T16:00:00Z' },
@@ -131,7 +131,7 @@ test('Every app is in the frame for everyone, signed in or not, and the account 
   expect(screen.queryByText('Membership')).toBeNull();
 
   unmount();
-  render(<Frame me={{ name: 'Ada Example', email: 'ada@example.com', admin: false, messages: true, member: false }}>The page</Frame>);
+  render(<Frame me={{ name: 'Ada Example', email: 'ada@example.com', admin: false, messages: false, member: false }}>The page</Frame>);
   expect(screen.getByRole('link', { name: 'Messages' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Your account, Ada Example' }).getAttribute('href')).toBe('/account');
   expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
@@ -211,4 +211,16 @@ test('looking for someone to ask into a new room offers the link without startin
 
   expect(await screen.findByText('Send it to a neighbor so they can sign up. Then you can invite them.')).toBeTruthy();
   expect(sent).toEqual([{ path: '/api/membership/link', body: {} }]);
+});
+
+test('a conversation with someone who turned Messages off is read and not written in', async () => {
+  conversation = {
+    ...conversation, id: room, kind: 'direct', name: '', purpose: '', with: { id: 'g1', name: 'Grace Example' }, away: true, people: [{ ...ada, role: 'member' }],
+  };
+  render(<Messages arrived={{ ...listing, conversations: [{ ...listing.conversations[0]!, kind: 'direct', name: '', purpose: '', with: { id: 'g1', name: 'Grace Example' } }] }} first={room} />);
+
+  expect(await screen.findByText('Grace Example isn’t in Messages right now, so you can’t write to them.')).toBeTruthy();
+  expect(screen.getAllByText('Anyone walking at six?').length).toBeGreaterThan(0);
+  expect(screen.queryByLabelText('Message Grace Example')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Grace Example, details' })).toBeNull();
 });

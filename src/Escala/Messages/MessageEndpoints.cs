@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Escala.Accounts;
-using Escala.Membership;
 using Escala.Surveys;
 using Microsoft.AspNetCore.Mvc;
 
@@ -28,29 +27,26 @@ public static class MessageEndpoints
                 ? Results.Ok(await store.StandingRoomsAsync(SurveyEndpoints.AccountOf(context.User), cancellationToken))
                 : Results.Ok(Array.Empty<StandingRoom>()));
 
-        // For members. To anyone else there is nothing here. Whoever comes is recorded under the name
-        // the app keeps for them, which is how a neighbor finds them.
+        // For members who have turned Messages on. To anyone else there is nothing here.
         var allowed = app.MapGroup("/api/messages").AddEndpointFilter(async (context, next) =>
         {
             var http = context.HttpContext;
-            if (!Access.MayUseMessages(http.User) || SurveyEndpoints.AccountOf(http.User) is not { } account)
+            if (SurveyEndpoints.AccountOf(http.User) is null)
             {
                 return Results.NotFound();
             }
-            if (http.RequestServices.GetService<MessageStore>() is not { } store || http.RequestServices.GetService<MembershipStore>() is not { } membership)
+            if (http.RequestServices.GetService<MessageStore>() is null)
             {
                 return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
             }
-            if (await membership.NameOfMemberAsync(account, http.RequestAborted) is not { } name)
+            if (await Access.StandingAsync(http, http.RequestAborted) is not { } account || !Access.MayUseMessages(account))
             {
                 return Results.NotFound();
             }
-            var me = new Person(account, name);
-            await store.KnowAsync(me, http.RequestAborted);
-            http.Items[typeof(Person)] = me;
+            http.Items[typeof(Person)] = new Person(account.Id, account.Name);
             return await next(context);
         }).WithMetadata(new RequestSizeLimitAttribute(64 * 1024));
-        // The filter above has seen that there is a store and a member signed in, so the handlers below take both as given.
+        // The filter above has seen that there is a store and someone signed in who may use it, so the handlers below take both as given.
         static MessageStore Store(HttpContext context) => context.RequestServices.GetRequiredService<MessageStore>();
         static Person Me(HttpContext context) => (Person)context.Items[typeof(Person)]!;
         static Guid Id(HttpContext context) => Me(context).Id;

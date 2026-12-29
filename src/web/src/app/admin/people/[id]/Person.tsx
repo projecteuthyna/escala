@@ -76,7 +76,8 @@ export function PersonView({ person, directory, asking, waiting }: { person: Per
               { label: 'Unit', value: membership.unit || 'Not given' },
               { label: 'Member since', value: full(membership.memberAt) },
               { label: 'Came in by', value: cameIn(membership) },
-              { label: 'Profile', value: <Link href={`/neighbors/${id}`} prefetch={false}>See what neighbors see</Link> },
+              { label: 'Messages', value: membership.messages ? 'On' : 'Off, so neighbors can’t find them' },
+              ...(membership.messages ? [{ label: 'Profile', value: <Link href={`/neighbors/${id}`} prefetch={false}>See what neighbors see</Link> }] : []),
             ]} />
           ) : (
             <Facts facts={[
@@ -114,7 +115,7 @@ export function PersonView({ person, directory, asking, waiting }: { person: Per
 
       <Confirm open={sure === 'add'} title={`Make ${name} a member?`} keep="Not now" act="Make a member" tone="primary"
         failure="That didn’t go through. Try again in a moment." onAct={() => change(`/api/admin/people/${id}/add`)} onClose={() => setSure(null)}>
-        <p>They can use Messages and see what members see right away. The site doesn’t tell them.</p>
+        <p>They can see what members see right away. Neighbors can find them once they turn on Messages. The site doesn’t tell them.</p>
       </Confirm>
       <Confirm open={sure === 'end'} title={`End ${name}’s membership?`} keep="Keep it" act="End membership"
         failure="That didn’t go through. Try again in a moment." onAct={() => change(`/api/membership/kept/${id}/end`)} onClose={() => setSure(null)}>

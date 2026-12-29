@@ -198,11 +198,10 @@ public static class SignIn
             {
                 return Results.Unauthorized();
             }
-            var memberAs = Access.MayBecomeAMember(user) && SurveyEndpoints.AccountOf(user) is { } account && context.RequestServices.GetService<MembershipStore>() is { } membership
-                ? await membership.NameOfMemberAsync(account, cancellationToken)
-                : null;
-            return Results.Ok(new Me(SurveyEndpoints.AccountOf(user), memberAs ?? user.FindFirstValue(Claims.Name) ?? "", user.FindFirstValue(Claims.Email) ?? "",
-                Access.MayAdminister(user), Access.MayUseMessages(user), memberAs is not null));
+            var standing = await Access.StandingAsync(context, cancellationToken);
+            var member = standing?.Capabilities.Contains(Capabilities.Member) == true;
+            return Results.Ok(new Me(SurveyEndpoints.AccountOf(user), (member ? standing!.Name : user.FindFirstValue(Claims.Name)) ?? "", user.FindFirstValue(Claims.Email) ?? "",
+                Access.MayAdminister(user), Access.MayUseMessages(standing), member));
         });
 
         // Deletes the account of whoever is signed in, and no other: the id

@@ -349,6 +349,31 @@ export interface FieldProps extends React.InputHTMLAttributes<HTMLInputElement> 
 
 export function Field(props: FieldProps): JSX.Element;
 
+// ---- Switch ----
+/**
+ * Something that is on or off, and takes effect as it is pressed: its name, a
+ * quiet line saying what is so now, and a switch at the end of the row. The
+ * whole row is the target. Everything not listed goes onto the control.
+ */
+export interface SwitchProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'type' | 'role'> {
+  /** What is on or off. Without it, give `aria-label`. */
+  label?: React.ReactNode;
+  /** A quiet line under the label, saying what is so now. Change it with the state. */
+  line?: React.ReactNode;
+  /** Whether it is on, when the page holds the state. */
+  checked?: boolean;
+  /** Whether it starts on, when the switch holds its own state. @default false */
+  defaultChecked?: boolean;
+  /** Called with whether it is on now. */
+  onChange?: (on: boolean) => void;
+  /** Onto the row as a whole. */
+  className?: string;
+  /** Onto the row as a whole. */
+  style?: React.CSSProperties;
+}
+
+export function Switch(props: SwitchProps): JSX.Element;
+
 // ---- Facts ----
 export interface FactsFact {
   /** The fact's name, in a word or two. */

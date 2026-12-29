@@ -6,15 +6,18 @@ Inside Escala is run by Project Euthyna, Inc. (“we”, “us”). This page sa
 
 - There are no ads, and we don’t sell your information. We don’t use analytics or let anyone track you here.
 - Your profile and what you say in rooms are for people who have joined Inside Escala.
+- Neighbors can find you only if you turn on Messages, and you can turn it off again.
 - We can read private messages, but we don’t as a matter of course. We say below when we would.
 - Survey answers and suggestions are kept without your name.
 - You can delete your account at any time.
 
 ## What other people see
 
-**Your profile.** Anyone who has joined with an invitation can see your name and whatever else you add: your unit, email, phone number and a line about you. They can find you by your name or unit. Only your name is required.
+**Your profile.** Your profile is your name and whatever else you add: your unit, email, phone number and a line about you. Only your name is required. Neighbors see it only while you have Messages on. Then anyone else who has joined and turned on Messages can find you by your name or unit, see your profile and write to you.
 
-**Rooms.** Anyone who has joined Inside Escala can join an open room and read what was said before. That can include Board members and people who work for the management company. In a room by invitation, people see only what’s said after they join. What’s said in rooms is for Inside Escala. We won’t publish it or use it anywhere else.
+You can turn Messages off on your profile page at any time. Neighbors can’t find you, see your profile or write to you, and you’re no longer shown in your rooms. What you’ve written stays, with your name on it, unless you delete it.
+
+**Rooms.** Anyone who has joined Inside Escala can turn on Messages, join an open room and read what was said before. That can include Board members and people who work for the management company. In a room by invitation, people see only what’s said after they join. What’s said in rooms is for Inside Escala. We won’t publish it or use it anywhere else.
 
 **Private messages.** Private messages are meant for the people in them. We don’t read them as a matter of course, but they aren’t secret from us: the people and AI agents who work for us are technically able to. We’d look only if:
 
@@ -43,7 +46,7 @@ To stop misuse, we keep a separate log of when answers and suggestions arrive. I
 | When you joined, the invitation you used and who passed it to you | To know how people came in | Until you delete your account |
 | That you said you’re 18 or older and agreed to the Terms when you signed up | To have a record of it | Until you delete your account |
 | Your profile, and changes to your name or unit | To show neighbors who you are, and to notice misuse | Until you delete your account |
-| Your messages, the rooms you’re in, how far you’ve read, and who you’ve blocked | To run Messages | Until you delete the message or your account |
+| Whether you have Messages on, your messages, the rooms you’re in, how far you’ve read, and who you’ve blocked | To run Messages | Until you delete the message or your account |
 | Survey answers and suggestions | To learn what people want | As long as they’re useful; we don’t keep your name with them |
 | The list of who has answered a survey | So nobody answers twice | Until you delete your account |
 | The log of answers and suggestions | To stop misuse | 90 days |
@@ -112,3 +115,4 @@ Project Euthyna, Inc.\
 |---|---|---|
 | 1.0 | December 27, 2026 | First published |
 | 1.1 | December 27, 2026 | Added that we keep a record that you agreed to the Terms |
+| 1.2 | December 29, 2026 | Neighbors can find you, see your profile and write to you only while you have Messages on |
