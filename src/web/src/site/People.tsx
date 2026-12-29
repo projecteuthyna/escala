@@ -53,7 +53,7 @@ export function PeoplePicker({ chosen, onChange, label, without = [], autoFocus 
           {offered.map((p) => (
             <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} line={p.unit ? `Unit ${p.unit}` : null} onClick={() => { onChange([...chosen, p]); setTyped(''); }} />
           ))}
-          <NotHereYet key="link" then="Then you can invite them." />
+          <NotHereYet key="link" then="Once they’ve joined and turned on Messages, you can invite them here." />
         </List>
       ) : null}
     </div>

@@ -14,6 +14,9 @@ public sealed record KeptMembership(Guid Id, string Name, string Email, string S
 /// <summary>What waits for an admin: requests with nothing done about them, codes out, and changed names or units not yet seen.</summary>
 public sealed record Pending(long Asking, long Waiting, long Changes);
 
+/// <summary>A member's link that brought in more people in one day than neighbors usually would: whose it is, and the most it brought in a day.</summary>
+public sealed record BusyLink(string By, long Joined);
+
 /// <summary>The app's own part of what the admin pages show.</summary>
 public sealed class AdminStore(NpgsqlDataSource database)
 {
@@ -41,6 +44,23 @@ public sealed class AdminStore(NpgsqlDataSource database)
                (select count(*) from membership_changes where seen_at is null)
         """,
         row => new Pending(row.GetInt64(0), row.GetInt64(1), row.GetInt64(2)), cancellationToken))[0];
+
+    /// <summary>How many people a member's link can bring in within a day before an admin hears of it.</summary>
+    public const int UsualInADay = 10;
+
+    /// <summary>The members' links still in use that brought in more than that within a day, in the last week.</summary>
+    public Task<BusyLink[]> BusyLinksAsync(CancellationToken cancellationToken) => Rows(
+        """
+        select coalesce(a.name, ''), max(d.joined) from membership_invitations i
+        join lateral (
+            select count(*) over (order by u.used_at range between interval '1 day' preceding and current row) as joined, u.used_at
+            from membership_invitation_uses u where u.code = i.code
+        ) d on d.used_at > now() - interval '7 days' and d.joined > $1
+        left join accounts a on a.account_id = i.made_by
+        where i.made_by is not null and i.canceled_at is null
+        group by i.code, a.name order by 2 desc, 1
+        """,
+        row => new BusyLink(row.GetString(0), row.GetInt64(1)), cancellationToken, UsualInADay);
 
     /// <summary>The accounts that wrote something in Messages since then. Only who, and nothing of what or where.</summary>
     public Task<Guid[]> WroteSinceAsync(DateTimeOffset since, CancellationToken cancellationToken) =>

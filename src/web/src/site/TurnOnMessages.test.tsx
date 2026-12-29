@@ -24,7 +24,7 @@ const user = userEvent.setup();
 
 test('it says what turning it on means, keeps who they are, then turns it on and draws the page', async () => {
   render(<TurnOnMessages arrived={ada} />);
-  expect(screen.getByText(/other members can find you by name/)).toBeTruthy();
+  expect(screen.getByText(/neighbors can find you by name/)).toBeTruthy();
   await user.type(screen.getByLabelText('Unit (optional)'), '1204');
   await user.click(screen.getByRole('button', { name: 'Turn on Messages' }));
   await waitFor(() => expect(refresh).toHaveBeenCalled());

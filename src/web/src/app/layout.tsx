@@ -4,6 +4,7 @@ import { Links } from '../site/Links';
 import './styles.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://insideescala.com'),
   title: 'Inside Escala',
   robots: { index: false },
 };

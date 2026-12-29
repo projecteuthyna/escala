@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactElement, ReactNode } from 'react';
 import type { Me } from '../api';
 import { Badge, Button, Shell, ShellAccount, ShellApp } from '../../design/components/index.js';
-import { IconLandmark, IconMessageCircle } from '../../design/components/Icons.jsx';
+import { IconLandmark, IconMail, IconMessageCircle } from '../../design/components/Icons.jsx';
 import { hueOf } from '../messages';
 import { useMe } from './Account';
 import { useUnread } from './unread';
@@ -38,7 +38,13 @@ export function Frame({ me: arrived, children }: { me: Me | null; children: Reac
           current={[app.href, ...(app.also ?? [])].some((href) => within(path, href))} />
       ))}
       account={me
-        ? <ShellAccount href="/account" name={me.name || me.email || 'Signed in'} hue={me.id ? hueOf(me.id) : 'b'} current={ACCOUNT.some((href) => within(path, href))} />
+        ? (
+          <>
+            {/* A phone's head has no room for it, so there it is on the account's page. */}
+            {me.member ? <ShellApp className="rail-invite" href="/invite" icon={<IconMail />} label="Invite a neighbor" current={within(path, '/invite')} /> : null}
+            <ShellAccount href="/account" name={me.name || me.email || 'Signed in'} hue={me.id ? hueOf(me.id) : 'b'} current={ACCOUNT.some((href) => within(path, href))} />
+          </>
+        )
         : <Button size="sm" block href={signIn}>Sign in</Button>}
     >
       {children}

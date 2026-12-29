@@ -1,20 +1,19 @@
 'use client';
 
-// The home page: a question answered with one press, the rooms, the suggestion
-// box, something good to know, and the next dates in Governance.
+// The home page: a question answered with one press, the rooms, a
+// member's invitation, the suggestion box, something good to know, and the next dates in Governance.
 
 import Link from 'next/link';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type GoodToKnow, type HomeQuestion, send } from '../api';
 import { IconPlus } from '../../design/components/Icons.jsx';
 import { Button, Composer, DateCard, Scrollwork, Sheet } from '../../design/components/index.js';
 import { type Listed, lineOf, meetingHref, monthOf, nameOf } from '../meetings';
-import { createPath, signInPath } from '../membership';
+import { BY_INVITATION, createPath, signInPath } from '../membership';
 import { type StandingRoom, ask } from '../messages';
 import { Av } from '../site/People';
-import { LinkToSend, NoLink, useSignUpLink } from '../site/SignUpLink';
 
-/** Someone not signed in, someone who hasn't entered an invitation code, or a member. */
+/** Someone not signed in, someone who hasn't entered an invitation, or a member. */
 export type Who = 'out' | 'unfinished' | 'member';
 
 const SUGGEST = 'What would make living at Escala better?';
@@ -44,37 +43,18 @@ function SuggestionBox({ title }: { title?: string }) {
   );
 }
 
-/** The link a member passes to a neighbor, made when it is asked for. */
-function PassOn() {
-  const { link, busy, failed, get } = useSignUpLink();
-  if (link) return <LinkToSend link={link} />;
-  return (
-    <>
-      <Button size="lg" shape="pill" block disabled={busy} onClick={() => void get()}>Get a sign-up link</Button>
-      {failed ? <NoLink /> : null}
-    </>
-  );
-}
-
-/** What someone who has answered can do next. */
-function Next({ who }: { who: Who }) {
-  let way: ReactNode;
-  if (who === 'out') {
-    way = (
-      <>
-        <Button size="lg" shape="pill" block href={signInPath('/')}>Sign in</Button>
-        <p className="home-quiet">New here? <Button variant="link" href={createPath('/')}>Create an account</Button></p>
-      </>
-    );
-  } else if (who === 'unfinished') {
-    way = <Button size="lg" shape="pill" block href={createPath('/')}>Finish signing up</Button>;
-  } else {
-    way = <PassOn />;
-  }
+/** The way in, for someone who has answered and isn't in yet. */
+function Next({ who }: { who: Exclude<Who, 'member'> }) {
   return (
     <div className="home-next">
-      <h3>Know one? Bring them along.</h3>
-      {way}
+      {who === 'out' ? (
+        <>
+          <h3>Come on in.</h3>
+          <p>{BY_INVITATION}</p>
+          <Button size="lg" shape="pill" block href={signInPath('/')}>Sign in</Button>
+          <p className="home-quiet">Have an invitation? <Button variant="link" href={createPath('/')}>Create an account</Button></p>
+        </>
+      ) : <Button size="lg" shape="pill" block href={createPath('/')}>Finish signing up</Button>}
     </div>
   );
 }
@@ -126,7 +106,7 @@ function QuestionBox({ asked, who }: { asked: HomeQuestion; who: Who }) {
           </ul>
         ) : <p>We’ll show everyone’s at {question.shownAt} answers.</p>}
       </div>
-      <Next who={who} />
+      {who === 'member' ? null : <Next who={who} />}
     </Sheet>
   );
 }
@@ -162,6 +142,15 @@ export function Home({ who, question, rooms, know, soon, now }: { who: Who; ques
             </li>
           </ul>
         </section>
+        {who === 'member' ? (
+          <section className="home-invite" aria-labelledby="invite">
+            <div>
+              <h2 id="invite">Know someone who should be here?</h2>
+              <p>Neighbors join by invitation, and yours is ready to send.</p>
+            </div>
+            <Button size="lg" shape="pill" variant="secondary" href="/invite">Invite a neighbor</Button>
+          </section>
+        ) : null}
         {question || know ? (
           <div className={question && know ? 'home-two' : undefined}>
             {question ? <section aria-labelledby="box"><h2 id="box">The suggestion box is open.</h2><SuggestionBox /></section> : null}

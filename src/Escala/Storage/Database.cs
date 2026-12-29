@@ -414,6 +414,15 @@ public static class Database
             drop column name, drop column email, drop column member_at, drop column welcomed_at, drop column listed,
             drop column unit, drop column shown_email, drop column phone, drop column about;
         """,
+        // A member's own link lets in as many as they pass it to, until it is
+        // turned off. It can say who it is from; one made before that doesn't
+        // until its member says so.
+        """
+        alter table membership_invitations alter column max_uses drop not null;
+        alter table membership_invitations alter column expires_on drop not null;
+        alter table membership_invitations add column named boolean not null default false;
+        update membership_invitations set max_uses = null, expires_on = null where made_by is not null;
+        """,
     ];
 
     /// <summary>

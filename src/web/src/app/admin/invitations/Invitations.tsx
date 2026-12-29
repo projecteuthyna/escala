@@ -56,8 +56,8 @@ function Copy({ label, what }: { label: string; what: () => string }) {
 function Invited({ invitation, fresh, cancel }: { invitation: Invitation; fresh: boolean; cancel: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const { code, note, by, max, used, over, expiresOn } = invitation;
-  const uses = `${used.length} of ${max} used`;
-  const stands = over === 'full' ? 'Full' : over === 'canceled' ? 'Canceled' : over === 'expired' ? `Expired ${longDay(expiresOn)}` : `Good until ${longDay(expiresOn)}`;
+  const uses = max === undefined ? `${used.length} joined` : `${used.length} of ${max} used`;
+  const stands = over === 'full' ? 'Full' : over === 'canceled' ? 'Canceled' : !expiresOn ? 'Good until canceled' : `${over === 'expired' ? 'Expired' : 'Good until'} ${longDay(expiresOn)}`;
   return (
     <li className={fresh ? 'inv--fresh' : undefined}>
       <div className="inv-row">

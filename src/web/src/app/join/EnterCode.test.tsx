@@ -23,7 +23,7 @@ beforeEach(() => {
 afterEach(cleanup);
 const user = userEvent.setup();
 const enter = async (code: string): Promise<void> => {
-  await user.type(screen.getByLabelText('Invitation code'), code);
+  await user.type(screen.getByLabelText('Invitation link or code'), code);
   await user.click(screen.getByRole('button', { name: 'Continue' }));
 };
 
@@ -43,8 +43,8 @@ test('someone signed in goes straight to the invitation', async () => {
 });
 
 test.each([
-  ['none', 'That code didn’t match. Check it and try again.'],
-  ['over', 'That code can’t be used anymore.'],
+  ['none', 'That invitation code didn’t match. Check it and try again.'],
+  ['over', 'That invitation can’t be used anymore.'],
   [null, 'Something went wrong. Try again in a moment.'],
 ])('a code that is not good says so before anyone makes an account (%s)', async (answer, said) => {
   standing = answer;

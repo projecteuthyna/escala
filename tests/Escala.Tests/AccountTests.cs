@@ -214,6 +214,8 @@ public sealed class AccountTests(MessageTests.Factory factory) : IClassFixture<M
                 insert into memberships (account_id, name, email, state, way, wrote) values ('{linus}', 'Linus', 'linus@example.com', 'asking', 'desk', 'Linus, 0000');
                 insert into people (account_id, name) values ('{ada}', 'Ada'), ('{joan}', 'Joan');
                 insert into membership_changes (account_id, what, was, became) values ('{ada}', 'unit', '', '1204');
+                insert into membership_invitations (code, max_uses, expires_on, made_by) values ('ADASLINK', 1, '2026-12-05', '{ada}'), ('KEEPERS2', 1, '2026-12-05', null);
+                insert into membership_invitation_uses (code, name) values ('ADASLINK', 'Grace');
                 with room as (insert into conversations (kind, name, created_by) values ('room', 'Kites', '{joan}') returning id)
                 insert into messages (conversation, kind, author, body) select id, 'said', '{joan}', 'Hello.' from room;
                 """);
@@ -232,6 +234,10 @@ public sealed class AccountTests(MessageTests.Factory factory) : IClassFixture<M
             Assert.Equal([ada, grace], overview.Members.Select(m => m.Id));
             Assert.Equal(new DateOnly(2026, 12, 1), DateOnly.FromDateTime(overview.Members[0].MemberAt.UtcDateTime));
             Assert.Equal(ada, Assert.Single(overview.Changes).Account);
+            // The link Ada passes on has no end now, and doesn't start saying it is hers. One an admin made keeps its own.
+            Assert.Equal(new Standing(true, ""), await members.InvitationStandsAsync("ADASLINK", Ct));
+            Assert.Equal(new SignUpLink("ADASLINK", "Ada", false, 1), await members.SignUpLinkAsync(ada, false, Ct));
+            Assert.Equal(new Standing(false, ""), await members.InvitationStandsAsync("KEEPERS2", Ct));
             // Nobody has turned Messages on yet, whatever they said of themselves before, and turning it on is all it takes.
             var messages = new MessageStore(database);
             Assert.False((await accounts.FindAsync(ada, Ct))!.Messages);

@@ -42,10 +42,10 @@ beforeEach(() => {
         conversation.messages.push({ id: 3, kind: 'said', by: ada.id, byName: ada.name, mine: true, text: body.text, at: '2026-06-10T17:01:00Z' });
         return json({ id: 3 });
       }
-      if (path === '/api/membership/link') return json({ code: 'ABCD2345', expiresOn: '2030-03-31', left: 6 });
       return new Response(null, { status: 204 });
     }
     if (path.startsWith('/api/messages/conversations/')) return json(conversation);
+    if (path === '/api/membership/link') return json({ code: 'ABCD2345', name: ada.name, named: true, joined: 0 });
     if (path === '/api/messages/unread') return json({ count: 3 });
     if (path.startsWith('/api/messages/find')) return json({ people: [{ id: 'g1', name: 'Grace Example', unit: '1204' }], rooms: [] });
     return json(listing);
@@ -190,15 +190,14 @@ test('a message deleted from an earlier page goes from the screen', async () => 
   expect(screen.getByText('A while ago.')).toBeTruthy();
 });
 
-test('a neighbor who is not here yet can be sent a sign-up link', async () => {
+test('a neighbor who is not here yet can be sent an invitation', async () => {
   render(<Messages arrived={listing} first={null} />);
   await user.click(screen.getByRole('button', { name: 'New message' }));
   await user.type(screen.getByLabelText('To'), 'nobody');
   await user.click(await screen.findByRole('button', { name: /Don’t see them/ }));
 
-  expect(sent).toEqual([{ path: '/api/membership/link', body: {} }]);
   expect((await screen.findByText('ABCD2345')).parentElement?.textContent).toMatch(/\/join\/ABCD2345$/);
-  expect(screen.getByText('Send it to a neighbor so they can sign up.')).toBeTruthy();
+  expect(screen.getByText('Send it to a neighbor so they can join. Once they’ve joined and turned on Messages, you can write to them.')).toBeTruthy();
   // The row that was pressed is gone, so the keyboard's place moves to what came of it.
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Copy' }));
 });
@@ -209,8 +208,8 @@ test('looking for someone to ask into a new room offers the link without startin
   await user.type(screen.getByLabelText(/Invite neighbors/), 'gr');
   await user.click(await screen.findByRole('button', { name: /Don’t see them/ }));
 
-  expect(await screen.findByText('Send it to a neighbor so they can sign up. Then you can invite them.')).toBeTruthy();
-  expect(sent).toEqual([{ path: '/api/membership/link', body: {} }]);
+  expect(await screen.findByText('Send it to a neighbor so they can join. Once they’ve joined and turned on Messages, you can invite them here.')).toBeTruthy();
+  expect(sent).toEqual([]);
 });
 
 test('a conversation with someone who turned Messages off is read and not written in', async () => {

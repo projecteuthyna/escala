@@ -13,9 +13,9 @@ export function Door({
   signUpHref = null,
   onSignIn = undefined,
   onSignUp = undefined,
-  unfinished = false,      // signed up, but the invitation code was never entered
-  onCode = undefined,      // given the code that was typed
-  problem = null,          // why the last code didn't work
+  unfinished = false,      // signed up, but no invitation was ever entered
+  onCode = undefined,      // given what was typed: an invitation's link, or its code
+  problem = null,          // why the last one didn't work
   busy = false,
   className = '',
   children = null,         // a line about it
@@ -32,8 +32,9 @@ export function Door({
     };
     return (
       <Sheet className={cls} title="Finish signing up." {...rest}>
+        {children != null ? <p className="es-door__line">{children}</p> : null}
         <form className="es-door__code" onSubmit={enter}>
-          <Field code label="Invitation code" autoComplete="off" maxLength={12} value={code} onChange={(event) => setCode(event.target.value)}
+          <Field label="Invitation link or code" autoComplete="off" autoCapitalize="none" spellCheck={false} value={code} onChange={(event) => setCode(event.target.value)}
             aria-invalid={problem != null || undefined} aria-errormessage={problem != null ? id : undefined} />
           {problem != null ? <p className="es-door__problem" id={id} role="alert">{problem}</p> : null}
           <Button type="submit" size="lg" shape="pill" block disabled={busy || !code.trim()}>Continue</Button>
@@ -45,7 +46,7 @@ export function Door({
     <Sheet className={cls} title={title} {...rest}>
       {children != null ? <p className="es-door__line">{children}</p> : null}
       <Button className="es-door__in" size="lg" shape="pill" block href={signInHref} onClick={onSignIn}>Sign in</Button>
-      <p className="es-door__new">New here? <Button variant="link" href={signUpHref} onClick={onSignUp}>Create an account</Button></p>
+      <p className="es-door__new">Have an invitation? <Button variant="link" href={signUpHref} onClick={onSignUp}>Create an account</Button></p>
     </Sheet>
   );
 }

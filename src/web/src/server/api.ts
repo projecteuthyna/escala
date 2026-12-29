@@ -6,7 +6,7 @@ import type { People, Site } from '../admin';
 import type { Asked, GoodToKnow, HomeQuestion, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
 import type { Answer, Paper } from '../archive';
 import type { Listed as Meet, Meeting } from '../meetings';
-import type { Kept, Mine, Profile } from '../membership';
+import type { Kept, Mine, Profile, SignUpLink, Standing } from '../membership';
 import type { Card, Listing, RoomPage, StandingRoom } from '../messages';
 
 const api = process.env.ESCALA_API_URL ?? 'http://127.0.0.1:8081';
@@ -82,9 +82,11 @@ export const readRoom = (id: string): Promise<RoomPage | null> => ask<RoomPage>(
 /** Where this person's membership stands, or null where membership is not for them. */
 export const readMembership = (): Promise<Mine | null> => ask<Mine>('/api/membership');
 
-/** Whether an invitation can still be used, or null when the service doesn't answer. */
-export const readInvitation = async (code: string): Promise<'good' | 'over' | 'none' | null> =>
-  (await ask<{ standing: 'good' | 'over' | 'none' }>(`/api/invitations/${encodeURIComponent(code)}`))?.standing ?? null;
+/** Whether an invitation can still be used and who it is from, or null when the service doesn't answer. */
+export const readInvitation = (code: string): Promise<Standing | null> => ask<Standing>(`/api/invitations/${encodeURIComponent(code)}`);
+
+/** The link this member passes to neighbors, or null for someone who is not one. */
+export const readSignUpLink = (): Promise<SignUpLink | null> => ask<SignUpLink>('/api/membership/link');
 
 /** What this member keeps about themselves, or null for someone who is not one. */
 export const readProfile = (): Promise<Profile | null> => ask<Profile>('/api/membership/profile');

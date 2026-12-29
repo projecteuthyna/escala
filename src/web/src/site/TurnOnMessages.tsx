@@ -38,7 +38,7 @@ export function TurnOnMessages({ arrived }: { arrived: Profile }) {
       <form className="in-form" onSubmit={(event) => void turnOn(event)}>
         <Field label="Name" required maxLength={80} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
         <Field label="Unit (optional)" maxLength={20} autoComplete="off" value={unit} onChange={(event) => setUnit(event.target.value)} />
-        <p className="in-note">When Messages is on, other members can find you by name, or by unit if you add it. They can see your profile and write to you.</p>
+        <p className="in-note">When Messages is on, neighbors can find you by name, or by unit if you add it. They can see your profile and write to you.</p>
         {failed ? <p className="in-problem" role="alert">That didn’t go through. Try again in a moment.</p> : null}
         <Button type="submit" size="lg" shape="pill" block disabled={busy || !name.trim()}>Turn on Messages</Button>
       </form>

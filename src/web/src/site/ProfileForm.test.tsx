@@ -56,7 +56,7 @@ test('Messages is turned off and on where it says what that means, and stays put
   const messages = screen.getByRole('switch', { name: 'Messages' }) as HTMLInputElement;
   expect(messages.checked).toBe(true);
   await user.click(messages);
-  expect(await screen.findByText(/Members can’t find you/)).toBeTruthy();
+  expect(await screen.findByText(/Neighbors can’t find you/)).toBeTruthy();
   expect([messages.checked, kept]).toEqual([false, [{ on: false }]]);
 
   status = 500;

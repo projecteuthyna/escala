@@ -24,6 +24,13 @@ test('it says so when nobody gets in', async () => {
   expect(screen.getByText(/Signing in: 3 didn’t finish in the last day, and none did/)).toBeTruthy();
 });
 
+test('a link that brought in many people in a day is pointed out', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ state: 'down' }));
+  render(<Overview site={{ ...site, busyLinks: [{ by: 'Ada Example', joined: 14 }] }} now="2030-01-31T20:00:00Z" />);
+  expect(screen.getByText('Something needs a look.')).toBeTruthy();
+  expect(screen.getByRole('link', { name: /14 people joined with Ada Example’s invitation in a day/ }).getAttribute('href')).toBe('/admin/invitations');
+});
+
 test('one that got in is enough', async () => {
   show({ finished: 8, unfinished: 5, lastUnfinishedAt: '2030-01-31T19:00:00Z', finishedLately: 1, unfinishedLately: 5 });
   expect(await screen.findByText(/8 sign-ins finished/)).toBeTruthy();

@@ -30,7 +30,7 @@ test.each([204, 409])('the code is entered once and leads to the page they came 
 test('a code that can’t be used anymore is said to be, and not offered another try', async () => {
   status = 410;
   render(<Join code="K7MP4TQ9" to="/rooms/r1" />);
-  expect(await screen.findByText('That code can’t be used anymore.')).toBeTruthy();
+  expect(await screen.findByText('That invitation can’t be used anymore.')).toBeTruthy();
   expect(screen.queryByRole('button')).toBeNull();
   expect(router.replace).not.toHaveBeenCalled();
 });

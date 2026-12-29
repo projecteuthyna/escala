@@ -23,6 +23,7 @@ export function Account({ me }: { me: Me }) {
       </header>
       {theirs ? (
         <List card>
+          {me.member ? <Row title="Invite a neighbor" line="Your invitation, ready to send" go href="/invite" /> : null}
           {me.member ? <Row title="Profile" line="Messages on or off, and what neighbors see of you" go href="/profile" /> : null}
           {me.admin ? <Row title="Admin" line="How the site is doing, the people, invitations and surveys" go href="/admin" /> : null}
         </List>
