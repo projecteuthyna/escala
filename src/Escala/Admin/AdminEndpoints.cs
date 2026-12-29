@@ -22,7 +22,7 @@ public sealed record Check(string Name, string State, long Ms);
 /// <summary>How many people there are. What comes from the directory is null when it can't be read.</summary>
 public sealed record Numbers(int? Accounts, int? NewAccounts, int Members, int NewMembers, int? Active);
 
-public sealed record SiteStanding(string Version, DateTimeOffset RunningSince, Check[] Checks, JobStanding[] Jobs, Pending? Pending, Numbers? Numbers);
+public sealed record SiteStanding(string Version, DateTimeOffset RunningSince, Check[] Checks, JobStanding[] Jobs, Pending? Pending, BusyLink[] BusyLinks, Numbers? Numbers);
 
 /// <summary>The traffic, and whether the logs could be read: "ok", "refused" or "down".</summary>
 public sealed record TrafficRead(string State, Traffic? Traffic);
@@ -88,6 +88,7 @@ public static class AdminEndpoints
                 : null;
             var database = await ReadAsync(context, async () => (
                 Pending: await store.PendingAsync(cancellationToken),
+                BusyLinks: await store.BusyLinksAsync(cancellationToken),
                 Memberships: await store.MembershipsAsync(null, cancellationToken),
                 Wrote: await store.WroteSinceAsync(since, cancellationToken),
                 Jobs: await context.RequestServices.GetRequiredService<JobLog>().StandingsAsync(cancellationToken)));
@@ -108,7 +109,7 @@ public static class AdminEndpoints
                 var active = directoryRead.Value?.Where(a => a.LastSignInAt > since).Select(a => a.Id).Union(database.Value.Wrote).Count();
                 numbers = new(directoryRead.Value?.Length, directoryRead.Value?.Count(a => a.CreatedAt > since), members.Length, members.Count(m => m.MemberAt > since), active);
             }
-            return new SiteStanding(version, runningSince, [.. checks], database.State == "ok" ? database.Value.Jobs : [], database.State == "ok" ? database.Value.Pending : null, numbers);
+            return new SiteStanding(version, runningSince, [.. checks], database.State == "ok" ? database.Value.Jobs : [], database.State == "ok" ? database.Value.Pending : null, database.State == "ok" ? database.Value.BusyLinks : [], numbers);
         });
 
         admin.MapGet("/traffic", async (HttpContext context, CancellationToken cancellationToken) =>

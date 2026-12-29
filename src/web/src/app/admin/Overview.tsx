@@ -6,7 +6,7 @@
 
 import Link from 'next/link';
 import { type ReactNode, useEffect, useState } from 'react';
-import { CHECKS, type Health, JOBS, PARTS, PEOPLE, type Site, type TrafficRead, jobSays, nobodyGetsIn, seattleDay } from '../../admin';
+import { CHECKS, type Health, INVITATIONS, JOBS, PARTS, PEOPLE, type Site, type TrafficRead, jobSays, nobodyGetsIn, seattleDay } from '../../admin';
 import { read } from '../../api';
 import { List, Row } from '../../../design/components/index.js';
 import { count, moment } from '../../site/results';
@@ -85,7 +85,7 @@ export function Overview({ site, now: at }: { site: Site | null; now: string }) 
     ...jobs.filter((j) => j.health === 'bad').map((j) => `${JOBS[j.job.name]?.name ?? j.job.name}: ${j.says.toLowerCase()}`),
     ...(traffic?.traffic && nobodyGetsIn(traffic.traffic.signIns) ? [`Signing in: ${traffic.traffic.signIns.unfinishedLately} didn’t finish in the last day, and none did`] : []),
   ];
-  const { pending, numbers } = site;
+  const { pending, numbers, busyLinks = [] } = site;
   const waiting = pending ? [
     ...(pending.asking > 0 ? [`${count(pending.asking, 'person is', 'people are')} asking to join`] : []),
     ...(pending.waiting > 0 ? [`${count(pending.waiting, 'code hasn’t', 'codes haven’t')} been entered`] : []),
@@ -95,12 +95,13 @@ export function Overview({ site, now: at }: { site: Site | null; now: string }) 
   return (
     <main className="adm">
       <header>
-        <h2 className="sv-display">{wrong.length === 0 ? 'The site is working.' : 'Something needs a look.'}</h2>
+        <h2 className="sv-display">{wrong.length + busyLinks.length === 0 ? 'The site is working.' : 'Something needs a look.'}</h2>
         {wrong.length > 0 ? <p className="adm-wrong">{wrong.join(' · ')}</p> : null}
       </header>
 
-      {waiting.length > 0 ? (
+      {waiting.length + busyLinks.length > 0 ? (
         <List card label="Waiting for you">
+          {busyLinks.map((each, at) => <Row key={`link ${at}`} wrap title={`${each.joined} people joined with ${each.by ? `${each.by}’s` : 'one neighbor’s'} invitation in a day`} line="It still works. Cancel it if it got into the wrong hands." go href={INVITATIONS} />)}
           {waiting.map((what) => <Row key={what} title={what} go href={PEOPLE} />)}
         </List>
       ) : null}

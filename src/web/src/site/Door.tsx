@@ -2,23 +2,25 @@
 
 // The way in, on a page that is for the people inside: someone not signed in
 // signs in or makes an account, and someone who has an account but never
-// entered an invitation code enters it.
+// entered an invitation enters it.
 
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 import { send } from '../api';
 import { Door as Way } from '../../design/components/index.js';
-import { type Mine, createPath, refused, signInPath } from '../membership';
+import { BY_INVITATION, type Mine, codeIn, createPath, refused, signInPath } from '../membership';
 
-/** `mine` is null for someone not signed in, and `path` the page they are on, which is where they come back to. */
+/** `mine` is null for someone not signed in, and `path` the page they are on, which is where they come back to. With no line of its own, the door says how people get in. */
 export function Door({ mine, path, title, children }: { mine: Mine | null; path: string; title: ReactNode; children?: ReactNode }) {
   const router = useRouter();
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!mine) return <Way title={title} signInHref={signInPath(path)} signUpHref={createPath(path)}>{children}</Way>;
+  if (!mine) return <Way title={title} signInHref={signInPath(path)} signUpHref={createPath(path)}>{children ?? BY_INVITATION}</Way>;
 
   const { state } = mine;
-  async function enter(code: string): Promise<void> {
+  async function enter(typed: string): Promise<void> {
+    const code = codeIn(typed);
+    if (!code) return setProblem(refused(400));
     setBusy(true);
     setProblem(null);
     let status = await send('/api/membership/invitation', { code });
@@ -29,5 +31,5 @@ export function Door({ mine, path, title, children }: { mine: Mine | null; path:
     setProblem(refused(status));
     setBusy(false);
   }
-  return <Way unfinished onCode={(code) => void enter(code)} problem={problem} busy={busy} />;
+  return <Way unfinished onCode={(typed) => void enter(typed)} problem={problem} busy={busy}>{BY_INVITATION}</Way>;
 }

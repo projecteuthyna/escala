@@ -17,6 +17,8 @@ Inside Escala is run by Project Euthyna, Inc. (“we”, “us”). This page sa
 
 You can turn Messages off on your profile page at any time. Neighbors can’t find you, see your profile or write to you, and you’re no longer shown in your rooms. What you’ve written stays, with your name on it, unless you delete it.
 
+**Your invitation.** Anyone who opens the link you send to neighbors sees your name, unless you turn that off on the page where you copy it. An app you send the link in may show your name with it, and may go on showing it after you turn it off. We tell you how many people have joined with it, and not who they are.
+
 **Rooms.** Anyone who has joined Inside Escala can turn on Messages, join an open room and read what was said before. That can include Board members and people who work for the management company. In a room by invitation, people see only what’s said after they join. What’s said in rooms is for Inside Escala. We won’t publish it or use it anywhere else.
 
 **Private messages.** Private messages are meant for the people in them. We don’t read them as a matter of course, but they aren’t secret from us: the people and AI agents who work for us are technically able to. We’d look only if:
@@ -116,3 +118,4 @@ Project Euthyna, Inc.\
 | 1.0 | December 27, 2026 | First published |
 | 1.1 | December 27, 2026 | Added that we keep a record that you agreed to the Terms |
 | 1.2 | December 29, 2026 | Neighbors can find you, see your profile and write to you only while you have Messages on |
+| 1.3 | December 29, 2026 | Your invitation shows your name unless you turn that off |

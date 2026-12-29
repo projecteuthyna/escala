@@ -104,8 +104,8 @@ export function ProfileForm({ arrived, messages }: { arrived: Profile; messages:
         )}
         <Switch className="pf-messages" label="Messages" checked={on} onChange={(next) => void turn(next)}
           line={on
-            ? 'Members can find you, see your profile and write to you.'
-            : 'Members can’t find you, see your profile or write to you. Your rooms and conversations are kept for when you turn it on.'} />
+            ? 'Neighbors can find you, see your profile and write to you.'
+            : 'Neighbors can’t find you, see your profile or write to you. Your rooms and conversations are kept for when you turn it on.'} />
         {stuck ? <p className="box-failed" role="alert">That didn’t go through. Try again in a moment.</p> : null}
         <ul className="pf-facts">
           {fact('unit', <DoorGlyph />, 'Add your unit', 'Unit ')}

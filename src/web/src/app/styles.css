@@ -74,6 +74,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .home-picks button:hover::after, .home-picks button:focus-visible::after { border-color: var(--accent); }
 .home-picks button:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .home-quiet { margin: var(--space-4) 0 0; font: var(--font-small); color: var(--text-muted); }
+.home-quiet .es-btn { font: inherit; }
 .home-after { outline: none; }
 .home-after h2, .home-next h3 { margin: 0 0 var(--space-3); font: var(--font-title); color: var(--text-strong); }
 .home-after p { margin: 0; font: var(--font-row); color: var(--text-body); }
@@ -83,6 +84,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .home-bars i { display: block; height: 8px; margin-top: 6px; border-radius: 4px; background: var(--cobalt-200); }
 .home-bars .home-mine i { background: var(--cobalt-700); }
 .home-next { margin-top: var(--space-5); padding-top: var(--space-5); border-top: var(--border-hair) solid var(--border-default); }
+.home-next h3 + p { margin: 0 0 var(--space-4); font: var(--font-row); color: var(--text-body); }
 /* On its sheet the box is a line and not a sheet of its own. */
 .home-box .es-composer { border: var(--border-hair) solid var(--border-default); box-shadow: none; }
 .home-box .es-composer:focus-within { border-color: var(--accent); box-shadow: var(--ring); }
@@ -102,6 +104,9 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .home-plus, .msg-new { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: color-mix(in srgb, var(--cobalt-200) 60%, var(--surface-raised)); color: var(--cobalt-700); }
 .home-room b { display: block; font: var(--weight-medium) var(--text-lg)/1.2 var(--font-serif); color: var(--text-strong); }
 .home-room small { display: block; margin-top: 3px; font: var(--font-small); color: var(--text-muted); }
+.home-invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-6); padding: var(--space-6) 0; border-block: var(--border-hair) solid var(--border-default); }
+.home-invite h2 { margin: 0; font: var(--font-title); color: var(--text-strong); }
+.home-invite p { margin: var(--space-1) 0 0; font: var(--font-row); color: var(--text-body); }
 .home-know h3 { margin: 0; font: var(--weight-medium) var(--text-lg)/1.3 var(--font-serif); color: var(--text-strong); }
 .home-know p { margin: 6px 0 0; font: var(--font-row); color: var(--text-body); }
 @container (max-width: 55.99rem) {
@@ -357,11 +362,11 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .msg-form .es-list { margin: 0 -12px; }
 .msg-picks { margin-top: var(--space-2); }
 
-/* A sign-up link, ready to copy. */
+/* A member's link, ready to copy. */
 .link { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border: var(--border-hair) solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-page); }
 .link > span { flex: 1; min-width: 0; font: var(--font-row); color: var(--text-strong); overflow-wrap: anywhere; }
 .link-code { white-space: nowrap; }
-:is(.home-next, .link-in-list) .link-line { margin: var(--space-4) 0 0; font: var(--font-small); color: var(--text-muted); }
+.link-line { margin: var(--space-4) 0 0; font: var(--font-small); color: var(--text-muted); }
 .link-in-list { padding: var(--space-2) 12px; }
 .link-in-list .link { background: var(--surface-raised); }
 .link-failed { margin: var(--space-3) 0 0; font: var(--font-small); color: var(--critical-strong); }
@@ -392,6 +397,28 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 /* The same card inside the frame, where the rail has the word mark. */
 .in-within { padding-top: var(--space-8); }
 .in-note { margin: 0; font: var(--font-small); color: var(--text-muted); }
+
+/* A member's invitation: the message to copy, and beside it the card it opens. */
+.rail-invite { margin-bottom: var(--space-1); }
+@container (max-width: 47.99rem) { .es-shell__account > .rail-invite { display: none; } }
+.yours-says { margin: 0; padding: var(--space-4); border: var(--border-hair) solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-flat); font: var(--font-row); color: var(--text-strong); overflow-wrap: anywhere; }
+.yours-says b { font-weight: var(--weight-medium); }
+.yours-do { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-4) 0 0; }
+.yours-problem { margin: var(--space-3) 0 0; font: var(--font-small); color: var(--critical-strong); }
+.yours-name { margin-top: var(--space-5); padding-top: var(--space-4); border-top: var(--border-hair) solid var(--border-faint); }
+.yours-count { margin: var(--space-6) 0 0; font: var(--font-row-strong); color: var(--text-strong); }
+.yours-new { margin: var(--space-2) 0 0; font: var(--font-small); color: var(--text-muted); }
+.yours-count + .yours-new { margin-top: var(--space-2); }
+.yours-new .es-btn { font: inherit; }
+.see > h2 { margin: 0 0 var(--space-3); font: var(--font-small); color: var(--text-muted); }
+.see-ground { padding: var(--space-6); border-radius: var(--radius-xl); }
+.see .in-card { padding: var(--space-6) var(--space-5); }
+.see-title { margin: var(--space-4) 0 0; font: var(--font-title); font-size: var(--text-2xl); line-height: 1.15; color: var(--text-strong); text-wrap: balance; overflow-wrap: anywhere; }
+.see .in-line { font: var(--font-row); }
+.see-btn { margin-top: var(--space-5); padding: 10px 22px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font: var(--font-row-strong); }
+/* In one column what they'll see comes after what there is to do, and a phone's band has no room for its scrollwork beside this name. */
+@container (max-width: 55.99rem) { .invite .es-page__aside { order: 2; } }
+@container (max-width: 39.99rem) { .invite-band.es-band .es-band__scrollwork { display: none; } }
 /* What anyone sees of an app fills the frame, so the address stays at its foot. */
 .front { flex: 1; }
 

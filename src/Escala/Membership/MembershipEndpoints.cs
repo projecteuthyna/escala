@@ -12,16 +12,18 @@ public static class MembershipEndpoints
     private sealed record CodeGiven(string? Code);
     private sealed record ProfileGiven(string? Name, string? Unit, string? Email, string? Phone, string? About);
     private sealed record MessagesGiven(bool? On);
+    private sealed record NamedGiven(bool? On);
     private sealed record ToGiven(string? To);
     private sealed record InvitationGiven(int? Max, string? Note);
 
     public static void MapMembership(this WebApplication app)
     {
-        // For anyone who follows an invitation's link, signed in or not: whether it is still good, and nothing else about it.
+        // For anyone who follows an invitation's link, signed in or not: whether it is still good, and the name of the neighbor it is from where it says.
         app.MapGet("/api/invitations/{code}", async (string code, HttpContext context, CancellationToken cancellationToken) =>
             context.RequestServices.GetService<MembershipStore>() is not { } store
                 ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable)
-                : Results.Ok(new { standing = await store.InvitationStandsAsync(code, cancellationToken) switch { true => "good", false => "over", null => "none" } }));
+                : Results.Ok(await store.InvitationStandsAsync(code, cancellationToken) is not { } standing ? new { standing = "none", by = (string?)null }
+                    : new { standing = standing.Good ? "good" : "over", by = standing.By is { Length: > 0 } by ? by : null }));
 
         // For anyone signed in. To anyone else there is nothing here.
         var mine = app.MapGroup("/api/membership").AddEndpointFilter(async (context, next) =>
@@ -82,9 +84,14 @@ public static class MembershipEndpoints
             };
         });
 
-        // The link a member passes to a neighbor. 404 for someone who is not a member, or who has made as many as they may.
-        mine.MapPost("/link", async (HttpContext context, CancellationToken cancellationToken) =>
-            await Store(context).SignUpLinkAsync(Id(context), cancellationToken) is { } link ? Results.Ok(link) : Results.NotFound());
+        // The link a member passes to neighbors, the same one each time. 404 for someone who is not a member.
+        mine.MapGet("/link", async (HttpContext context, CancellationToken cancellationToken) =>
+            await Store(context).SignUpLinkAsync(Id(context), false, cancellationToken) is { } link ? Results.Ok(link) : Results.NotFound());
+        // A new link in its place. The one before stops working.
+        mine.MapPost("/link/new", async (HttpContext context, CancellationToken cancellationToken) =>
+            await Store(context).SignUpLinkAsync(Id(context), true, cancellationToken) is { } link ? Results.Ok(link) : Results.NotFound());
+        mine.MapPost("/link/named", async (NamedGiven given, HttpContext context, CancellationToken cancellationToken) =>
+            given.On is not { } on ? Results.BadRequest() : await Store(context).NameLinkAsync(Id(context), on, cancellationToken) ? Results.NoContent() : Results.NotFound());
 
         mine.MapGet("/profile", async (HttpContext context, CancellationToken cancellationToken) =>
             await Store(context).ProfileAsync(Id(context), cancellationToken) is { } profile ? Results.Ok(profile) : Results.NotFound());

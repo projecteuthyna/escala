@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Escala.Admin;
 using Escala.Membership;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
@@ -46,7 +47,7 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
 
     private sealed record Me(string Name, bool Member, bool Messages, bool Admin);
     private sealed record Made(string Code);
-    private sealed record Stands(string Standing);
+    private sealed record Stands(string Standing, string? By);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -341,54 +342,89 @@ public sealed class MembershipTests(MessageTests.Factory factory) : IClassFixtur
         Assert.Equal("member", (await ada.Mine()).State);
     }
 
+    private static async Task<SignUpLink> Link(HttpClient browser) => (await browser.GetFromJsonAsync<SignUpLink>("/api/membership/link", Ct))!;
+
     [Fact]
-    public async Task A_member_has_a_link_for_neighbors_and_a_new_one_when_it_is_full()
+    public async Task A_member_has_one_link_for_as_many_neighbors_as_they_like()
     {
         NeedsPostgres();
         var (ada, keeper) = (Someone("Ada", admin: false), Someone("Keeper"));
-        Assert.Equal(HttpStatusCode.NotFound, await ada.Post("/link"));
+        Assert.Equal(HttpStatusCode.NotFound, (await ada.Browser.GetAsync("/api/membership/link", Ct)).StatusCode);
         await ada.Invited(await keeper.Invite(1));
 
-        async Task<SignUpLink> Link() => (await (await ada.Browser.PostAsJsonAsync("/api/membership/link", new { }, Ct)).Content.ReadFromJsonAsync<SignUpLink>(Ct))!;
-        var link = await Link();
-        Assert.Equal(MembershipStore.PeopleOnALink, link.Left);
-        Assert.Equal(HttpStatusCode.NoContent, await Someone("Grace", admin: false).Invited(link.Code));
-        var again = await Link();
-        Assert.Equal((link.Code, link.Left - 1), (again.Code, again.Left));
-        Assert.Equal(ada.Name, Assert.Single((await keeper.Kept()).Invitations, i => i.Code == link.Code).By);
-
-        for (var n = 0; n < again.Left; n++)
+        var link = await Link(ada.Browser);
+        Assert.Equal((ada.Name, true, 0), (link.Name, link.Named, link.Joined));
+        const int many = AdminStore.UsualInADay + 1;
+        for (var n = 0; n < many; n++)
         {
-            await Someone("Neighbor", admin: false).Invited(link.Code);
+            Assert.Equal(HttpStatusCode.NoContent, await Someone("Neighbor", admin: false).Invited(link.Code));
         }
-        Assert.NotEqual(link.Code, (await Link()).Code);
+        Assert.Equal(link with { Joined = many }, await Link(ada.Browser));
+        var kept = Assert.Single((await keeper.Kept()).Invitations, i => i.Code == link.Code);
+        Assert.Equal((ada.Name, null, null, ""), (kept.By, kept.Max, kept.ExpiresOn, kept.Over));
+
+        // Nothing is stopped, and an admin hears of it while the link still works.
+        async Task<BusyLink[]> Busy() => [.. (await keeper.Browser.GetFromJsonAsync<SiteStanding>("/api/admin/site", Ct))!.BusyLinks.Where(b => b.By == ada.Name)];
+        Assert.Equal(new BusyLink(ada.Name, many), Assert.Single(await Busy()));
+        await keeper.Post($"/kept/invitations/{link.Code}/cancel");
+        Assert.Empty(await Busy());
+        Assert.Equal(HttpStatusCode.Gone, await Someone("Grace", admin: false).Invited(link.Code));
     }
 
     [Fact]
-    public async Task A_member_can_make_only_so_many_links_and_they_end_with_the_membership()
+    public async Task A_new_link_stops_the_one_before_and_both_end_with_the_membership()
     {
         NeedsPostgres();
         var (ada, keeper) = (Someone("Ada", admin: false), Someone("Keeper"));
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Post("/link/new"));
         await ada.Invited(await keeper.Invite(1));
-        var last = "";
-        for (var n = 0; n < MembershipStore.MostLinks; n++)
-        {
-            Assert.Equal(HttpStatusCode.OK, await ada.Post("/link"));
-            last = Assert.Single((await keeper.Kept()).Invitations, i => i.By == ada.Name && i.Over.Length == 0).Code;
-            if (n < MembershipStore.MostLinks - 1)
-            {
-                await keeper.Post($"/kept/invitations/{last}/cancel");
-            }
-        }
-        Assert.Equal(HttpStatusCode.OK, await ada.Post("/link"));
+        var first = await Link(ada.Browser);
+        await Someone("Grace", admin: false).Invited(first.Code);
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Post("/link/named", new { on = false }));
+
+        Assert.Equal(HttpStatusCode.OK, await ada.Post("/link/new"));
+        var second = await Link(ada.Browser);
+        Assert.NotEqual(first.Code, second.Code);
+        // It says who it is from only if the last one did, and still counts who came in by that.
+        Assert.Equal((false, 1), (second.Named, second.Joined));
+        Assert.Equal(HttpStatusCode.Gone, await Someone("Linus", admin: false).Invited(first.Code));
+        Assert.Equal(HttpStatusCode.NoContent, await Someone("Linus", admin: false).Invited(second.Code));
 
         Assert.Equal(HttpStatusCode.NoContent, await keeper.Post($"/kept/{ada.Id}/end"));
-        Assert.Equal(HttpStatusCode.NotFound, await ada.Post("/link"));
-        Assert.Equal(HttpStatusCode.Gone, await Someone("Grace", admin: false).Invited(last));
+        Assert.Equal(HttpStatusCode.NotFound, (await ada.Browser.GetAsync("/api/membership/link", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Post("/link/named", new { on = true }));
+        Assert.Equal(HttpStatusCode.Gone, await Someone("Joan", admin: false).Invited(second.Code));
+    }
 
-        // Coming back doesn't bring more links.
-        await ada.Invited(await keeper.Invite(1));
-        Assert.Equal(HttpStatusCode.NotFound, await ada.Post("/link"));
+    [Fact]
+    public async Task An_invitation_says_who_it_is_from_only_while_they_let_it()
+    {
+        NeedsPostgres();
+        var (ada, keeper) = (Someone("Ada", admin: false), Someone("Keeper"));
+        var fromKeeper = await keeper.Invite(2);
+        await ada.Invited(fromKeeper);
+        var nobody = factory.CreateClient();
+        async Task<string?> By(string code) => (await nobody.GetFromJsonAsync<Stands>($"/api/invitations/{code}", Ct))!.By;
+        var link = await Link(ada.Browser);
+
+        Assert.Equal(ada.Name, await By(link.Code));
+        Assert.Null(await By(fromKeeper));
+        Assert.Equal(HttpStatusCode.BadRequest, await ada.Post("/link/named", new { }));
+        await ada.Post("/link/named", new { on = false });
+        Assert.Null(await By(link.Code));
+        await ada.Post("/link/named", new { on = true });
+        Assert.Equal(ada.Name, await By(link.Code));
+
+        // An account that came with no name goes by its email, which isn't shown.
+        await using (var database = Npgsql.NpgsqlDataSource.Create(MessageTests.Factory.Postgres!))
+        await using (var rename = database.CreateCommand($"update accounts set name = 'ada@example.com' where account_id = '{ada.Id}'"))
+        {
+            await rename.ExecuteNonQueryAsync(Ct);
+        }
+        Assert.Null(await By(link.Code));
+
+        await ada.Post("/link/new");
+        Assert.Null(await By(link.Code));
     }
 
     [Fact]

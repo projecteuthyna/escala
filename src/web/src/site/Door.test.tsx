@@ -26,20 +26,21 @@ const user = userEvent.setup();
 const none: Mine = { state: 'none' };
 const door = (mine: Mine) => render(<Door mine={mine} path="/messages" title="Come on in." />);
 const enter = async (code: string): Promise<void> => {
-  await user.clear(screen.getByLabelText('Invitation code'));
-  await user.type(screen.getByLabelText('Invitation code'), code);
+  await user.clear(screen.getByLabelText('Invitation link or code'));
+  await user.type(screen.getByLabelText('Invitation link or code'), code);
   await user.click(screen.getByRole('button', { name: 'Continue' }));
 };
 
-test('someone not signed in signs in or makes an account, and hears nothing of a code', () => {
+test('someone not signed in signs in or makes an account, and hears that it takes an invitation', () => {
   render(<Door mine={null} path="/rooms/r1" title="Come on in." />);
   expect(screen.getByRole('heading', { name: 'Come on in.' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/signin?return=%2Frooms%2Fr1');
   expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe('/join?to=%2Frooms%2Fr1');
+  expect(document.body.textContent).toMatch(/by invitation, from one neighbor to another\. *Sign in *Have an invitation\?/);
   expect(document.body.textContent).not.toMatch(/code|member/i);
 });
 
-test('someone with an account and no code is asked for it, and told nothing about where one comes from', () => {
+test('someone with an account and no invitation is asked for it', () => {
   door(none);
   expect(screen.getByRole('heading', { name: 'Finish signing up.' })).toBeTruthy();
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Continue']);
@@ -50,13 +51,13 @@ test('a wrong code says so and the right one goes on', async () => {
   door(none);
   answers['/api/membership/invitation'] = 400;
   await enter('wrong123');
-  expect(await screen.findByText('That code didn’t match. Check it and try again.')).toBeTruthy();
+  expect(await screen.findByText('That invitation code didn’t match. Check it and try again.')).toBeTruthy();
   expect(refresh).not.toHaveBeenCalled();
 
   answers = {};
   await enter('k7mp 4tq9');
   await waitFor(() => expect(refresh).toHaveBeenCalled());
-  expect(sent.at(-1)).toEqual({ path: '/api/membership/invitation', body: { code: 'k7mp 4tq9' } });
+  expect(sent.at(-1)).toEqual({ path: '/api/membership/invitation', body: { code: 'K7MP4TQ9' } });
 });
 
 test('a code that was sent before invitations were the only way in still works', async () => {
@@ -71,6 +72,13 @@ test('someone with no such code is not asked a second time', async () => {
   door(none);
   answers['/api/membership/invitation'] = 400;
   await enter('wrong123');
-  await screen.findByText('That code didn’t match. Check it and try again.');
+  await screen.findByText('That invitation code didn’t match. Check it and try again.');
   expect(sent.map((s) => s.path)).toEqual(['/api/membership/invitation']);
+});
+
+test('the whole link does as well as the code', async () => {
+  door(none);
+  await enter('https://insideescala.example/join/K7MP4TQ9');
+  await waitFor(() => expect(refresh).toHaveBeenCalled());
+  expect(sent).toEqual([{ path: '/api/membership/invitation', body: { code: 'K7MP4TQ9' } }]);
 });

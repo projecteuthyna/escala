@@ -924,13 +924,13 @@ export interface DoorProps extends Omit<React.HTMLAttributes<HTMLElement>, 'titl
   signUpHref?: string | null;
   onSignIn?: React.MouseEventHandler;
   onSignUp?: React.MouseEventHandler;
-  /** For someone who stopped partway through signing up: asks for the invitation code and nothing else. @default false */
+  /** For someone who stopped partway through signing up: asks for their invitation, as its link or its code, and nothing else. @default false */
   unfinished?: boolean;
-  /** Given the code that was typed, when `unfinished`. */
-  onCode?: (code: string) => void;
-  /** Why the last code didn't work, in a sentence. */
+  /** Given what was typed, when `unfinished`: the invitation's whole link, or its code. */
+  onCode?: (typed: string) => void;
+  /** Why the last one didn't work, in a sentence. */
   problem?: React.ReactNode;
-  /** The code is being checked. @default false */
+  /** What was typed is being checked. @default false */
   busy?: boolean;
 }
 

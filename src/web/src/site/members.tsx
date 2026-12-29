@@ -16,6 +16,7 @@ import { TurnOnMessages } from './TurnOnMessages';
 export interface Public { name: string; title: string; line?: string; door: string }
 
 export const MESSAGES: Public = { name: 'Messages', title: 'Talk with your neighbors.', line: 'One to one, or in a room for a group.', door: 'Come on in.' };
+export const INVITE: Public = { name: 'Invite a neighbor', title: 'Neighbors bring neighbors.', door: 'Come on in.' };
 export const PROFILE: Public = { name: 'Profile', title: 'You choose what neighbors see.', door: 'Come on in.' };
 
 /**
@@ -31,7 +32,7 @@ export async function forMembers(
   if (!me || mine?.state !== 'member') {
     return (
       <Page me={me}>
-        <Band title={front.name} />
+        <Band className={front === INVITE ? 'invite-band' : undefined} title={front.name} />
         <Front className="front" opening={<Opening title={front.title}>{front.line}</Opening>} aside={<Door mine={mine} path={path} title={front.door} />} />
       </Page>
     );

@@ -21,14 +21,21 @@ public sealed record Change(long Id, Guid Account, string Name, string What, str
 /// <summary>Someone who came in by an invitation code. The name is empty once their membership or their account is gone.</summary>
 public sealed record Use(string Name, DateTimeOffset At);
 
-/// <summary>An invitation code, and who has used it. By is the member who made it to pass on, and empty for one made by whoever keeps the membership. Over says why it can no longer be used: full, expired or canceled.</summary>
-public sealed record Invitation(string Code, string Note, string By, int Max, DateTimeOffset MadeAt, string ExpiresOn, string Over, Use[] Used);
+/// <summary>An invitation code, and who has used it. By is the member who made it to pass on, and empty for one made by whoever keeps the membership. Max is null for one that lets in as many as come, which a member's own does, and ExpiresOn for one with no last day. Over says why it can no longer be used: full, expired or canceled.</summary>
+public sealed record Invitation(string Code, string Note, string By, int? Max, DateTimeOffset MadeAt, string? ExpiresOn, string Over, Use[] Used);
 
 /// <summary>Everything whoever keeps the membership works from.</summary>
 public sealed record Overview(Asking[] Asking, Waiting[] Waiting, Joined[] Members, Closed[] Closed, Change[] Changes, Invitation[] Invitations);
 
-/// <summary>A member's own invitation, for neighbors: its code, the last day it can be used, and how many more people it lets in.</summary>
-public sealed record SignUpLink(string Code, string ExpiresOn, int Left);
+/// <summary>
+/// A member's own invitation, for neighbors: its code, the name it can say it is
+/// from, whether it does, and how many people have come in by this link or one
+/// they had before. Who they are is not told.
+/// </summary>
+public sealed record SignUpLink(string Code, string Name, bool Named, int Joined);
+
+/// <summary>Whether an invitation can still be used, and who it says it is from: empty when it doesn't say.</summary>
+public sealed record Standing(bool Good, string By);
 
 public enum Entered { In, Wrong, Spent }
 
@@ -67,25 +74,24 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     public const int LongestAbout = 80;
     public const int LongestEmail = 254;
 
-    /// <summary>How long a code can be entered, and how many wrong tries it takes.</summary>
+    /// <summary>How long a code made by an admin can be entered, and how many wrong tries any code takes.</summary>
     public const int DaysACodeLasts = 30;
     public const int MostTries = 100;
 
     public const int LongestNote = 80;
     public const int MostPeopleOnACode = 10000;
 
-    /// <summary>How many neighbors a member's own link lets in, and how many links they can have made in the days one lasts.</summary>
-    public const int PeopleOnALink = 6;
-    public const int MostLinks = 5;
-
-    /// <summary>A link with fewer days left than this is not given out again: a new one is made.</summary>
-    private const int DaysWorthPassingOn = 21;
-
     // Letters and digits that are not mistaken for one another when read off paper.
     private const string CodeLetters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
     private const string CanBeUsed =
-        "canceled_at is null and expires_on >= current_date and (select count(*) from membership_invitation_uses u where u.code = i.code) < max_uses";
+        """
+        (i.canceled_at is null and (i.expires_on is null or i.expires_on >= current_date)
+            and (i.max_uses is null or (select count(*) from membership_invitation_uses u where u.code = i.code) < i.max_uses))
+        """;
+
+    /// <summary>The name an invitation can say it is from. An account that came with no name goes by its email, which is not for showing.</summary>
+    private const string NameToShow = "case when position('@' in a.name) > 0 then '' else a.name end";
 
     /// <summary>A code as it is kept, however it was written: in fours, in any case.</summary>
     private static string AsKept(string written) => new([.. written.ToUpperInvariant().Where(char.IsAsciiLetterOrDigit)]);
@@ -235,11 +241,19 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         return Invited.In;
     }
 
-    /// <summary>Whether an invitation code can still be used, or null when there is no such code.</summary>
-    public async Task<bool?> InvitationStandsAsync(string written, CancellationToken cancellationToken)
+    /// <summary>
+    /// Whether an invitation code can still be used, and the member it is from
+    /// where it is one's own link and says so. Null when there is no such code.
+    /// </summary>
+    public async Task<Standing?> InvitationStandsAsync(string written, CancellationToken cancellationToken)
     {
-        await using var command = Command(database.CreateCommand($"select {CanBeUsed} from membership_invitations i where code = $1"), AsKept(written));
-        return await command.ExecuteScalarAsync(cancellationToken) as bool?;
+        await using var command = Command(database.CreateCommand(
+            $"""
+            select {CanBeUsed}, case when i.named and {CanBeUsed} then coalesce({NameToShow}, '') else '' end
+            from membership_invitations i left join accounts a on a.account_id = i.made_by where i.code = $1
+            """), AsKept(written));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken) ? new Standing(reader.GetBoolean(0), reader.GetString(1)) : null;
     }
 
     /// <summary>Makes an invitation code that so many people can use. Returns the code.</summary>
@@ -251,11 +265,12 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     }
 
     /// <summary>
-    /// The link a member passes to a neighbor: the one they already have while
-    /// it has days and people left on it, and a new one otherwise. Null for an
-    /// account that is not a member, or one that has made as many as it may.
+    /// The link a member passes to neighbors: theirs until it is turned off, and
+    /// for as many people as they like. With none, or asked to replace it, a new
+    /// one is made, which says who it is from if the last one did. Replacing
+    /// stops the ones before. Null for an account that is not a member.
     /// </summary>
-    public async Task<SignUpLink?> SignUpLinkAsync(Guid account, CancellationToken cancellationToken)
+    public async Task<SignUpLink?> SignUpLinkAsync(Guid account, bool replace, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
@@ -264,31 +279,36 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         {
             return null;
         }
-        async Task<SignUpLink?> Best(int days)
+        async Task<SignUpLink?> Theirs()
         {
             await using var read = Command(new NpgsqlCommand(
                 $"""
-                select code, to_char(expires_on, 'YYYY-MM-DD'), max_uses - (select count(*) from membership_invitation_uses u where u.code = i.code)::int
-                from membership_invitations i where made_by = $1 and {CanBeUsed} and expires_on >= current_date + $2
-                order by expires_on desc, made_at desc limit 1
-                """, connection), account, days);
+                select i.code, {NameToShow}, i.named,
+                       (select count(*) from membership_invitation_uses u join membership_invitations m on m.code = u.code where m.made_by = $1)::int
+                from membership_invitations i join accounts a on a.account_id = i.made_by
+                where i.made_by = $1 and {CanBeUsed} order by i.made_at desc, i.code limit 1
+                """, connection), account);
             await using var reader = await read.ExecuteReaderAsync(cancellationToken);
-            return await reader.ReadAsync(cancellationToken) ? new SignUpLink(reader.GetString(0), reader.GetString(1), reader.GetInt32(2)) : null;
+            return await reader.ReadAsync(cancellationToken) ? new SignUpLink(reader.GetString(0), reader.GetString(1), reader.GetBoolean(2), reader.GetInt32(3)) : null;
         }
-        if (await Best(DaysWorthPassingOn) is { } had)
+        if (!replace && await Theirs() is { } had)
         {
             return had;
         }
-        if (await Scalar(connection, $"select count(*) from membership_invitations where made_by = $1 and made_at > now() - interval '{DaysACodeLasts} days'", cancellationToken, account) is >= (long)MostLinks)
-        {
-            return await Best(0);
-        }
-        await Run(connection, $"insert into membership_invitations (code, max_uses, expires_on, made_by) values ($1, $2, current_date + {DaysACodeLasts}, $3)",
-            cancellationToken, RandomNumberGenerator.GetString(CodeLetters, 8), PeopleOnALink, account);
-        var made = await Best(0);
+        await Run(connection, "update membership_invitations set canceled_at = now() where made_by = $1 and canceled_at is null", cancellationToken, account);
+        await Run(connection,
+            """
+            insert into membership_invitations (code, made_by, named)
+            values ($1, $2, coalesce((select named from membership_invitations where made_by = $2 order by made_at desc, code limit 1), true))
+            """, cancellationToken, RandomNumberGenerator.GetString(CodeLetters, 8), account);
+        var made = await Theirs();
         await transaction.CommitAsync(cancellationToken);
         return made;
     }
+
+    /// <summary>Whether a member's link says who it is from. False for an account with no link.</summary>
+    public Task<bool> NameLinkAsync(Guid account, bool named, CancellationToken cancellationToken) =>
+        Changed("update membership_invitations set named = $2 where made_by = $1 and canceled_at is null", cancellationToken, account, named);
 
     /// <summary>Stops an invitation code from being used again. Whoever came in by it stays.</summary>
     public Task<bool> CancelInvitationAsync(string code, CancellationToken cancellationToken) =>
@@ -446,8 +466,8 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             row =>
             {
                 var used = uses[row.GetString(0)].ToArray();
-                var over = row.GetBoolean(5) ? "canceled" : used.Length >= row.GetInt32(2) ? "full" : row.GetBoolean(6) ? "expired" : "";
-                return new Invitation(row.GetString(0), row.GetString(1), row.GetString(7), row.GetInt32(2), row.GetFieldValue<DateTimeOffset>(3), row.GetString(4), over, used);
+                var over = row.GetBoolean(5) ? "canceled" : !row.IsDBNull(2) && used.Length >= row.GetInt32(2) ? "full" : !row.IsDBNull(6) && row.GetBoolean(6) ? "expired" : "";
+                return new Invitation(row.GetString(0), row.GetString(1), row.GetString(7), row.IsDBNull(2) ? null : row.GetInt32(2), row.GetFieldValue<DateTimeOffset>(3), row.IsDBNull(4) ? null : row.GetString(4), over, used);
             }, cancellationToken);
         return new Overview(asking, waiting, members, closed, changes, invitations);
     }

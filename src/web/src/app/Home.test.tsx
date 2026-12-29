@@ -43,7 +43,7 @@ test('what is good to know is shown as it is kept, and left out when there is no
   expect(screen.queryByRole('heading', { name: 'Good to know' })).toBeNull();
 });
 
-test('an answer is sent with one press, and the way to bring a neighbor follows', async () => {
+test('an answer is sent with one press, and someone already in is offered nothing more', async () => {
   answer = 200;
   reply = { ...asked, taken: true };
   render(home({ who: 'member' }));
@@ -52,8 +52,7 @@ test('an answer is sent with one press, and the way to bring a neighbor follows'
   expect(sent).toEqual([{ path: '/api/question/pets', body: { pick: 'no-pets' } }]);
   expect(screen.getByText('Your answer is in.')).toBeTruthy();
   expect(screen.getByText('We’ll show everyone’s at 25 answers.')).toBeTruthy();
-  expect(screen.getByText('Know one? Bring them along.')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Get a sign-up link' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull();
 });
 
 test('the counts are shown when there are enough', async () => {
@@ -75,14 +74,19 @@ test('an answer that did not go in can be given again', async () => {
   expect(screen.getByRole('button', { name: 'One' })).toBeTruthy();
 });
 
-test('a member who has answered can get a link for a neighbor', async () => {
-  answer = 200;
-  reply = { code: 'ABCD2345', expiresOn: '2030-03-31', left: 6 };
-  render(home({ who: 'member', question: { ...asked, taken: true } }));
-  await user.click(screen.getByRole('button', { name: 'Get a sign-up link' }));
-  expect(sent).toEqual([{ path: '/api/membership/link', body: {} }]);
-  expect(screen.getByText('ABCD2345').parentElement?.textContent).toMatch(/\/join\/ABCD2345$/);
-  expect(screen.getByText('Send it to a neighbor so they can sign up.')).toBeTruthy();
+test('only a member is asked who else should be here', () => {
+  const { rerender } = render(home({ who: 'member' }));
+  expect(screen.getByRole('link', { name: 'Invite a neighbor' }).getAttribute('href')).toBe('/invite');
+  for (const who of ['out', 'unfinished'] as const) {
+    rerender(home({ who }));
+    expect(screen.queryByRole('link', { name: 'Invite a neighbor' })).toBeNull();
+  }
+});
+
+test('someone who answers without an account hears that it takes an invitation', () => {
+  render(home({ question: { ...asked, taken: true } }));
+  expect(screen.getByText('Inside Escala is by invitation, from one neighbor to another.')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe('/join');
 });
 
 test('a room leads to its page, and with no question the suggestion box is on the cover', () => {

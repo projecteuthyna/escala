@@ -200,7 +200,7 @@ pages and everything under `/api/admin` are not found. The service's side is
 | `/admin` | Whether the site is working, what is waiting for an admin, how many people there are, the pages opened, and the recurring jobs. |
 | `/admin/people` | Everyone with an account in the sign-in tenant or a membership here, in one list. |
 | `/admin/people/<account id>` | What Entra keeps of someone beside what the site keeps. A request to join is answered here, and a membership given or ended. |
-| `/admin/invitations` | Invitation codes. |
+| `/admin/invitations` | Invitation codes, and the links members pass to neighbors. Either can be canceled. `/admin` says so when a member's link brings in more than ten people in a day, and nothing is stopped by it. |
 | `/admin/surveys`, `/admin/surveys/<name>` | The suggestion box, the log's counts and the block, and each survey's results. |
 
 The accounts are read from Microsoft Graph when a page asks, and no copy is

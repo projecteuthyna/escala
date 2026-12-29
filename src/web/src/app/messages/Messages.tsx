@@ -23,6 +23,8 @@ import { TrashGlyph } from '../../site/Profile';
 import { hearChanges, refreshUnread } from '../../site/unread';
 
 const API = '/api/messages';
+/** What sending someone the link leads to, where they were looked for to write to. */
+const THEN_WRITE = 'Once they’ve joined and turned on Messages, you can write to them.';
 
 type Panel = 'thread' | 'new-message' | 'new-room';
 
@@ -126,7 +128,7 @@ function NewMessage({ listing, onNeighbor, onRoom, onJoin, onNewRoom }: {
       {all ? (
         <List label="Neighbors">
           {people.map((p) => <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} line={p.unit ? `Unit ${p.unit}` : null} onClick={() => onNeighbor(p.id)} />)}
-          <NotHereYet key="link" />
+          <NotHereYet key="link" then={THEN_WRITE} />
         </List>
       ) : null}
     </div>
@@ -201,7 +203,7 @@ function Conversations({ listing, current, typed, found, onOpen, onJoin, onDecli
           ))}
         </List>
       ) : null}
-      {!q && mine.length === 0 && listing.invitations.length === 0 ? <p className="msg-quiet">No conversations yet. Use + to start one.</p> : null}
+      {!q && mine.length === 0 && listing.invitations.length === 0 ? <p className="msg-quiet">No conversations yet. Use + to start one. Know someone who should be here? <Link href="/invite" prefetch={false}>Invite a neighbor</Link>.</p> : null}
       {q && people.length ? (
         <List label="Neighbors">
           {people.map((p) => <Row key={p.id} leading={<Av id={p.id} name={p.name} />} name={p.name} line={p.unit ? `Unit ${p.unit}` : null} onClick={() => onPerson(p.id)} />)}
@@ -219,7 +221,7 @@ function Conversations({ listing, current, typed, found, onOpen, onJoin, onDecli
       {q && mine.length === 0 && people.length === 0 && rooms.length === 0 && found ? (
         <>
           <p className="msg-quiet">No neighbors or rooms match.</p>
-          <List><NotHereYet /></List>
+          <List><NotHereYet then={THEN_WRITE} /></List>
         </>
       ) : null}
     </Scroll>
