@@ -1,3 +1,4 @@
+using Escala.Accounts;
 using Escala.Governance;
 
 namespace Escala.Archive;
@@ -19,7 +20,7 @@ public static class ArchiveEndpoints
             return;
         }
         var archive = app.MapGroup("/api/governance/archive").AddEndpointFilter(async (context, next) =>
-            await MeetingEndpoints.IsMember(context.HttpContext, context.HttpContext.RequestAborted)
+            Access.MayUseTheArchive(await Access.StandingAsync(context.HttpContext, context.HttpContext.RequestAborted))
                 ? await next(context)
                 : Results.NotFound());
 

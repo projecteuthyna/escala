@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Escala.Accounts;
 using Escala.Governance;
 using Escala.Membership;
+using Escala.Surveys;
 
 namespace Escala.Admin;
 
@@ -74,7 +75,7 @@ public static class AdminEndpoints
                 return Results.NotFound();
             }
             var name = account.Name.Trim() is { Length: > 0 } given ? given : account.Email;
-            return await context.RequestServices.GetRequiredService<MembershipStore>().AddAsync(id, name, account.Email, cancellationToken) ? Results.NoContent() : Results.Conflict();
+            return await context.RequestServices.GetRequiredService<MembershipStore>().AddAsync(id, name, account.Email, SurveyEndpoints.AccountOf(context.User), cancellationToken) ? Results.NoContent() : Results.Conflict();
         });
 
         admin.MapGet("/site", async (HttpContext context, IAccountDirectory directory, CancellationToken cancellationToken) =>

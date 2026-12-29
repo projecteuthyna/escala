@@ -50,6 +50,7 @@ if (database.Configured)
     builder.Services.AddSingleton<AdminStore>();
     builder.Services.AddSingleton<SourceNamer>();
     builder.Services.AddSingleton<MessageStore>();
+    builder.Services.AddSingleton<AccountStore>();
     builder.Services.AddSingleton<MembershipStore>();
     builder.Services.AddSingleton<MeetingStore>();
     builder.Services.AddSingleton<GoodToKnowStore>();

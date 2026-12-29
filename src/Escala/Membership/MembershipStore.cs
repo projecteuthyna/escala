@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Escala.Accounts;
 using Npgsql;
 
 namespace Escala.Membership;
@@ -35,7 +36,9 @@ public enum Entered { In, Wrong, Spent }
 public enum Invited { In, Wrong, Over, Stopped, Already }
 
 /// <summary>
-/// Who is a member, and how they came to be one.
+/// How people come to be members, and what members say about themselves. Being
+/// one is a capability their account is given; a request, once accepted, only
+/// says how they came in.
 ///
 /// Someone asks, by email or for a code at the front desk, and writes who
 /// they are. Whoever keeps the membership confirms them outright, or makes
@@ -92,9 +95,14 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     {
         await using var command = Command(database.CreateCommand(
             """
-            select state, way, note, code_ready_at is not null, to_char(code_expires_on, 'YYYY-MM-DD'), welcomed_at is not null
-            from memberships where account_id = $1
-            """), account);
+            select case when c.given_at is null then r.state else 'member' end, coalesce(r.way, ''), coalesce(r.note, ''),
+                   r.code_ready_at is not null, to_char(r.code_expires_on, 'YYYY-MM-DD'), p.confirmed_at is not null
+            from accounts a
+            left join account_capabilities c on c.account_id = a.account_id and c.capability = $2
+            left join membership_requests r on r.account_id = a.account_id
+            left join profiles p on p.account_id = a.account_id
+            where a.account_id = $1 and (c.given_at is not null or r.state is not null)
+            """), account, Capabilities.Member);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
         {
@@ -111,33 +119,39 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         };
     }
 
-    /// <summary>A member's name, or null for an account that is not one.</summary>
-    public async Task<string?> NameOfMemberAsync(Guid account, CancellationToken cancellationToken)
-    {
-        await using var command = Command(database.CreateCommand("select name from memberships where account_id = $1 and state = 'member'"), account);
-        return await command.ExecuteScalarAsync(cancellationToken) as string;
-    }
-
     /// <summary>Asks to become a member. Asking again replaces what was asked before. False for someone who already is one.</summary>
     public async Task<bool> AskAsync(Guid account, string name, string email, string way, string wrote, CancellationToken cancellationToken)
     {
-        await using var command = Command(database.CreateCommand(
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (!await KnowAsync(connection, account, name, email, cancellationToken))
+        {
+            return false;
+        }
+        await Run(connection,
             """
-            insert into memberships (account_id, name, email, state, way, wrote) values ($1, $2, $3, 'asking', $4, $5)
+            insert into membership_requests (account_id, state, way, wrote) values ($1, 'asking', $2, $3)
             on conflict (account_id) do update set
-                name = excluded.name, email = excluded.email, state = 'asking', way = excluded.way, wrote = excluded.wrote, note = '',
+                state = 'asking', way = excluded.way, wrote = excluded.wrote, note = '', invitation = '',
                 code = null, code_to = '', code_expires_on = null, code_ready_at = null, code_tries = 0,
                 asked_at = now(), closed_at = null
-            where memberships.state <> 'member'
-            """), account, name, email, way, wrote);
-        return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
+            """, cancellationToken, account, way, wrote);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 
     /// <summary>Takes back a request, so the person can make another.</summary>
     public async Task StartOverAsync(Guid account, CancellationToken cancellationToken)
     {
-        await using var command = Command(database.CreateCommand("delete from memberships where account_id = $1 and state <> 'member'"), account);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (await IsMemberAsync(connection, account, cancellationToken))
+        {
+            return;
+        }
+        await Run(connection, "delete from membership_requests where account_id = $1", cancellationToken, account);
+        await LetGoAsync(connection, account, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     /// <summary>
@@ -151,7 +165,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await using (var read = Command(new NpgsqlCommand(
             """
-            select code, code_tries < $2 and code_expires_on >= current_date from memberships
+            select code, code_tries < $2 and code_expires_on >= current_date from membership_requests
             where account_id = $1 and state = 'code' and code_ready_at is not null for update
             """, connection), account, MostTries))
         await using (var reader = await read.ExecuteReaderAsync(cancellationToken))
@@ -163,12 +177,13 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             if (!CryptographicOperations.FixedTimeEquals(System.Text.Encoding.ASCII.GetBytes(reader.GetString(0)), System.Text.Encoding.ASCII.GetBytes(code)))
             {
                 await reader.CloseAsync();
-                await Run(connection, "update memberships set code_tries = code_tries + 1 where account_id = $1", cancellationToken, account);
+                await Run(connection, "update membership_requests set code_tries = code_tries + 1 where account_id = $1", cancellationToken, account);
                 await transaction.CommitAsync(cancellationToken);
                 return Entered.Wrong;
             }
         }
-        await Run(connection, $"update memberships set {NowAMember} where account_id = $1", cancellationToken, account);
+        await Run(connection, $"update membership_requests set {Accepted} where account_id = $1", cancellationToken, account);
+        await LetInAsync(connection, account, null, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Entered.In;
     }
@@ -183,7 +198,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         var code = AsKept(written);
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        if (await Scalar(connection, "select state from memberships where account_id = $1 for update", cancellationToken, account) is "member")
+        if (await IsMemberAsync(connection, account, cancellationToken))
         {
             return Invited.Already;
         }
@@ -210,14 +225,12 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         {
             return Invited.Over;
         }
-        await Run(connection,
-            """
-            insert into memberships (account_id, name, email, state, way, wrote, member_at, invitation) values ($1, $2, $3, 'member', 'invitation', '', now(), $4)
-            on conflict (account_id) do update set
-                name = excluded.name, email = excluded.email, state = 'member', way = 'invitation', wrote = '', note = '',
-                code = null, code_to = '', code_expires_on = null, code_ready_at = null, code_tries = 0,
-                member_at = now(), closed_at = null, invitation = excluded.invitation
-            """, cancellationToken, account, name, email, code);
+        if (!await KnowAsync(connection, account, name, email, cancellationToken))
+        {
+            return Invited.Already;
+        }
+        await AcceptOutrightAsync(connection, account, "invitation", code, cancellationToken);
+        await LetInAsync(connection, account, null, cancellationToken);
         await Run(connection, "insert into membership_invitation_uses (code, account_id, name) values ($1, $2, $3)", cancellationToken, code, account, name);
         await transaction.CommitAsync(cancellationToken);
         return Invited.In;
@@ -248,7 +261,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         // Held, so pressing twice makes one link.
-        if (await Scalar(connection, "select 1 from memberships where account_id = $1 and state = 'member' for update", cancellationToken, account) is null)
+        if (await Scalar(connection, "select 1 from account_capabilities where account_id = $1 and capability = $2 for update", cancellationToken, account, Capabilities.Member) is null)
         {
             return null;
         }
@@ -282,13 +295,70 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     public Task<bool> CancelInvitationAsync(string code, CancellationToken cancellationToken) =>
         Changed("update membership_invitations set canceled_at = now() where code = $1 and canceled_at is null", cancellationToken, code);
 
-    private const string NowAMember = "state = 'member', member_at = now(), code = null, code_to = '', code_expires_on = null, code_ready_at = null, code_tries = 0";
+    private const string Accepted = "state = 'accepted', code = null, code_to = '', code_expires_on = null, code_ready_at = null, code_tries = 0";
+
+    private static async Task<bool> IsMemberAsync(NpgsqlConnection connection, Guid account, CancellationToken cancellationToken) =>
+        await Scalar(connection, "select 1 from account_capabilities where account_id = $1 and capability = $2", cancellationToken, account, Capabilities.Member) is not null;
+
+    /// <summary>
+    /// Keeps an account under the name and the email it signed up with, and
+    /// holds it until the transaction ends. False, changing nothing, for a
+    /// member, whose name is theirs to change.
+    /// </summary>
+    private static async Task<bool> KnowAsync(NpgsqlConnection connection, Guid account, string name, string email, CancellationToken cancellationToken)
+    {
+        await Run(connection, "insert into accounts (account_id, name, email) values ($1, $2, $3) on conflict (account_id) do nothing", cancellationToken, account, name, email);
+        await Run(connection, "select 1 from accounts where account_id = $1 for update", cancellationToken, account);
+        if (await IsMemberAsync(connection, account, cancellationToken))
+        {
+            return false;
+        }
+        await Run(connection, "update accounts set name = $2, email = $3 where account_id = $1", cancellationToken, account, name, email);
+        return true;
+    }
+
+    /// <summary>Notes how someone came in who didn't have to wait, in place of any request they had.</summary>
+    private static Task AcceptOutrightAsync(NpgsqlConnection connection, Guid account, string way, string invitation, CancellationToken cancellationToken) =>
+        Run(connection,
+            """
+            insert into membership_requests (account_id, state, way, wrote, invitation) values ($1, 'accepted', $2, '', $3)
+            on conflict (account_id) do update set
+                state = 'accepted', way = excluded.way, wrote = '', note = '', invitation = excluded.invitation,
+                code = null, code_to = '', code_expires_on = null, code_ready_at = null, code_tries = 0, closed_at = null
+            """, cancellationToken, account, way, invitation);
+
+    /// <summary>Makes a member of an account, with a profile that is theirs to fill in.</summary>
+    private static async Task LetInAsync(NpgsqlConnection connection, Guid account, Guid? by, CancellationToken cancellationToken)
+    {
+        await AccountStore.GiveAsync(connection, account, Capabilities.Member, by, cancellationToken);
+        await Run(connection, "insert into profiles (account_id) values ($1) on conflict do nothing", cancellationToken, account);
+    }
+
+    /// <summary>
+    /// Keeps no more than has to be of an account that is not a member and has
+    /// no request: its name where something in Messages carries it, and otherwise nothing.
+    /// </summary>
+    private static async Task LetGoAsync(NpgsqlConnection connection, Guid account, CancellationToken cancellationToken)
+    {
+        await Run(connection,
+            """
+            delete from accounts a where account_id = $1
+              and not exists (select 1 from members where account_id = $1)
+              and not exists (select 1 from messages where author = $1 or other = $1)
+              and not exists (select 1 from invitations where invited_by = $1)
+              and not exists (select 1 from blocks where blocker = $1 or blocked = $1)
+            """, cancellationToken, account);
+        await Run(connection, "update accounts set email = '' where account_id = $1", cancellationToken, account);
+    }
 
     /// <summary>What a member keeps about themselves, or null for an account that is not one.</summary>
     public async Task<Profile?> ProfileAsync(Guid account, CancellationToken cancellationToken)
     {
         await using var command = Command(database.CreateCommand(
-            "select name, unit, shown_email, phone, about, email from memberships where account_id = $1 and state = 'member'"), account);
+            $"""
+            select a.name, p.unit, p.email, p.phone, p.about, a.email from accounts a join profiles p on p.account_id = a.account_id
+            where a.account_id = $1 and {AccountStore.Holds("a.account_id", Capabilities.Member)}
+            """), account);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
             ? new Profile(account, reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetString(5))
@@ -305,7 +375,11 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         string wasName, wasUnit;
-        await using (var read = Command(new NpgsqlCommand("select name, unit from memberships where account_id = $1 and state = 'member' for update", connection), account))
+        await using (var read = Command(new NpgsqlCommand(
+            $"""
+            select a.name, p.unit from accounts a join profiles p on p.account_id = a.account_id
+            where a.account_id = $1 and {AccountStore.Holds("a.account_id", Capabilities.Member)} for update of a, p
+            """, connection), account))
         await using (var reader = await read.ExecuteReaderAsync(cancellationToken))
         {
             if (!await reader.ReadAsync(cancellationToken))
@@ -314,15 +388,15 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             }
             (wasName, wasUnit) = (reader.GetString(0), reader.GetString(1));
         }
+        await Run(connection, "update accounts set name = $2 where account_id = $1", cancellationToken, account, name);
+        // Neighbors can find them from now on.
         await Run(connection,
-            "update memberships set name = $2, unit = $3, shown_email = $4, phone = $5, about = $6, welcomed_at = coalesce(welcomed_at, now()) where account_id = $1",
-            cancellationToken, account, name, unit, email, phone, about);
+            "update profiles set unit = $2, email = $3, phone = $4, about = $5, confirmed_at = coalesce(confirmed_at, now()) where account_id = $1",
+            cancellationToken, account, unit, email, phone, about);
         if (wasName != name)
         {
             await Run(connection, "insert into membership_changes (account_id, what, was, became) values ($1, 'name', $2, $3)", cancellationToken, account, wasName, name);
         }
-        // Neighbors can find them from now on, whether or not they have opened messages.
-        await Run(connection, "insert into people (account_id, name) values ($1, $2) on conflict (account_id) do update set name = excluded.name", cancellationToken, account, name);
         if (wasUnit != unit)
         {
             await Run(connection, "insert into membership_changes (account_id, what, was, became) values ($1, 'unit', $2, $3)", cancellationToken, account, wasUnit, unit);
@@ -335,34 +409,43 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         var asking = await Rows(new NpgsqlCommand(
-            "select account_id, name, email, way, wrote, asked_at from memberships where state = 'asking' order by asked_at desc", connection),
+            "select account_id, name, email, way, wrote, asked_at from membership_requests join accounts using (account_id) where state = 'asking' order by asked_at desc", connection),
             row => new Asking(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetFieldValue<DateTimeOffset>(5)), cancellationToken);
         var waiting = await Rows(new NpgsqlCommand(
             """
             select account_id, name, email, way, wrote, code, code_to, to_char(code_expires_on, 'YYYY-MM-DD'), code_ready_at
-            from memberships where state = 'code' order by asked_at desc
+            from membership_requests join accounts using (account_id) where state = 'code' order by asked_at desc
             """, connection),
             row => new Waiting(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5), row.GetString(6), row.GetString(7),
                 row.IsDBNull(8) ? null : row.GetFieldValue<DateTimeOffset>(8)), cancellationToken);
         var members = await Rows(new NpgsqlCommand(
-            "select account_id, name, email, member_at, unit, invitation from memberships where state = 'member' order by lower(name), account_id", connection),
+            $"""
+            select a.account_id, a.name, a.email, c.given_at, coalesce(p.unit, ''), coalesce(r.invitation, '')
+            from account_capabilities c
+            join accounts a on a.account_id = c.account_id
+            left join profiles p on p.account_id = c.account_id
+            left join membership_requests r on r.account_id = c.account_id
+            where c.capability = '{Capabilities.Member}' order by lower(a.name), a.account_id
+            """, connection),
             row => new Joined(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetFieldValue<DateTimeOffset>(3), row.GetString(4), row.GetString(5)), cancellationToken);
         var closed = await Rows(new NpgsqlCommand(
-            "select account_id, name, email, note, closed_at from memberships where state = 'closed' order by closed_at desc", connection),
+            "select account_id, name, email, note, closed_at from membership_requests join accounts using (account_id) where state = 'closed' order by closed_at desc", connection),
             row => new Closed(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3), row.GetFieldValue<DateTimeOffset>(4)), cancellationToken);
         var changes = await Rows(new NpgsqlCommand(
             """
             select c.id, c.account_id, m.name, c.what, c.was, c.became, c.at
-            from membership_changes c join memberships m on m.account_id = c.account_id
+            from membership_changes c join accounts m on m.account_id = c.account_id
             where c.seen_at is null order by c.id desc
             """, connection),
             row => new Change(row.GetInt64(0), row.GetGuid(1), row.GetString(2), row.GetString(3), row.GetString(4), row.GetString(5), row.GetFieldValue<DateTimeOffset>(6)), cancellationToken);
         var uses = (await Rows(new NpgsqlCommand("select code, name, used_at from membership_invitation_uses order by id", connection),
             row => (Code: row.GetString(0), Use: new Use(row.GetString(1), row.GetFieldValue<DateTimeOffset>(2))), cancellationToken)).ToLookup(use => use.Code, use => use.Use);
         var invitations = await Rows(new NpgsqlCommand(
-            """
+            $"""
             select i.code, i.note, i.max_uses, i.made_at, to_char(i.expires_on, 'YYYY-MM-DD'), i.canceled_at is not null, i.expires_on < current_date, coalesce(m.name, '')
-            from membership_invitations i left join memberships m on m.account_id = i.made_by order by i.made_at desc, i.code
+            from membership_invitations i
+            left join accounts m on m.account_id = i.made_by and {AccountStore.Holds("m.account_id", Capabilities.Member)}
+            order by i.made_at desc, i.code
             """, connection),
             row =>
             {
@@ -373,24 +456,37 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         return new Overview(asking, waiting, members, closed, changes, invitations);
     }
 
-    /// <summary>Makes someone who is asking, or waiting on a code, a member with no code.</summary>
-    public Task<bool> ConfirmAsync(Guid account, CancellationToken cancellationToken) =>
-        Changed($"update memberships set {NowAMember} where account_id = $1 and state in ('asking', 'code')", cancellationToken, account);
+    /// <summary>Makes someone who is asking, or waiting on a code, a member with no code. By is the admin who did.</summary>
+    public async Task<bool> ConfirmAsync(Guid account, Guid by, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (await Scalar(connection, $"update membership_requests set {Accepted} where account_id = $1 and state in ('asking', 'code') returning 1", cancellationToken, account) is null)
+        {
+            return false;
+        }
+        await LetInAsync(connection, account, by, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
 
     /// <summary>
     /// Makes a member of an account, whatever it has or hasn't asked for. The
-    /// name and the email are the account's own. False for someone who already is one.
+    /// name and the email are the account's own, and By is the admin who did. False for someone who already is one.
     /// </summary>
-    public Task<bool> AddAsync(Guid account, string name, string email, CancellationToken cancellationToken) =>
-        Changed(
-            """
-            insert into memberships (account_id, name, email, state, way, wrote, member_at) values ($1, $2, $3, 'member', 'added', '', now())
-            on conflict (account_id) do update set
-                name = excluded.name, email = excluded.email, state = 'member', way = 'added', wrote = '', note = '',
-                code = null, code_to = '', code_expires_on = null, code_ready_at = null, code_tries = 0,
-                member_at = now(), closed_at = null, invitation = ''
-            where memberships.state <> 'member'
-            """, cancellationToken, account, name, email);
+    public async Task<bool> AddAsync(Guid account, string name, string email, Guid? by, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (!await KnowAsync(connection, account, name, email, cancellationToken))
+        {
+            return false;
+        }
+        await AcceptOutrightAsync(connection, account, "added", "", cancellationToken);
+        await LetInAsync(connection, account, by, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
 
     /// <summary>
     /// Makes a code for someone who is asking. One that goes by email, to the
@@ -399,32 +495,38 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     public Task<bool> MakeCodeAsync(Guid account, string to, CancellationToken cancellationToken) =>
         Changed(
             $"""
-            update memberships set state = 'code', code = $2, code_to = $3, code_tries = 0, code_expires_on = current_date + {DaysACodeLasts},
+            update membership_requests set state = 'code', code = $2, code_to = $3, code_tries = 0, code_expires_on = current_date + {DaysACodeLasts},
                    code_ready_at = case when way = 'email' then now() end
             where account_id = $1 and state = 'asking' and (way = 'desk') = ($3 = '')
             """, cancellationToken, account, RandomNumberGenerator.GetString(CodeLetters, 8), to);
 
     /// <summary>Notes that the envelope with someone's code is at the desk, which is when the code can be entered.</summary>
     public Task<bool> LeftAtDeskAsync(Guid account, CancellationToken cancellationToken) =>
-        Changed("update memberships set code_ready_at = now() where account_id = $1 and state = 'code' and way = 'desk' and code_ready_at is null", cancellationToken, account);
+        Changed("update membership_requests set code_ready_at = now() where account_id = $1 and state = 'code' and way = 'desk' and code_ready_at is null", cancellationToken, account);
 
     /// <summary>Closes a request: declined, or sent back because no email is shared for them.</summary>
     public Task<bool> CloseAsync(Guid account, string note, CancellationToken cancellationToken) =>
         Changed(
             """
-            update memberships set state = 'closed', note = $2, closed_at = now(), code = null, code_to = '', code_expires_on = null, code_ready_at = null
+            update membership_requests set state = 'closed', note = $2, closed_at = now(), code = null, code_to = '', code_expires_on = null, code_ready_at = null
             where account_id = $1 and state in ('asking', 'code')
             """, cancellationToken, account, note);
 
-    /// <summary>Ends a membership, and keeps nothing of it: not their name, their email or their profile. The person keeps their account and what they wrote, and the links they passed on stop working.</summary>
+    /// <summary>Ends a membership, and keeps nothing of it: not their email, their profile or how they came in. The person keeps their account and what they wrote, with their name on it, and the links they passed on stop working.</summary>
     public async Task<bool> EndAsync(Guid account, CancellationToken cancellationToken)
     {
-        if (!await Changed("delete from memberships where account_id = $1 and state = 'member'", cancellationToken, account))
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        if (await Scalar(connection, "delete from account_capabilities where account_id = $1 and capability = $2 returning 1", cancellationToken, account, Capabilities.Member) is null)
         {
             return false;
         }
-        await Changed("update membership_invitation_uses set account_id = null, name = '' where account_id = $1", cancellationToken, account);
-        await Changed("update membership_invitations set canceled_at = now() where made_by = $1 and canceled_at is null", cancellationToken, account);
+        await Run(connection, "delete from profiles where account_id = $1", cancellationToken, account);
+        await Run(connection, "delete from membership_requests where account_id = $1", cancellationToken, account);
+        await Run(connection, "update membership_invitation_uses set account_id = null, name = '' where account_id = $1", cancellationToken, account);
+        await Run(connection, "update membership_invitations set canceled_at = now() where made_by = $1 and canceled_at is null", cancellationToken, account);
+        await LetGoAsync(connection, account, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 
@@ -434,7 +536,9 @@ public sealed class MembershipStore(NpgsqlDataSource database)
     /// <summary>Forgets an account that has been deleted.</summary>
     public async Task ForgetAccountAsync(Guid account, CancellationToken cancellationToken)
     {
-        await Changed("delete from memberships where account_id = $1", cancellationToken, account);
+        // What it may do, its profile and its request go with it.
+        await Changed("delete from accounts where account_id = $1", cancellationToken, account);
+        await Changed("update account_capabilities set given_by = null where given_by = $1", cancellationToken, account);
         // A use of an invitation still counts, with nothing left to say whose it was.
         await Changed("update membership_invitation_uses set account_id = null, name = '' where account_id = $1", cancellationToken, account);
         await Changed("delete from membership_invitation_tries where account_id = $1", cancellationToken, account);

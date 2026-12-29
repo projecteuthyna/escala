@@ -148,13 +148,17 @@ request is a redirect in the logs, not an error; why it failed is in the
 
 ## Roles
 
-What an account may do beyond signing in comes from the app roles on the
+Who runs the site is decided in the tenant, and what the people who use it
+may do is decided in the app's database. This section is the first;
+[Accounts](#accounts) is the second.
+
+What an account may do in running the site comes from the app roles on the
 `Escala` app registration in the sign-in tenant. A role is given to an
 account there, on the enterprise application's users and groups, and the
 tenant puts the roles an account holds in the ID token's `roles` claim.
 The app keeps them in the session, so a role given or taken away takes
 effect the next time that person signs in. `src/Escala/Accounts/Access.cs`
-says what each role allows.
+says what each role allows, and each capability.
 
 | Role | ID | Allows |
 |---|---|---|
@@ -163,8 +167,23 @@ says what each role allows.
 An account needs no role to sign in: the enterprise application does not
 require assignment.
 
-Being a member is not a role. It is a row in the `memberships` table, and the
-service looks at it on each request, so it takes effect at once.
+## Accounts
+
+The `escala` database keeps a row in `accounts` for anyone the app keeps
+something of, by their account's id in the tenant. What an account may do as
+someone who uses the site is a row in `account_capabilities` for each
+capability it has been given, with when, and by which admin where one gave it.
+Nothing else says so. The service looks there on each request, so a change
+takes effect at once.
+
+| Capability | Allows |
+|---|---|
+| `member` | [Messages](#messages), a profile, what is on a meeting's page beyond its date, the archive, and a link to pass to neighbors. |
+
+`profiles` has what a member shows neighbors. `membership_requests` has how
+someone asked or came to be let in, and gives them nothing itself. Ending a
+membership deletes the capability, the profile and the request, and the
+account's row too unless something in Messages carries their name.
 
 ## Admin
 
@@ -366,14 +385,16 @@ A conversation is a room or a direct one between two people. A room is open,
 or by invitation: an open room can be found and joined, and whoever joins
 reads what was said before; a room by invitation is known only to the people
 in it and the people asked in, who read only what is said after they join. A
-member can be found by name, and by unit if they gave one, and has a profile at
+member can be found by name, and by unit if they gave one, once they have
+confirmed how neighbors see them, which is the first thing the site asks of
+someone who has come in. They have a profile at
 `/neighbors/` and their account's id. A room's page is at `/rooms/` and its
 id, and its owner can change its name and purpose there. What a blocked person writes is not shown to whoever blocked them.
 Anyone
 can delete a message they wrote, for everyone in the conversation. Deleting an account
 deletes what it wrote, and its direct conversations for both people.
 
-Everything is in the `escala` database: `people`, `conversations`, `members`,
+Everything is in the `escala` database: `accounts`, `conversations`, `members`,
 `invitations`, `messages`, `blocks` and `notices`. A row in `notices` is one
 person still to be told of one message; nothing sends them yet.
 

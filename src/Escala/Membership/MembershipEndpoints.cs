@@ -108,7 +108,7 @@ public static class MembershipEndpoints
 
         kept.MapGet("", (HttpContext context, CancellationToken cancellationToken) => Store(context).OverviewAsync(cancellationToken));
         kept.MapPost("/{id:guid}/confirm", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>
-            Done(await Store(context).ConfirmAsync(id, cancellationToken)));
+            Done(await Store(context).ConfirmAsync(id, Id(context), cancellationToken)));
         kept.MapPost("/{id:guid}/code", async (Guid id, ToGiven given, HttpContext context, CancellationToken cancellationToken) =>
             Trimmed(given.To, MembershipStore.LongestEmail) is not { } to || (to.Length > 0 && !LooksLikeAnAddress(to))
                 ? Results.BadRequest()

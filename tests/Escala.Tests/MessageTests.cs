@@ -81,13 +81,14 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
 
         private Task? member;
 
-        /// <summary>Messages are for members, so whoever may use them asks to be one and is confirmed, once.</summary>
+        /// <summary>Messages are for members, so whoever may use them asks to be one, is confirmed, and says who they are to neighbors, once.</summary>
         private Task Member() => member ??= admin ? Become() : Task.CompletedTask;
 
         private async Task Become()
         {
             await Browser.PostAsJsonAsync("/api/membership/ask", new { way = "desk", wrote = Name }, Ct);
             await Browser.PostAsJsonAsync($"/api/membership/kept/{Id}/confirm", new { }, Ct);
+            await Browser.PostAsJsonAsync("/api/membership/profile", new { name = Name, unit = "", email = "", phone = "", about = "" }, Ct);
         }
 
         public async Task<T> Get<T>(string path)
@@ -114,7 +115,7 @@ public sealed class MessageTests(MessageTests.Factory factory) : IClassFixture<M
             return (await (await Browser.PostAsJsonAsync($"/api/messages{path}", body, Ct)).Content.ReadFromJsonAsync<T>(Ct))!;
         }
 
-        /// <summary>Opens messages, which is what makes someone findable.</summary>
+        /// <summary>Opens messages, having come in first, which is what makes someone findable.</summary>
         public Task<Listing> List() => Get<Listing>("");
         public Task<Conversation> Read(Guid conversation) => Get<Conversation>($"/conversations/{conversation}");
         public async Task<Guid> StartRoom(string name, bool open = true, params Neighbor[] invite) =>
