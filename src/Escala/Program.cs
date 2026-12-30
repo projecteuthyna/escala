@@ -127,7 +127,8 @@ if (connector.Configured && database.Configured)
         })
         .WithHttpTransport(o => o.Stateless = true)
         .WithTools<ContentTools>()
-        .WithTools<NewsTools>();
+        .WithTools<NewsTools>()
+        .WithTools<ArchiveTools>();
 }
 
 var app = builder.Build();

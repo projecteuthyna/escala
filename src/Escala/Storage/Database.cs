@@ -463,6 +463,15 @@ public static class Database
             opened_at timestamptz not null default now()
         );
         """,
+        // The archive's documents that are listed and can't be opened or searched.
+        // It stands by itself, so a block outlives its document leaving the list
+        // and coming back.
+        """
+        create table archive_blocked (
+            document text primary key,
+            blocked_at timestamptz not null default now()
+        );
+        """,
     ];
 
     /// <summary>

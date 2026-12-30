@@ -4,6 +4,7 @@ using System.Text.Json;
 using Escala.Accounts;
 using Escala.Admin;
 using Escala.Archive;
+using Escala.Connector;
 using Escala.Governance;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using ModelContextProtocol;
 using Xunit;
 
 namespace Escala.Tests;
@@ -69,7 +71,7 @@ public sealed class ArchiveTests(ArchiveTests.Factory factory) : IClassFixture<A
     }
 
     private sealed record Made(string Code);
-    private sealed record Paper(string Id, string Title, string? Date, string Kind);
+    private sealed record Paper(string Id, string Title, string? Date, string Kind, bool Blocked);
     private sealed record Hit(string Document, string Title, string? Date, string Kind, string? Href, int? Page, string? Heading, string Body);
     private sealed record Answer(Hit[] Found, bool Words);
 
@@ -211,6 +213,45 @@ public sealed class ArchiveTests(ArchiveTests.Factory factory) : IClassFixture<A
         factory.Documents.Kept.Remove("archive/index.json");
         await Keep();
         Assert.Equal(3, (await member.GetFromJsonAsync<Paper[]>("/api/governance/archive", Ct))!.Length);
+    }
+
+    [Fact]
+    public async Task A_blocked_document_is_listed_and_neither_opens_nor_is_found()
+    {
+        const string minutes = "2031-04-01-board-minutes";
+        var member = await Member();
+        var tools = ActivatorUtilities.CreateInstance<ArchiveTools>(factory.Services);
+        async Task<HttpStatusCode> Opened() => (await member.GetAsync($"/api/governance/archive/files/{minutes}", Ct)).StatusCode;
+        try
+        {
+            // One wrong name, and nothing is changed.
+            await Assert.ThrowsAsync<McpException>(() => tools.BlockAsync([minutes, "2031-04-01-board-kites"], Ct));
+            await Assert.ThrowsAsync<McpException>(() => tools.BlockAsync([], Ct));
+            Assert.Equal(HttpStatusCode.OK, await Opened());
+
+            await tools.BlockAsync([minutes, minutes], Ct);
+            Assert.Equal(HttpStatusCode.NotFound, await Opened());
+            Assert.Equal([minutes], (await member.GetFromJsonAsync<Paper[]>("/api/governance/archive", Ct))!.Where(p => p.Blocked).Select(p => p.Id));
+            Assert.Equal([minutes], (await tools.RecordsAsync(2031, true, Ct)).Select(r => r.Id));
+            Assert.DoesNotContain((await Search(member, "Who is looking into the leak?")).Found, f => f.Document == minutes);
+            factory.Meaning.Down = true;
+            Assert.DoesNotContain((await Search(member, "drip")).Found, f => f.Document == minutes);
+            factory.Meaning.Down = false;
+
+            // It stays blocked when the document leaves the list and comes back.
+            factory.Documents.Kept["archive/index.json"] = Index([.. All.Where(e => e.Item1 != minutes)]);
+            await Keep();
+            factory.Documents.Kept["archive/index.json"] = Index(All);
+            await Keep();
+            Assert.Equal(HttpStatusCode.NotFound, await Opened());
+        }
+        finally
+        {
+            factory.Meaning.Down = false;
+            await tools.UnblockAsync([minutes], Ct);
+        }
+        Assert.Equal(HttpStatusCode.OK, await Opened());
+        Assert.Equal(minutes, (await Search(member, "Who is looking into the leak?")).Found[0].Document);
     }
 
     [Fact]

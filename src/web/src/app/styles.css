@@ -297,6 +297,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .arc-where { margin: 2px 0 0; font: var(--font-small); color: var(--text-muted); }
 .arc-says { margin: var(--space-2) 0 0; max-width: 38rem; font: var(--font-body-serif); color: var(--text-body); white-space: pre-line; overflow-wrap: anywhere; }
 .arc-note { margin: 0 0 var(--space-4); font: var(--font-row); color: var(--text-muted); }
+.arc-blocked { color: var(--text-muted); }
 .arc-governing li { padding: var(--space-3) 0; border-top: var(--border-hair) solid var(--border-faint); font: var(--font-row); }
 .arc-governing li:first-child { padding-top: 0; border-top: 0; }
 .arc-governing span { display: block; color: var(--text-muted); }
