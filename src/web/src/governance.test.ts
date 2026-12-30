@@ -1,6 +1,6 @@
 // How a page kept as Markdown, an Association document and the list of rules are read. All of them are made up.
 import { expect, test } from 'vitest';
-import { isPage, readOfficial, readPage, readRules } from './governance';
+import { isPage, readHowItWorks, readOfficial, readPage, readRules } from './governance';
 
 test('the first heading is the title, and the rest is the body', () => {
   const page = readPage('# The Committee\n\nA made-up committee.\n\n## What it does\n\n- **Meets.** Once a year.\n', 'Fallback');
@@ -94,4 +94,45 @@ test('the list of rules leaves out an entry that is not whole', () => {
   expect(rules).toEqual([{ slug: 'kites', name: 'Kites', blurb: 'A made-up rule about kites.' }]);
   expect(readRules(null)).toEqual([]);
   expect(readRules({ rules: 'none' })).toEqual([]);
+});
+
+test('the overview is its opening and its sections, without the parts that are not whole', () => {
+  const overview = readHowItWorks({
+    title: 'The club belongs to its members.',
+    lead: 'A made-up club.',
+    sections: [
+      {
+        id: 'who', title: 'Who does what', note: 'In order.', href: '/governance/your-part', link: 'Your part',
+        briefs: [
+          { label: 'Every member', title: 'The club', about: 'All of them.', href: '/governance/association', link: 'The club' },
+          { title: 'A law', about: 'Kept elsewhere.', href: 'https://example.com/law', link: 'Read it' },
+          { title: 'A trap', about: 'Its link goes nowhere good.', href: 'javascript:alert(1)', link: 'Press' },
+          { title: 'Off the site', about: 'So does this one.', href: '//example.com', link: 'Press' },
+          { title: 'No words' },
+          null,
+        ],
+      },
+      { id: 'empty', title: 'Nothing in it', briefs: [] },
+      { title: 'No id', briefs: [{ title: 'A thing', about: 'Something.' }] },
+    ],
+  });
+
+  expect(overview).toEqual({
+    title: 'The club belongs to its members.',
+    lead: 'A made-up club.',
+    sections: [{
+      id: 'who', title: 'Who does what', note: 'In order.', href: '/governance/your-part', link: 'Your part',
+      briefs: [
+        { label: 'Every member', title: 'The club', about: 'All of them.', href: '/governance/association', link: 'The club' },
+        { label: null, title: 'A law', about: 'Kept elsewhere.', href: 'https://example.com/law', link: 'Read it' },
+        { label: null, title: 'A trap', about: 'Its link goes nowhere good.', href: null, link: null },
+        { label: null, title: 'Off the site', about: 'So does this one.', href: null, link: null },
+      ],
+    }],
+  });
+});
+
+test('an overview with no opening is none at all', () => {
+  expect(readHowItWorks(null)).toBeNull();
+  expect(readHowItWorks({ title: 'Only a title', sections: [] })).toBeNull();
 });

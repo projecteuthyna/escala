@@ -25,6 +25,13 @@ public static class GovernanceEndpoints
         // For everyone, signed in or not.
         var allowed = app.MapGroup("/api/governance");
 
+        // The section's overview, as it is kept.
+        allowed.MapGet("/how-it-works", async (HttpContext context, CancellationToken cancellationToken) =>
+            context.RequestServices.GetService<IDocuments>() is { } documents
+            && await documents.ReadAsync("site/how-it-works.json", cancellationToken) is { } overview
+                ? Results.Text(overview, "application/json")
+                : Results.NotFound());
+
         allowed.MapGet("/roles/{slug}", async (string slug, HttpContext context, CancellationToken cancellationToken) =>
             Roles.Contains(slug)
             && context.RequestServices.GetService<IDocuments>() is { } documents

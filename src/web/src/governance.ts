@@ -79,6 +79,49 @@ export function readRules(kept: unknown): Rule[] {
   });
 }
 
+/** One thing in the overview: its name, a few lines on it, and the way to its page where it has one. */
+export interface Part { label: string | null; title: string; about: string; href: string | null; link: string | null }
+
+/** The overview, How it works: its opening, and its sections in order. */
+export interface HowItWorks {
+  title: string;
+  lead: string;
+  sections: Array<{ id: string; title: string; note: string | null; href: string | null; link: string | null; briefs: Part[] }>;
+}
+
+const said = (kept: unknown): string | null => (typeof kept === 'string' && kept.trim() !== '' ? kept : null);
+
+/** A link and its words: to a page of this section or out to a secure address, or none unless both are there. */
+function way(kept: Record<string, unknown>): { href: string | null; link: string | null } {
+  const href = said(kept.href);
+  const link = said(kept.link);
+  return href && link && /^(\/governance\/[a-z0-9/-]+|https:\/\/\S+)$/.test(href) ? { href, link } : { href: null, link: null };
+}
+
+const each = (kept: unknown): Array<Record<string, unknown>> => (Array.isArray(kept) ? kept.map((one) => (one ?? {}) as Record<string, unknown>) : []);
+
+/** The overview as it is kept, leaving out any part that isn't whole, or null where it has no opening. */
+export function readHowItWorks(kept: unknown): HowItWorks | null {
+  const overview = (kept ?? {}) as Record<string, unknown>;
+  const title = said(overview.title);
+  const lead = said(overview.lead);
+  if (!title || !lead) return null;
+  return {
+    title,
+    lead,
+    sections: each(overview.sections).flatMap((section) => {
+      const id = said(section.id);
+      const name = said(section.title);
+      const briefs = each(section.briefs).flatMap((one): Part[] => {
+        const called = said(one.title);
+        const about = said(one.about);
+        return called && about ? [{ label: said(one.label), title: called, about, ...way(one) }] : [];
+      });
+      return id && /^[a-z][a-z-]*$/.test(id) && name && briefs.length > 0 ? [{ id, title: name, note: said(section.note), ...way(section), briefs }] : [];
+    }),
+  };
+}
+
 // An Association document is kept as HTML in a small form: an article that
 // says what the document is, holding sections, headings, paragraphs, lists
 // and tables. Only that form is shown as it is. Anything else written into a
