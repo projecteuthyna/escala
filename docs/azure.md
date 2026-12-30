@@ -181,12 +181,13 @@ takes effect at once.
 | `member` | Turning on [Messages](#messages), a profile, what is on a meeting's page beyond its date, the archive, and a link to pass to neighbors. |
 
 `account_settings` has what a person has chosen for themselves. `messages` is
-whether they have Messages on, and an account with no row has it off. Only the
-person can change it.
+whether they have Messages on, and an account with no row has it off.
+`notify_messages` is whether their phones tell them of messages, and is on until
+they turn it off. Only the person can change either.
 
 `profiles` has what a member shows neighbors. `membership_requests` has how
 someone asked or came to be let in, and gives them nothing itself. Ending a
-membership deletes the capability, the settings, the profile and the request,
+membership deletes the capability, the settings, the profile, the phones and the request,
 and the account's row too unless something in Messages carries their name.
 
 ## Admin
@@ -450,12 +451,53 @@ deletes what it wrote, and its direct conversations for both people.
 
 Everything is in the `escala` database: `accounts`, `conversations`, `members`,
 `invitations`, `messages`, `blocks` and `notices`. A row in `notices` is one
-person still to be told of one message; nothing sends them yet.
+person still to be told of one message, or told and yet to read it. Reading the
+message ends it, and someone who has muted the conversation gets none.
 
 A page that is open hears of a change at `/api/messages/events`, a stream the
 service holds open. Each copy of the service listens on the Postgres channel
 `escala_messages`, so a change made through one replica reaches the pages
 connected to another.
+
+### Phones
+
+The apps on people's phones are told of a message by Apple's push service and
+by Firebase Cloud Messaging. This is `src/Escala/Phones`. It is off until the
+settings below are there, each company by itself: until then no phone is kept
+and nothing is sent.
+
+What the companies are given is a phone's token, the ids of the message and its
+conversation, how many are unread, and the words "You have a new message." They
+aren't given who wrote it or what it says; the app asks
+`/api/messages/notices/` and the message's id for that, signed in as whoever's
+phone it is.
+
+A row in `phones` is a phone someone is signed in on. The app sends its token to
+`/api/phones` each time it opens, and to `/api/phones/forget` at sign-out. A row
+in `tellings` is one thing a phone is still to be told, and goes once the
+company has taken it. A telling waits two seconds, so what is read at once on an
+open page doesn't sound a phone. Each copy of the service listens on the channel
+`escala_tellings` and takes what is due for a minute at a time, so no two send
+the same one and none is lost when a copy stops. One that fails is tried again
+for up to six tries. A phone its company says is gone is forgotten.
+
+When a message a phone was told of is read, deleted, muted or blocked, the phone
+is told to look again. The app then asks `/api/messages/notices` for what is
+still waiting and clears the rest.
+
+| Setting on the `escala` container | Value |
+|---|---|
+| `Phones__Apple__App` | The iOS app's bundle id |
+| `Phones__Apple__Team` | The Apple developer team's id |
+| `Phones__Apple__KeyId` | The id Apple gave the push key |
+| `Phones__Apple__VaultKey` | The address of the push key in Key Vault. The vault signs with it, so `mi-escala` needs to sign and nobody can read it out |
+| `Phones__Google__Project` | The Firebase project's id |
+| `Phones__Google__ServiceAccount` | The Google service account that may send |
+| `Phones__Google__Provider` | The Google identity provider that trusts `mi-escala`, from `//iam.googleapis.com/` on |
+| `Phones__Google__Scope` | What `mi-escala`'s token is asked for, which the provider expects |
+
+Google's side has no key: `mi-escala`'s own token is exchanged for one of
+Google's.
 
 ## GitHub
 

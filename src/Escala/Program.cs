@@ -10,6 +10,7 @@ using Escala.Home;
 using Escala.Membership;
 using Escala.Messages;
 using Escala.News;
+using Escala.Phones;
 using Escala.Storage;
 using Escala.Surveys;
 using Microsoft.AspNetCore.DataProtection;
@@ -60,6 +61,7 @@ if (database.Configured)
     builder.Services.AddSingleton<MessageHub>();
     builder.Services.AddHostedService<MessageListener>();
     builder.Services.AddHostedService<LogKeeper>();
+    builder.AddPhones(azure);
     builder.Services.AddOptions<KeyManagementOptions>()
         .Configure<NpgsqlDataSource>((o, source) => o.XmlRepository = new SessionKeyRing(source));
     if (sessionKeys.VaultKey.Length > 0)
@@ -162,6 +164,7 @@ if (connector.Configured && database.Configured)
 if (database.Configured)
 {
     app.MapNews();
+    app.MapPhones();
 }
 app.MapMembership();
 app.MapMessages();

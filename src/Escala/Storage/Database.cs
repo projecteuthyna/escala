@@ -472,6 +472,37 @@ public static class Database
             blocked_at timestamptz not null default now()
         );
         """,
+        // The phones with the app on them, and what each is still to be told.
+        // A telling of a message goes when the notice of it does. One with no
+        // notice has the phone look again at what it shows of a conversation.
+        // Someone who has muted a conversation gets no notices of it.
+        """
+        create table phones (
+            id uuid primary key default gen_random_uuid(),
+            account_id uuid not null references accounts (account_id) on delete cascade,
+            system text not null check (system in ('ios', 'android')),
+            token text not null unique,
+            sandbox boolean not null default false,
+            added_at timestamptz not null default now(),
+            seen_at timestamptz not null default now()
+        );
+        create index phones_account on phones (account_id);
+        create table tellings (
+            id bigserial primary key,
+            phone uuid not null references phones (id) on delete cascade,
+            notice bigint references notices (id) on delete cascade,
+            conversation uuid not null,
+            tries int not null default 0,
+            made_at timestamptz not null default now(),
+            due_at timestamptz not null
+        );
+        create index tellings_due on tellings (due_at);
+        create index tellings_notice on tellings (notice);
+        create index tellings_phone on tellings (phone);
+        create index notices_message on notices (message);
+        alter table members add column muted boolean not null default false;
+        alter table account_settings add column notify_messages boolean not null default true;
+        """,
     ];
 
     /// <summary>

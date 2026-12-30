@@ -528,7 +528,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
             where account_id = $1 and state in ('asking', 'code')
             """, cancellationToken, account, note);
 
-    /// <summary>Ends a membership, and keeps nothing of it: not their email, their profile, what they had turned on or how they came in. The person keeps their account and what they wrote, with their name on it, and the links they passed on stop working.</summary>
+    /// <summary>Ends a membership, and keeps nothing of it: not their email, their profile, what they had turned on, their phones or how they came in. The person keeps their account and what they wrote, with their name on it, and the links they passed on stop working.</summary>
     public async Task<bool> EndAsync(Guid account, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
@@ -539,6 +539,7 @@ public sealed class MembershipStore(NpgsqlDataSource database)
         }
         await Run(connection, "delete from profiles where account_id = $1", cancellationToken, account);
         await Run(connection, "delete from account_settings where account_id = $1", cancellationToken, account);
+        await Run(connection, "delete from phones where account_id = $1", cancellationToken, account);
         await Run(connection, "delete from membership_requests where account_id = $1", cancellationToken, account);
         await Run(connection, "update membership_invitation_uses set account_id = null, name = '' where account_id = $1", cancellationToken, account);
         await Run(connection, "update membership_invitations set canceled_at = now() where made_by = $1 and canceled_at is null", cancellationToken, account);

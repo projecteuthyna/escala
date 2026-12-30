@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Escala.Accounts;
+using Escala.Phones;
 using Escala.Surveys;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,6 +14,7 @@ public static class MessageEndpoints
     private sealed record PeopleGiven(Guid[]? People);
     private sealed record TextGiven(string? Text);
     private sealed record ReadGiven(long To);
+    private sealed record OnGiven(bool? On);
     private sealed record Started(Guid Id);
     private sealed record Kept(long Id);
 
@@ -48,6 +50,7 @@ public static class MessageEndpoints
         }).WithMetadata(new RequestSizeLimitAttribute(64 * 1024));
         // The filter above has seen that there is a store and someone signed in who may use it, so the handlers below take both as given.
         static MessageStore Store(HttpContext context) => context.RequestServices.GetRequiredService<MessageStore>();
+        static PhoneStore Phones(HttpContext context) => context.RequestServices.GetRequiredService<PhoneStore>();
         static Person Me(HttpContext context) => (Person)context.Items[typeof(Person)]!;
         static Guid Id(HttpContext context) => Me(context).Id;
         static IResult Answer(Outcome outcome) => outcome switch
@@ -62,6 +65,24 @@ public static class MessageEndpoints
         // How much is new, for the mark on Messages wherever someone is on the site.
         allowed.MapGet("/unread", async (HttpContext context, CancellationToken cancellationToken) =>
             Results.Ok(new { count = await Store(context).UnreadAsync(Id(context), cancellationToken) }));
+
+        // For the app on a phone: what it should be showing notifications of, and what one of them says.
+        allowed.MapGet("/notices", (HttpContext context, CancellationToken cancellationToken) => Store(context).WaitingAsync(Id(context), cancellationToken));
+        allowed.MapGet("/notices/{message:long}", async (long message, HttpContext context, CancellationToken cancellationToken) =>
+            await Store(context).NoticedAsync(Id(context), message, cancellationToken) is { } noticed ? Results.Ok(noticed) : Results.NotFound());
+
+        // Whether someone's phones tell them of messages at all.
+        allowed.MapGet("/notify", async (HttpContext context, CancellationToken cancellationToken) =>
+            Results.Ok(new { on = await Phones(context).WantsMessagesAsync(Id(context), cancellationToken) }));
+        allowed.MapPost("/notify", async (OnGiven given, HttpContext context, CancellationToken cancellationToken) =>
+        {
+            if (given.On is not { } on)
+            {
+                return Results.BadRequest();
+            }
+            await Phones(context).WantMessagesAsync(Id(context), on, cancellationToken);
+            return Results.NoContent();
+        });
 
         // What matches what was typed; with `all`, however many, which with nothing typed is everyone and every room there is to join.
         allowed.MapGet("/find", (string? q, bool? all, HttpContext context, CancellationToken cancellationToken) =>
@@ -109,6 +130,9 @@ public static class MessageEndpoints
             await Store(context).MarkReadAsync(Id(context), id, given.To, cancellationToken);
             return Results.NoContent();
         });
+
+        allowed.MapPost("/conversations/{id:guid}/mute", async (Guid id, OnGiven given, HttpContext context, CancellationToken cancellationToken) =>
+            given.On is not { } on ? Results.BadRequest() : Answer(await Store(context).MuteAsync(Id(context), id, on, cancellationToken)));
 
         allowed.MapPost("/conversations/{id:guid}/join", async (Guid id, HttpContext context, CancellationToken cancellationToken) =>
             Answer(await Store(context).JoinAsync(Id(context), id, cancellationToken)));
