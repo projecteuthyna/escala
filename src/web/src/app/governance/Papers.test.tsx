@@ -15,7 +15,7 @@ test('a blocked document is named, with no way to open it, and the page says whe
   expect(screen.getAllByRole('link').map((each) => each.getAttribute('href'))).toEqual(['/api/governance/archive/files/2031-05-06-board-agenda']);
   expect(screen.getByText('Minutes (blocked)')).toBeTruthy();
   expect(document.body.innerHTML).not.toContain(minutes.id);
-  expect(document.body.textContent).toMatch(/sensitive data.*BuildingLink.*General Manager/);
+  expect(document.body.textContent).toMatch(/sensitive data.*records request to the General Manager/);
 });
 
 test('nothing is said of blocking where nothing is blocked', () => {

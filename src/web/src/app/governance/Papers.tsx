@@ -17,5 +17,5 @@ export const Papers = ({ papers }: { papers: readonly Paper[] }) => (
 
 /** Why some of these can't be opened. Nothing, where all of them can. */
 export const Blocked = ({ papers }: { papers: readonly Paper[] }) => papers.some((each) => each.blocked) ? (
-  <p className="arc-note">Records marked “blocked” were found to include sensitive data, so they can’t be opened here. They may be available on BuildingLink, or by sending a records request to the General Manager.</p>
+  <p className="arc-note">Records marked “blocked” were found to include sensitive data, so they can’t be opened here. You can ask for them by sending a records request to the General Manager.</p>
 ) : null;
