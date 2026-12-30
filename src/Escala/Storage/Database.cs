@@ -424,16 +424,9 @@ public static class Database
         update membership_invitations set max_uses = null, expires_on = null where made_by is not null;
         """,
         // A note says which page it was written on; those before this were all
-        // written on the home page. And what the page of an app that isn't
-        // open yet says, until there is an app.
+        // written on the home page.
         """
         alter table suggestion_notes add column page text not null default '/';
-        create table coming_soon (
-            app text primary key,
-            title text not null,
-            paragraphs text[] not null,
-            ask text not null
-        );
         """,
     ];
 

@@ -121,24 +121,4 @@ public sealed class ConnectorTests(ConnectorTests.Factory factory) : IClassFixtu
         Assert.Equal("It is gone.", await tools.RemoveGoodToKnowAsync(made.Id, Ct));
         await Assert.ThrowsAsync<McpException>(() => tools.RemoveGoodToKnowAsync(made.Id, Ct));
     }
-
-    [Fact]
-    public async Task The_page_of_an_app_that_is_not_open_says_what_is_kept_for_it()
-    {
-        NeedsPostgres();
-        var tools = ActivatorUtilities.CreateInstance<ContentTools>(factory.Services);
-        var browser = factory.CreateClient();
-
-        await tools.SetComingSoonAsync("news", "The first words.", ["They are replaced."], "And this?", Ct);
-        await tools.SetComingSoonAsync("news", " Kites are coming. ", ["All of them.", " ", "Bring your own string."], "Which kites?", Ct);
-        var shown = await browser.GetFromJsonAsync<JsonElement>("/api/coming-soon/news", Ct);
-        Assert.Equal(("Kites are coming.", "Which kites?"), (shown.GetProperty("title").GetString(), shown.GetProperty("ask").GetString()));
-        Assert.Equal(["All of them.", "Bring your own string."], shown.GetProperty("paragraphs").EnumerateArray().Select(p => p.GetString()));
-        Assert.Contains(await tools.ComingSoonAsync(Ct), c => c.App == "news");
-
-        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("/api/coming-soon/no-such-app", Ct)).StatusCode);
-        await Assert.ThrowsAsync<McpException>(() => tools.SetComingSoonAsync("no-such-app", "Kites.", ["Soon."], "Which?", Ct));
-        await Assert.ThrowsAsync<McpException>(() => tools.SetComingSoonAsync("news", "Kites.", [], "Which?", Ct));
-        await Assert.ThrowsAsync<McpException>(() => tools.SetComingSoonAsync("news", "", ["Soon."], "Which?", Ct));
-    }
 }

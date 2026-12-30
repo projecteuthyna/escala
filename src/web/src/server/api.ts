@@ -3,7 +3,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import type { People, Site } from '../admin';
-import type { Asked, ComingSoon, GoodToKnow, HomeQuestion, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
+import type { Asked, GoodToKnow, HomeQuestion, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
 import type { Answer, Paper } from '../archive';
 import type { Listed as Meet, Meeting } from '../meetings';
 import type { Kept, Mine, Profile, SignUpLink, Standing } from '../membership';
@@ -35,9 +35,6 @@ export const readQuestion = (): Promise<HomeQuestion | null> => ask<HomeQuestion
 
 /** What the home page says is good to know today, or null when there is nothing. */
 export const readGoodToKnow = (): Promise<GoodToKnow | null> => ask<GoodToKnow>('/api/good-to-know');
-
-/** What the page of an app that isn’t open yet says, or null where nothing is kept for it. */
-export const readComingSoon = (app: string): Promise<ComingSoon | null> => ask<ComingSoon>(`/api/coming-soon/${encodeURIComponent(app)}`);
 
 /** The rooms the site keeps. */
 export const listRooms = async (): Promise<StandingRoom[]> => (await ask<StandingRoom[]>('/api/rooms')) ?? [];

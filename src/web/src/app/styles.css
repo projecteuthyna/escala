@@ -423,7 +423,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .front { flex: 1; }
 /* An app that isn't open yet: what will be there, and the box beside it. */
 .soon .es-opening__title { max-width: 20ch; }
-.soon-say { margin: var(--space-4) 0 0; max-width: 38rem; font: var(--font-lead); color: var(--text-body); text-wrap: pretty; }
+.soon .es-page__opening > p { margin: var(--space-4) 0 0; max-width: 38rem; font: var(--font-lead); color: var(--text-body); text-wrap: pretty; }
 /* Asking what people would like to see: the mark and the words, the same everywhere.
    At the end of a page they are a line to press, lined up with the page, and the box opens under it. */
 .ask-mark { display: inline-flex; align-items: flex-start; gap: var(--space-2); }

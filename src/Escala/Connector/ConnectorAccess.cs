@@ -12,14 +12,13 @@ public static class ServerIdentity
     public const string Title = "Inside Escala";
     public const string Description =
         "Inside Escala, the site for Escala Condominium: the dates in Governance and what each meeting's page says, " +
-        "what the home page says is good to know, the question the home page asks, and what the pages of the apps that aren't open yet say.";
+        "what the home page says is good to know, and the question the home page asks.";
     public const string Website = "https://insideescala.com/";
 
     /// <summary>What an agent is told when it connects, before it calls anything.</summary>
     public const string Instructions = """
         Inside Escala is the site for Escala Condominium. These tools keep the parts of it that change often:
-        the dates in Governance, what the home page says is good to know, the question the home page asks, and
-        what the pages of the apps that aren't open yet say.
+        the dates in Governance, what the home page says is good to know, and the question the home page asks.
         What they change is live on insideescala.com at once, so show the person you're working with the words
         before you keep them.
 
@@ -42,9 +41,6 @@ public static class ServerIdentity
         The home page's question: one question answered with one press, anonymously, with everyone's answers
         shown once enough are in. ask_home_question opens a new one and closes the one before it. A question's
         words and options can't be changed once it is open, since answers have been given to them; ask a new one.
-
-        Coming soon: News and Living Here each have a page before they open, with a box for what people would
-        like there. set_coming_soon keeps the whole of what one says. What people write in the box is not here.
         """;
 
     public static Implementation Implementation(string version) => new()

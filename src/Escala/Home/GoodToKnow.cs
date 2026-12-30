@@ -82,10 +82,5 @@ public static class HomeEndpoints
             context.RequestServices.GetService<GoodToKnowStore>() is { } store && await store.CurrentAsync(cancellationToken) is { } known
                 ? Results.Ok(new Shown(known.Title, known.Body))
                 : Results.NotFound());
-
-        app.MapGet("/api/coming-soon/{name}", async (string name, HttpContext context, CancellationToken cancellationToken) =>
-            context.RequestServices.GetService<ComingSoonStore>() is { } store && await store.ReadAsync(name, cancellationToken) is { } coming
-                ? Results.Ok(coming)
-                : Results.NotFound());
     }
 }

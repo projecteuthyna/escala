@@ -349,19 +349,11 @@ from and until, where it has them. The page shows the newest whose days take
 today in, and leaves the part out when there is none. Both are kept through
 [the connector](#the-connector).
 
-## Apps that aren't open yet
-
-News and Living Here each have a page before they open, at `/news` and
-`/living-here`: what will be there, and a box for what people would like to
-see. What each says is in `coming_soon`, kept through
-[the connector](#the-connector). With nothing kept, the page says only that
-the app is coming.
-
 ## The connector
 
 The service has an MCP server at `/mcp`, for the people and agents who keep
 what changes often on the site: the dates in Governance, what is good to know,
-the home page's question, and what the apps that aren't open yet say. Its tools and what it tells an agent are in
+and the home page's question. Its tools and what it tells an agent are in
 `src/Escala/Connector`. It is stateless, and speaks Streamable HTTP.
 
 A caller needs an Entra ID token carrying the app role `Content.Write` on the
