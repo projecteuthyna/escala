@@ -36,7 +36,7 @@ The people you write to can always share what you wrote.
 
 Survey answers, and answers to the question on the home page, are kept with the day they came and not your name. If you’re signed in, we also keep a list of who has answered, so nobody answers twice. It doesn’t say when or what you answered.
 
-Suggestions are kept with the day they came and not your name. We may summarize what people are asking for. We won’t quote your note, and we do our best to leave out anything that could identify you. If you want to stay anonymous, leave your name and unit out of it.
+Suggestions are kept with the day they came and the page you wrote on, and not your name. We may summarize what people are asking for. We won’t quote your note, and we do our best to leave out anything that could identify you. If you want to stay anonymous, leave your name and unit out of it.
 
 To stop misuse, we keep a separate log of when answers and suggestions arrive. It has a scrambled code in place of the network address each came from, and nothing that was written. Our server logs also record visits, as the table below says. We don’t use either one to work out who sent an answer or a suggestion.
 
@@ -119,3 +119,4 @@ Project Euthyna, Inc.\
 | 1.1 | December 27, 2026 | Added that we keep a record that you agreed to the Terms |
 | 1.2 | December 29, 2026 | Neighbors can find you, see your profile and write to you only while you have Messages on |
 | 1.3 | December 29, 2026 | Your invitation shows your name unless you turn that off |
+| 1.4 | December 30, 2026 | A suggestion is kept with the page it was written on |

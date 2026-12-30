@@ -5,14 +5,18 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { Me } from '../api';
 import { OURS, ourHref } from '../ours';
+import { FeedbackLine } from './Feedback';
 import { Frame } from './Frame';
 
 /**
  * A page: the frame, the page's own part, and the foot. `plain` is a page
  * that stands by itself, under the word mark alone. `fill` leaves the foot
  * out, for a page that takes the whole window and scrolls inside itself.
+ * `asks` ends the page by asking what else people would like to see on it: the
+ * front of each app and the pages we write, and not a conversation, an
+ * account's pages, or the words of a document that isn't ours to change.
  */
-export function Page({ me = null, plain = false, fill = false, children }: { me?: Me | null; plain?: boolean; fill?: boolean; children: ReactNode }) {
+export function Page({ me = null, plain = false, fill = false, asks = false, children }: { me?: Me | null; plain?: boolean; fill?: boolean; asks?: boolean; children: ReactNode }) {
   const foot = fill ? null : (
     <footer className="foot">
       <nav className="foot-links" aria-label="About the site">
@@ -32,7 +36,7 @@ export function Page({ me = null, plain = false, fill = false, children }: { me?
       </>
     );
   }
-  return <Frame me={me}>{children}{foot}</Frame>;
+  return <Frame me={me}>{children}{asks ? <FeedbackLine /> : null}{foot}</Frame>;
 }
 
 /** The scrollwork above or below a centred page. */

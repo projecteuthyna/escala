@@ -28,7 +28,8 @@ export interface Asked { slug: string; state: State; definition: Definition; tak
 
 export interface Tally { key: string; count: number }
 export interface KeptAnswers { id: string; receivedOn: string; answers: Answers }
-export interface Note { id: string; receivedOn: string; note: string }
+/** A note, and the address of the page it was written on. */
+export interface Note { id: string; receivedOn: string; note: string; page: string }
 export interface Source { source: string; firstAt: string; lastAt: string; surveys: number; notes: number; refused: number; blocked: boolean }
 
 /** One survey's results. */
@@ -48,6 +49,9 @@ export interface HomeQuestion { slug: string; ask: string; options: Option[]; ta
 
 /** What the home page says is good to know: a line, and a sentence or two under it. */
 export interface GoodToKnow { title: string; body: string }
+
+/** What the page of an app that isn’t open yet says, and what its box asks. */
+export interface ComingSoon { title: string; paragraphs: string[]; ask: string }
 
 /** Who is here: the account, null for someone not signed in, or undefined when the server couldn't be asked. */
 export async function whoIsHere(): Promise<Me | null | undefined> {

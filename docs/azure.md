@@ -241,7 +241,10 @@ The first survey was built into the site before surveys were kept this way.
 table and copies the answers it already had.
 
 A survey's answers and the suggestion box's notes are kept in the
-database with the day they came and nothing about who sent them. A list of
+database with the day they came and nothing about who sent them. A note also
+has the page it was written on: the home page's box, the box on an app that
+isn't open yet, and the line that ends other pages all put notes in the same
+place. A list of
 the accounts that have taken each survey, so none takes it twice, says
 nothing about when or what they answered. Beside them is a log: for each thing sent, the time, whether it was a survey or a
 note, whether it was kept or refused, and a name for the address it came
@@ -346,11 +349,19 @@ from and until, where it has them. The page shows the newest whose days take
 today in, and leaves the part out when there is none. Both are kept through
 [the connector](#the-connector).
 
+## Apps that aren't open yet
+
+News and Living Here each have a page before they open, at `/news` and
+`/living-here`: what will be there, and a box for what people would like to
+see. What each says is in `coming_soon`, kept through
+[the connector](#the-connector). With nothing kept, the page says only that
+the app is coming.
+
 ## The connector
 
 The service has an MCP server at `/mcp`, for the people and agents who keep
 what changes often on the site: the dates in Governance, what is good to know,
-and the home page's question. Its tools and what it tells an agent are in
+the home page's question, and what the apps that aren't open yet say. Its tools and what it tells an agent are in
 `src/Escala/Connector`. It is stateless, and speaks Streamable HTTP.
 
 A caller needs an Entra ID token carrying the app role `Content.Write` on the

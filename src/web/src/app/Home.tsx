@@ -7,10 +7,11 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { type GoodToKnow, type HomeQuestion, send } from '../api';
 import { IconPlus } from '../../design/components/Icons.jsx';
-import { Button, Composer, DateCard, Scrollwork, Sheet } from '../../design/components/index.js';
+import { Button, DateCard, Scrollwork, Sheet } from '../../design/components/index.js';
 import { type Listed, lineOf, meetingHref, monthOf, nameOf } from '../meetings';
 import { BY_INVITATION, createPath, signInPath } from '../membership';
 import { type StandingRoom, ask } from '../messages';
+import { NoteBox } from '../site/Feedback';
 import { Av } from '../site/People';
 
 /** Someone not signed in, someone who hasn't entered an invitation, or a member. */
@@ -20,25 +21,10 @@ const SUGGEST = 'What would make living at Escala better?';
 
 /** `title` is on the sheet where the box is on the cover. */
 function SuggestionBox({ title }: { title?: string }) {
-  const [sent, setSent] = useState(false);
-  const [problem, setProblem] = useState('');
-
-  /** A note that didn't go in stays in the box. */
-  async function post(text: string): Promise<boolean> {
-    const status = await send('/api/notes', { note: text });
-    setSent(status === null);
-    setProblem(status === null ? '' : status === 429 ? 'The box has had a lot from here today. Try again tomorrow.' : 'Your note didn’t go through. Try again in a moment.');
-    return status === null;
-  }
-
   return (
     <Sheet as="div" title={title} className="home-box es-marble">
       {title ? null : <p className="home-ask"><label htmlFor="note">{SUGGEST}</label></p>}
-      <Composer
-        id="note" maxLength={4000} placeholder="Write a note." onSend={post} onChange={() => { setProblem(''); setSent(false); }}
-        note={<span role="status" className={sent ? 'home-sent' : undefined}>{sent ? 'Your note is in.' : 'We don’t keep your name with your note. To stay anonymous, leave out your name and unit.'}</span>}
-      />
-      {problem ? <p className="home-failed" role="alert">{problem}</p> : null}
+      <NoteBox id="note" />
     </Sheet>
   );
 }

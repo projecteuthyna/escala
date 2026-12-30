@@ -1,11 +1,12 @@
 using System.Security.Claims;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Escala.Accounts;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Escala.Surveys;
 
-public static class SurveyEndpoints
+public static partial class SurveyEndpoints
 {
     /// <summary>
     /// Set once a browser has sent a survey, one cookie for each survey. It
@@ -24,7 +25,14 @@ public static class SurveyEndpoints
 
     /// <summary>A survey as its own page needs it.</summary>
     private sealed record Asked(string Slug, string State, SurveyDefinition Definition, bool Taken);
-    private sealed record NoteGiven(string? Note);
+    /// <summary>A note, and the page it was written on: the home page, unless it says.</summary>
+    private sealed record NoteGiven(string? Note, string? Page);
+
+    private const int LongestPage = 200;
+
+    /// <summary>The address of one of the site's pages, and nothing else.</summary>
+    [GeneratedRegex(@"^/(?:[a-z0-9-]+(?:/[a-z0-9-]+)*)?\z")]
+    private static partial Regex APage();
 
     /// <summary>The home page's question. The counts are there once this visitor has answered and enough others have.</summary>
     private sealed record HomeQuestion(string Slug, string Ask, Option[] Options, bool Taken, int ShownAt, Tally[]? Counts);
@@ -142,7 +150,8 @@ public static class SurveyEndpoints
         app.MapPost("/api/notes", async (HttpContext context, NoteGiven? given, CancellationToken cancellationToken) =>
         {
             var note = (given?.Note ?? "").Trim();
-            if (note.Length == 0 || note.Length > SurveyRules.LongText)
+            var page = given?.Page ?? "/";
+            if (note.Length == 0 || note.Length > SurveyRules.LongText || page.Length > LongestPage || !APage().IsMatch(page))
             {
                 return Results.BadRequest();
             }
@@ -155,7 +164,7 @@ public static class SurveyEndpoints
             {
                 return Results.StatusCode(StatusCodes.Status429TooManyRequests);
             }
-            await store.SaveNoteAsync(note, source, cancellationToken);
+            await store.SaveNoteAsync(note, page, source, cancellationToken);
             return Results.NoContent();
         }).WithMetadata(body);
 

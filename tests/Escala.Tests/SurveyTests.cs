@@ -307,7 +307,24 @@ public sealed class SurveyTests(SurveyTests.Factory factory) : IClassFixture<Sur
         Assert.Equal(HttpStatusCode.BadRequest, (await browser.PostAsJsonAsync("/api/notes", new { note = "   " }, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await browser.PostAsJsonAsync("/api/notes", new { note = $"  A bike room map. {marker} " }, Ct)).StatusCode);
 
-        Assert.Equal($"A bike room map. {marker}", Assert.Single((await Everything()).Notes, n => n.Note.Contains(marker)).Note);
+        var kept = Assert.Single((await Everything()).Notes, n => n.Note.Contains(marker));
+        Assert.Equal(($"A bike room map. {marker}", "/"), (kept.Note, kept.Page));
+    }
+
+    [Fact]
+    public async Task A_note_is_kept_with_the_page_it_was_written_on_which_has_to_be_one_of_the_sites()
+    {
+        await NeedsPostgres();
+        var marker = Guid.NewGuid().ToString();
+        var browser = Browser();
+
+        foreach (var page in new[] { "//elsewhere.example", "https://elsewhere.example", "/News", "/news?from=here", "/news/", "/news\n", "", $"/{new string('a', 200)}" })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, (await browser.PostAsJsonAsync("/api/notes", new { note = marker, page }, Ct)).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.NoContent, (await browser.PostAsJsonAsync("/api/notes", new { note = marker, page = "/governance/meetings/2031-05-06" }, Ct)).StatusCode);
+
+        Assert.Equal("/governance/meetings/2031-05-06", Assert.Single((await Everything()).Notes, n => n.Note == marker).Page);
     }
 
     private sealed record HomeQuestion(string Slug, bool Taken, Tally[]? Counts);

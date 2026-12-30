@@ -7,13 +7,16 @@ import { usePathname } from 'next/navigation';
 import type { ReactElement, ReactNode } from 'react';
 import type { Me } from '../api';
 import { Badge, Button, Shell, ShellAccount, ShellApp } from '../../design/components/index.js';
-import { IconLandmark, IconMail, IconMessageCircle } from '../../design/components/Icons.jsx';
+import { IconLandmark, IconMail, IconMessageCircle, IconNewspaper } from '../../design/components/Icons.jsx';
 import { hueOf } from '../messages';
 import { useMe } from './Account';
+import { IconHouse } from './Icons';
 import { useUnread } from './unread';
 
 /** An app, and the addresses that are part of it besides its own. */
 const APPS: ReadonlyArray<{ href: string; name: string; icon: ReactElement; also?: readonly string[] }> = [
+  { href: '/news', name: 'News', icon: <IconNewspaper /> },
+  { href: '/living-here', name: 'Living Here', icon: <IconHouse /> },
   { href: '/messages', name: 'Messages', icon: <IconMessageCircle />, also: ['/neighbors', '/rooms'] },
   { href: '/governance', name: 'Governance', icon: <IconLandmark /> },
 ];

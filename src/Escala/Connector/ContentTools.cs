@@ -26,10 +26,11 @@ public sealed record QuestionKept(string Slug, string Ask, string State, bool On
 
 /// <summary>
 /// The tools that keep what changes often on the site: the dates in
-/// Governance, what is good to know, and the home page's question.
+/// Governance, what is good to know, the home page's question, and what the
+/// pages of the apps that aren't open yet say.
 /// </summary>
 [McpServerToolType]
-public sealed partial class ContentTools(MeetingStore meetings, ZoomStore zoom, GoodToKnowStore known, SurveyStore surveys)
+public sealed partial class ContentTools(MeetingStore meetings, ZoomStore zoom, GoodToKnowStore known, SurveyStore surveys, ComingSoonStore soon)
 {
     private const string Day = "The day, as 2031-05-06.";
 
@@ -238,6 +239,45 @@ public sealed partial class ContentTools(MeetingStore meetings, ZoomStore zoom, 
         }
         await surveys.SetStateAsync(slug, SurveyStore.Closed, cancellationToken);
         return $"{slug} is closed.";
+    }
+
+    [McpServerTool(Name = "coming_soon", Title = "The apps that aren't open yet", ReadOnly = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("What the page of each app that isn't open yet says: a headline, the paragraphs under it, and what its box asks. An app that is left out has none kept, and its page says only that it is coming.")]
+    public async Task<Coming[]> ComingSoonAsync(CancellationToken cancellationToken = default)
+    {
+        var kept = new List<Coming>();
+        foreach (var app in ComingSoonStore.Apps)
+        {
+            if (await soon.ReadAsync(app, cancellationToken) is { } coming)
+            {
+                kept.Add(coming);
+            }
+        }
+        return [.. kept];
+    }
+
+    [McpServerTool(Name = "set_coming_soon", Title = "Keep what an app's page says until it opens", Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Keeps what the page of an app that isn't open yet says, all of it, in place of what it said. It is live at once, and anyone may read it.")]
+    public async Task<Coming> SetComingSoonAsync(
+        [Description("The app: news or living-here.")] string app,
+        [Description("The headline, a whole sentence.")] string title,
+        [Description("What is under it, one to four paragraphs of a few sentences each.")] string[] paragraphs,
+        [Description("What the box beside it asks, as a question.")] string ask,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ComingSoonStore.Apps.Contains(app))
+        {
+            throw new McpException($"app is one of: {string.Join(", ", ComingSoonStore.Apps)}.");
+        }
+        var coming = new Coming(app, Line(title), [.. (paragraphs ?? []).Select(Line).Where(p => p.Length > 0)], Line(ask));
+        if (coming.Title.Length is 0 or > ComingSoonStore.Line || coming.Ask.Length is 0 or > ComingSoonStore.Line
+            || coming.Paragraphs.Length is 0 or > ComingSoonStore.Paragraphs || coming.Paragraphs.Any(p => p.Length > ComingSoonStore.Paragraph))
+        {
+            throw new McpException(
+                $"title and ask are 1 to {ComingSoonStore.Line} characters, with 1 to {ComingSoonStore.Paragraphs} paragraphs of at most {ComingSoonStore.Paragraph} each.");
+        }
+        await soon.KeepAsync(coming, cancellationToken);
+        return coming;
     }
 
     private static MeetingKept AsKept(Meeting m) => new(

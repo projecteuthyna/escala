@@ -54,6 +54,7 @@ if (database.Configured)
     builder.Services.AddSingleton<MembershipStore>();
     builder.Services.AddSingleton<MeetingStore>();
     builder.Services.AddSingleton<GoodToKnowStore>();
+    builder.Services.AddSingleton<ComingSoonStore>();
     builder.Services.AddSingleton<ZoomStore>();
     builder.Services.AddSingleton<MessageHub>();
     builder.Services.AddHostedService<MessageListener>();
