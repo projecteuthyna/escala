@@ -49,6 +49,7 @@ To stop misuse, we keep a separate log of when answers and suggestions arrive. I
 | That you said you’re 18 or older and agreed to the Terms when you signed up | To have a record of it | Until you delete your account |
 | Your profile, and changes to your name or unit | To show neighbors who you are, and to notice misuse | Until you delete your account |
 | Whether you have Messages on, your messages, the rooms you’re in, how far you’ve read, and who you’ve blocked | To run Messages | Until you delete the message or your account |
+| When you last opened News, and not which stories you read | To show you when there’s something new | Until you delete your account |
 | Survey answers and suggestions | To learn what people want | As long as they’re useful; we don’t keep your name with them |
 | The list of who has answered a survey | So nobody answers twice | Until you delete your account |
 | The log of answers and suggestions | To stop misuse | 90 days |
@@ -120,3 +121,4 @@ Project Euthyna, Inc.\
 | 1.2 | December 29, 2026 | Neighbors can find you, see your profile and write to you only while you have Messages on |
 | 1.3 | December 29, 2026 | Your invitation shows your name unless you turn that off |
 | 1.4 | December 30, 2026 | A suggestion is kept with the page it was written on |
+| 1.5 | December 30, 2026 | Added that we keep when you last opened News |

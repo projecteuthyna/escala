@@ -208,4 +208,58 @@ public sealed class NewsTests(NewsTests.Factory factory) : IClassFixture<NewsTes
         await Assert.ThrowsAsync<McpException>(() => tools.StoryAsync(slug, Ct));
         await Assert.ThrowsAsync<McpException>(() => tools.PublishStoryAsync(slug, Ct));
     }
+
+    private static async Task<bool> Dot(HttpClient client) => (await client.GetFromJsonAsync<JsonElement>("/api/me", Ct)).GetProperty("news").GetBoolean();
+
+    private static async Task<bool> New(HttpClient client, string slug) =>
+        (await client.GetFromJsonAsync<JsonElement[]>("/api/news", Ct))!.Single(s => s.GetProperty("slug").GetString() == slug).GetProperty("new").GetBoolean();
+
+    private static async Task Open(HttpClient client) => Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/news/opened", null, Ct)).StatusCode);
+
+    [Fact]
+    public async Task A_member_is_told_of_what_came_out_since_they_last_opened_the_news()
+    {
+        NeedsPostgres();
+        var (first, second, tools) = (Name(), Name(), Tools());
+        var (member, other) = (await Member(), await Member());
+        await tools.SaveStoryAsync(first, "2031-05-06", "Fly a kite.", pieces: Words, cancellationToken: Ct);
+        await tools.PublishStoryAsync(first, Ct);
+
+        // Someone who has never opened it is told there is some, and not that each of them is new.
+        Assert.True(await Dot(member));
+        Assert.False(await New(member, first));
+        await Open(member);
+        Assert.False(await Dot(member));
+
+        // A draft is not out, and one that is out counts from when it came out, whatever its day.
+        await tools.SaveStoryAsync(second, "2030-01-01", "An old kite.", pieces: Words, cancellationToken: Ct);
+        Assert.False(await Dot(member));
+        await tools.PublishStoryAsync(second, Ct);
+        Assert.True(await Dot(member));
+        Assert.Equal((true, false), (await New(member, second), await New(member, first)));
+        await Open(member);
+        Assert.Equal((false, false), (await Dot(member), await New(member, second)));
+
+        // Neither a change nor taking it down and putting it back makes it new again.
+        await tools.SaveStoryAsync(second, line: "Still flying.", cancellationToken: Ct);
+        await tools.UnpublishStoryAsync(second, Ct);
+        await tools.PublishStoryAsync(second, Ct);
+        Assert.False(await Dot(member));
+        // What one has opened says nothing of another.
+        Assert.True(await Dot(other));
+    }
+
+    [Fact]
+    public async Task Only_a_member_is_told_or_can_say_they_opened_it()
+    {
+        NeedsPostgres();
+        var slug = Name();
+        await Tools().SaveStoryAsync(slug, "2031-05-06", "Fly a kite.", pieces: Words, cancellationToken: Ct);
+        await Tools().PublishStoryAsync(slug, Ct);
+        Assert.False(await Dot(SignedIn()));
+        foreach (var client in new[] { factory.CreateClient(), SignedIn() })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/api/news/opened", null, Ct)).StatusCode);
+        }
+    }
 }

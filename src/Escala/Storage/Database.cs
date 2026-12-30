@@ -454,6 +454,15 @@ public static class Database
         );
         create index story_versions_slug on story_versions (slug);
         """,
+        // When a story first came out, and when each member last had News open.
+        """
+        alter table stories add column published_at timestamptz;
+        update stories set published_at = now() where live;
+        create table news_opened (
+            account_id uuid primary key references accounts (account_id) on delete cascade,
+            opened_at timestamptz not null default now()
+        );
+        """,
     ];
 
     /// <summary>

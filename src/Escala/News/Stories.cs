@@ -199,6 +199,38 @@ public sealed class StoryStore(NpgsqlDataSource database)
         return [.. all];
     }
 
+    /// <summary>Whether a story has come out since this account last opened News, or at all where it never has.</summary>
+    public async Task<bool> AnyNewAsync(Guid account, CancellationToken cancellationToken)
+    {
+        await using var command = database.CreateCommand(
+            "select exists (select 1 from stories where live and published_at > coalesce((select opened_at from news_opened where account_id = $1), '-infinity'))");
+        command.Parameters.AddWithValue(account);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    /// <summary>The stories that came out since this account last opened News. None where it never has, since then all of them would be.</summary>
+    public async Task<HashSet<string>> NewAsync(Guid account, CancellationToken cancellationToken)
+    {
+        await using var command = database.CreateCommand("select slug from stories, news_opened where live and account_id = $1 and published_at > opened_at");
+        command.Parameters.AddWithValue(account);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var slugs = new HashSet<string>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            slugs.Add(reader.GetString(0));
+        }
+        return slugs;
+    }
+
+    /// <summary>Notes that this account has News open now, in place of when it last did.</summary>
+    public async Task OpenedAsync(Guid account, CancellationToken cancellationToken)
+    {
+        await using var command = database.CreateCommand(
+            "insert into news_opened (account_id) values ($1) on conflict (account_id) do update set opened_at = now()");
+        command.Parameters.AddWithValue(account);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     public async Task<Story?> FindAsync(string slug, CancellationToken cancellationToken)
     {
         await using var command = database.CreateCommand($"select {Columns} from stories where slug = $1");
@@ -216,11 +248,12 @@ public sealed class StoryStore(NpgsqlDataSource database)
         batch.BatchCommands.Add(before);
         var keep = new NpgsqlBatchCommand(
             """
-            insert into stories (slug, day, source, glyph, headline, line, pieces, documents, origin, live)
-            values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+            insert into stories (slug, day, source, glyph, headline, line, pieces, documents, origin, live, published_at)
+            values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, case when $10 then now() end)
             on conflict (slug) do update set
                 day = excluded.day, source = excluded.source, glyph = excluded.glyph, headline = excluded.headline, line = excluded.line,
-                pieces = excluded.pieces, documents = excluded.documents, origin = excluded.origin, live = excluded.live, changed_at = now()
+                pieces = excluded.pieces, documents = excluded.documents, origin = excluded.origin, live = excluded.live, changed_at = now(),
+                published_at = coalesce(stories.published_at, excluded.published_at)
             """);
         void Add(NpgsqlDbType type, object? value) => keep.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = type, Value = value ?? DBNull.Value });
         Add(NpgsqlDbType.Text, story.Slug);

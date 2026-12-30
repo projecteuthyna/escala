@@ -1,33 +1,14 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Band, Opening, Page as Front } from '../../../design/components/index.js';
 import { todayOf } from '../../meetings';
-import { type Listed, NEWS_HREF, outOn, partId, partsToList, sourceOf, storyHref } from '../../news';
+import { NEWS_HREF } from '../../news';
 import { listNews, readMembership, whoIsHere } from '../../server/api';
 import { ComingSoon } from '../../site/ComingSoon';
 import { Door } from '../../site/Door';
 import { Page } from '../../site/Page';
-import { StoryGlyph } from './StoryGlyph';
+import { Stories } from './Stories';
 
 export const metadata: Metadata = { title: 'News · Inside Escala' };
-
-function Item({ story, today }: { story: Listed; today: string }) {
-  const href = storyHref(story.slug);
-  const parts = partsToList(story.parts);
-  return (
-    <li className="news-item">
-      <span className="news-glyph"><StoryGlyph name={story.glyph} /></span>
-      <div>
-        <p className="news-when">{[story.draft ? 'Draft' : null, outOn(story.day, today), sourceOf(story.source)].filter(Boolean).join(' · ')}</p>
-        <h2><Link prefetch={false} href={href}>{story.headline}</Link></h2>
-        {story.line ? <p className="news-say">{story.line}</p> : null}
-        {parts.length > 0
-          ? <p className="news-parts">{parts.map((title) => <Link key={title} prefetch={false} href={`${href}#${partId(title)}`}>{title}</Link>)}</p>
-          : story.letter ? <p className="news-go"><Link prefetch={false} href={href} aria-label={`Read the letter: ${story.headline}`}>Read the letter</Link></p> : null}
-      </div>
-    </li>
-  );
-}
 
 // The building's news, the newest first, for members. Anyone else finds the door.
 export default async function NewsPage() {
@@ -55,7 +36,7 @@ export default async function NewsPage() {
   return (
     <Page me={me} asks>
       <Band title="News" />
-      <main className="news"><ul className="news-in">{stories.map((story) => <Item key={story.slug} story={story} today={today} />)}</ul></main>
+      <main className="news"><Stories stories={stories} today={today} /></main>
     </Page>
   );
 }

@@ -12,6 +12,8 @@ export interface Me {
   messages: boolean;
   /** Whether this account is a member. */
   member: boolean;
+  /** Whether a story has come out since this member last opened News. */
+  news?: boolean;
 }
 
 /** One of our own governance pages, as it is kept. */
