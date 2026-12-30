@@ -36,6 +36,14 @@ public sealed class AdminTests(AdminTests.Factory factory) : IClassFixture<Admin
         public Task<byte[]?> FileAsync(string path, CancellationToken cancellationToken) => Task.FromResult<byte[]?>(null);
     }
 
+    /// <summary>Two mailboxes: one with mail in it, and one the service isn't allowed.</summary>
+    private sealed class StandInMailboxes : IMailboxes
+    {
+        public IReadOnlyList<string> Addresses => ["hello@example.com", "shut@example.com"];
+        public Task<int> UnreadAsync(string address, CancellationToken cancellationToken) =>
+            address == "hello@example.com" ? Task.FromResult(3) : Task.FromException<int>(new MailRefusedException("no"));
+    }
+
     public sealed class Factory : WebApplicationFactory<Program>
     {
         public SignInTests.RecordingDirectory Directory { get; } = new();
@@ -53,6 +61,7 @@ public sealed class AdminTests(AdminTests.Factory factory) : IClassFixture<Admin
                 services.AddSingleton<IAccountDirectory>(Directory);
                 services.AddSingleton<ISiteLogs>(Logs);
                 services.AddSingleton<IDocuments>(new StandInDocuments());
+                services.AddSingleton<IMailboxes>(new StandInMailboxes());
                 services.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, MessageTests.NamedSession>("test", null);
                 services.PostConfigure<Microsoft.AspNetCore.Authentication.AuthenticationOptions>(o => o.DefaultAuthenticateScheme = "test");
             });
@@ -176,6 +185,7 @@ public sealed class AdminTests(AdminTests.Factory factory) : IClassFixture<Admin
         Assert.True(site.Numbers!.Accounts >= before.Accounts + 2);
         Assert.True(site.Numbers.Active >= before.Active + 1);
         Assert.Equal([("database", "ok"), ("directory", "ok"), ("documents", "ok")], site.Checks.Select(c => (c.Name, c.State)));
+        Assert.Equal([new("hello@example.com", "ok", 3), new("shut@example.com", "refused", null)], site.Mailboxes);
         var archive = Assert.Single(site.Jobs, j => j.Name == "keep-archive");
         Assert.Equal("InvalidOperationException: Not today.", archive.Failure);
         Assert.NotNull(archive.SucceededAt);
@@ -252,6 +262,19 @@ public sealed class AdminTests(AdminTests.Factory factory) : IClassFixture<Admin
         await Assert.ThrowsAsync<DirectoryRefusedException>(() => Graph(new Answers(_ => (HttpStatusCode.Forbidden, "{}"))).ListAsync(Ct));
         await Assert.ThrowsAsync<HttpRequestException>(() => Graph(new Answers(_ => (HttpStatusCode.ServiceUnavailable, "{}"))).ListAsync(Ct));
         Assert.Null(await Graph(new Answers(request => request.RequestUri!.ToString().Contains("appRole") ? (HttpStatusCode.OK, """{"value":[]}""") : (HttpStatusCode.NotFound, "{}"))).FindAsync(Guid.NewGuid(), Ct));
+    }
+
+    [Fact]
+    public async Task A_mailbox_is_asked_for_its_count_and_nothing_else()
+    {
+        static GraphMailboxes Mail(Answers answers) => new(new HttpClient(answers), new MailOptions { Mailboxes = ["hello@example.com"] }, new NoCredential());
+        var answers = new Answers(_ => (HttpStatusCode.OK, """{"id":"x","unreadItemCount":3}"""));
+
+        Assert.Equal(3, await Mail(answers).UnreadAsync("hello@example.com", Ct));
+
+        Assert.EndsWith("/mailFolders/inbox?$select=unreadItemCount", Assert.Single(answers.Asked));
+        await Assert.ThrowsAsync<MailRefusedException>(() => Mail(new Answers(_ => (HttpStatusCode.Forbidden, "{}"))).UnreadAsync("hello@example.com", Ct));
+        await Assert.ThrowsAsync<HttpRequestException>(() => Mail(new Answers(_ => (HttpStatusCode.ServiceUnavailable, "{}"))).UnreadAsync("hello@example.com", Ct));
     }
 
     [Fact]

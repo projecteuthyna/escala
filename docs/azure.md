@@ -197,7 +197,7 @@ pages and everything under `/api/admin` are not found. The service's side is
 
 | Page | What is there |
 |---|---|
-| `/admin` | Whether the site is working, what is waiting for an admin, how many people there are, the pages opened, and the recurring jobs. |
+| `/admin` | Whether the site is working, what is waiting for an admin, unread mail among it, how many people there are, the pages opened, and the recurring jobs. |
 | `/admin/people` | Everyone with an account in the sign-in tenant or a membership here, in one list. |
 | `/admin/people/<account id>` | What Entra keeps of someone beside what the site keeps. A request to join is answered here, and a membership given or ended. |
 | `/admin/invitations` | Invitation codes, and the links members pass to neighbors. Either can be canceled. `/admin` says so when a member's link brings in more than ten people in a day, and nothing is stopped by it. |
@@ -219,6 +219,15 @@ not in it.
 Sign-ins are counted from the same logs: those that came back from the sign-in
 tenant, and those of them that ended on `/sign-in-unfinished`. Three in a day
 that didn't finish, with none that did, is shown as something wrong.
+
+Unread mail is counted in the shared mailboxes behind the addresses the site
+gives out, which `Mail:Mailboxes` in `src/Escala/appsettings.json` lists. When
+`/admin` is opened the service asks Microsoft Graph, as `mi-escala`, for each
+inbox's own count of unread messages, and for nothing about a message. An
+address with unread mail is under what is waiting, and leads to its mailbox in
+Outlook, which opens for whoever has been given it. A mailbox that can't be
+read is shown as something wrong. To add one, allow `mi-escala` to read it and
+add its address to the list.
 
 A recurring job is a loop inside the service. Each run is noted in `job_runs`,
 one row for each job, with when it last started, finished and worked, and what

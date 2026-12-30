@@ -22,7 +22,7 @@ public sealed record Check(string Name, string State, long Ms);
 /// <summary>How many people there are. What comes from the directory is null when it can't be read.</summary>
 public sealed record Numbers(int? Accounts, int? NewAccounts, int Members, int NewMembers, int? Active);
 
-public sealed record SiteStanding(string Version, DateTimeOffset RunningSince, Check[] Checks, JobStanding[] Jobs, Pending? Pending, BusyLink[] BusyLinks, Numbers? Numbers);
+public sealed record SiteStanding(string Version, DateTimeOffset RunningSince, Check[] Checks, JobStanding[] Jobs, Pending? Pending, BusyLink[] BusyLinks, Numbers? Numbers, MailboxStanding[] Mailboxes);
 
 /// <summary>The traffic, and whether the logs could be read: "ok", "refused" or "down".</summary>
 public sealed record TrafficRead(string State, Traffic? Traffic);
@@ -86,6 +86,12 @@ public static class AdminEndpoints
             var documents = context.RequestServices.GetService<IDocuments>() is { } kept
                 ? ReadAsync(context, () => kept.ReadAsync("site/policies/index.json", cancellationToken))
                 : null;
+            var mail = context.RequestServices.GetService<IMailboxes>();
+            var mailboxes = Task.WhenAll((mail?.Addresses ?? []).Select(async address =>
+            {
+                var (state, unread, _) = await ReadAsync(context, async () => (int?)await mail!.UnreadAsync(address, cancellationToken));
+                return new MailboxStanding(address, state, unread);
+            }));
             var database = await ReadAsync(context, async () => (
                 Pending: await store.PendingAsync(cancellationToken),
                 BusyLinks: await store.BusyLinksAsync(cancellationToken),
@@ -109,7 +115,7 @@ public static class AdminEndpoints
                 var active = directoryRead.Value?.Where(a => a.LastSignInAt > since).Select(a => a.Id).Union(database.Value.Wrote).Count();
                 numbers = new(directoryRead.Value?.Length, directoryRead.Value?.Count(a => a.CreatedAt > since), members.Length, members.Count(m => m.MemberAt > since), active);
             }
-            return new SiteStanding(version, runningSince, [.. checks], database.State == "ok" ? database.Value.Jobs : [], database.State == "ok" ? database.Value.Pending : null, database.State == "ok" ? database.Value.BusyLinks : [], numbers);
+            return new SiteStanding(version, runningSince, [.. checks], database.State == "ok" ? database.Value.Jobs : [], database.State == "ok" ? database.Value.Pending : null, database.State == "ok" ? database.Value.BusyLinks : [], numbers, await mailboxes);
         });
 
         admin.MapGet("/traffic", async (HttpContext context, CancellationToken cancellationToken) =>
@@ -135,7 +141,7 @@ public static class AdminEndpoints
         catch (Exception error) when (!context.RequestAborted.IsCancellationRequested)
         {
             context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(AdminEndpoints)).LogWarning(error, "Something the admin pages show couldn't be read.");
-            return (error is DirectoryRefusedException or LogsRefusedException or Azure.RequestFailedException { Status: 403 } ? "refused" : "down", default, watch.ElapsedMilliseconds);
+            return (error is DirectoryRefusedException or LogsRefusedException or MailRefusedException or Azure.RequestFailedException { Status: 403 } ? "refused" : "down", default, watch.ElapsedMilliseconds);
         }
     }
 }
