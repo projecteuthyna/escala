@@ -21,6 +21,7 @@ public sealed class GovernanceTests(GovernanceTests.Factory factory) : IClassFix
         public Dictionary<string, string> Kept { get; } = new()
         {
             ["site/roles/board.md"] = "# The Board\n\nA made-up page about a board.\n",
+            ["site/how-it-works.json"] = "{\"title\":\"A made-up club belongs to its members.\",\"sections\":[]}",
             ["site/bylaws.html"] = "<article data-title=\"Made-up Bylaws\"><p>One made-up provision.</p></article>",
             ["site/policies/index.json"] = "{\"rules\":[{\"slug\":\"kites\",\"name\":\"Kites\",\"blurb\":\"A made-up rule about kites.\"}]}",
             ["site/policies/kites.html"] = "<article data-title=\"Kite Policy\"><p>No kites in the lobby.</p></article>",
@@ -98,6 +99,15 @@ public sealed class GovernanceTests(GovernanceTests.Factory factory) : IClassFix
 
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal("{\"rules\":[{\"slug\":\"kites\",\"name\":\"Kites\",\"blurb\":\"A made-up rule about kites.\"}]}", await response.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Anyone_reads_how_it_works_as_it_is_kept()
+    {
+        var response = await Browser(null).GetAsync("/api/governance/how-it-works", Ct);
+
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("{\"title\":\"A made-up club belongs to its members.\",\"sections\":[]}", await response.Content.ReadAsStringAsync(Ct));
     }
 
     [Theory]

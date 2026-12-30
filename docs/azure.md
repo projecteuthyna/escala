@@ -267,6 +267,7 @@ address is in `src/Escala/appsettings.json`.
 
 | Page | Blob |
 |---|---|
+| `/governance/how-it-works` | `site/how-it-works.json` |
 | `/governance/your-part` | `site/roles/your-part.md` |
 | `/governance/association` | `site/roles/association.md` |
 | `/governance/board` | `site/roles/board.md` |
@@ -294,6 +295,12 @@ there is none. Anyone may know what a date is, when it is, its `line`, and
 whether its agenda, a way to join on Zoom and its minutes are there. The rest
 is sent to members only. The dates are kept through
 [the connector](#the-connector).
+
+`site/how-it-works.json` is the section's overview: `{"title", "lead",
+"sections": [{"id", "title", "note", "href", "link", "briefs": [{"label",
+"title", "about", "href", "link"}]}]}`. `href` is a page under `/governance/`
+or an `https` address, and `link` is the words on the way to it; a section or
+a brief may have neither. A section or a brief that isn't whole is left out.
 
 Our own pages, the ones under `site/roles/`, are Markdown, and a page's first
 heading is its title.
