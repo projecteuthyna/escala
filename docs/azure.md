@@ -9,7 +9,7 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
 |---|---|
 | Container App `escala` | In the social service's Container Apps environment, `euthyna-social-env` (which is in `rg-euthyna-social` and logs to `log-euthyna-social`). Two containers in each replica, set by the deploy: `web`, the site's server, on port 8080; and `escala`, the .NET service, on localhost port 8081, which only `web` can reach. `web` isn't sent requests until its `/healthz` says the service beside it is answering. External ingress on port 8080, at `insideescala.com`, at two other names that send people on to it, and at its own address, `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io`; see [The address](#the-address). 0.25 vCPU and 0.5 GiB for each container. One replica, running all the time, so no request waits for one to start; the deploy sets this each time. `mi-escala` is attached, and its client ID is in the `escala` container's `AZURE_CLIENT_ID` environment variable. Its other settings are under [Sign-in](#sign-in). |
 | Database `escala` | On the social service's Postgres Flexible Server, `euthyna-social-pg` (`rg-euthyna-social`; Postgres 17, Entra sign-in only, the firewall admits Azure services). A separate database from `social`. The app makes its own tables when it starts (`src/Escala/Storage/Database.cs`); so far that is `session_keys`. The extension `vector` is allowed on the server and was made in this database by an administrator, since `mi-escala` can't make one. |
-| Storage account `escalaapp` | Standard LRS. Shared keys disabled, no public blob access. Container `documents`, for documents the app may make available to signed-in users. The site reads what is under `site/` and `archive/`; see [Governance](#governance) and [The archive](#the-archive). |
+| Storage account `escalaapp` | Standard LRS. Shared keys disabled, no public blob access. Container `documents`, for documents the app may make available to signed-in users. The site reads what is under `site/` and `archive/`; see [Governance](#governance) and [The archive](#the-archive). Container `record`, which is private: the site reads only the PDFs a story in [News](#news) names. |
 | Key Vault `kv-escala` | Role-based access. Holds the secret `escala-client-secret` and the RSA key `escala-session-keys`. |
 | Azure AI account `search-escala` | In West US 3. Keys disabled. One deployment, `text-embedding-3-large`, as Data Zone Standard, so what it is sent is processed in the United States, at 150,000 tokens a minute. See [The archive](#the-archive). |
 | Managed identity `mi-escala` | For the running service. Client ID `be5c78a7-9653-4cb3-8617-3d15d1808f1f`. |
@@ -340,6 +340,28 @@ the passages closest in meaning and those with the same words. When the model
 doesn't answer, the words alone are looked for, and the page says so. The site
 keeps no record of what is searched for.
 
+## News
+
+The stories in News are for members. `GET /api/news` lists them, the newest
+first, and `GET /api/news/{slug}` returns one. To anyone else both are not
+found, and the pages show the way in.
+
+A story is a row in `stories`: its day, who it is from, a glyph, a headline, a
+line, and its pieces, as JSON. A piece is a text, a letter, dates, a schedule
+or contacts (`src/Escala/News/Stories.cs`). It holds what the story says and
+nothing of how it looks: the site lays a story out from the pieces it has, for
+the screen it is on (`src/web/src/app/news/StoryPage.tsx`). Each time a story
+is changed, what it was before is kept in `story_versions`.
+
+A new story is a draft. Only a member who is an admin sees a draft, and it says
+that it is one. Stories are written, published and taken back through
+[the connector](#the-connector).
+
+A story can name PDFs in the `record` container, which nobody reads from
+directly: the service hands out a PDF that a story names to the people who can
+read that story, at `/api/news/{slug}/documents/{number}`. `Documents:RecordContainer`
+names the container.
+
 ## The home page
 
 The question the home page asks is a survey of one question, in `surveys` with
@@ -352,8 +374,8 @@ today in, and leaves the part out when there is none. Both are kept through
 ## The connector
 
 The service has an MCP server at `/mcp`, for the people and agents who keep
-what changes often on the site: the dates in Governance, what is good to know,
-and the home page's question. Its tools and what it tells an agent are in
+what changes often on the site: the stories in News, the dates in Governance,
+what is good to know, and the home page's question. Its tools and what it tells an agent are in
 `src/Escala/Connector`. It is stateless, and speaks Streamable HTTP.
 
 A caller needs an Entra ID token carrying the app role `Content.Write` on the

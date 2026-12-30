@@ -31,6 +31,9 @@ function clock(now: Date): { day: string; minutes: number } {
   return { day: `${part.year}-${part.month}-${part.day}`, minutes: Number(part.hour) * 60 + Number(part.minute) };
 }
 
+/** The day it is in Seattle, as '2027-01-12'. */
+export const todayOf = (now: Date): string => clock(now).day;
+
 export function stageOf({ date, kind, time }: Pick<Listed, 'date' | 'kind' | 'time'>, now: Date): Stage {
   const { day, minutes } = clock(now);
   if (date !== day) return date < day ? 'over' : 'before';

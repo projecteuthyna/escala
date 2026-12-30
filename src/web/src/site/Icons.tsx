@@ -24,3 +24,20 @@ export const IconLightbulb = ({ size }: { size?: number }) => (
     <path d="M10 22h4" />
   </Glyph>
 );
+
+export const IconStairs = ({ size }: { size?: number }) => <Glyph size={size}><path d="M3 20h5v-5h5v-5h5V5h3" /></Glyph>;
+
+export const IconTrash = ({ size }: { size?: number }) => (
+  <Glyph size={size}>
+    <path d="M3 6h18" />
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+  </Glyph>
+);
+
+export const IconDocument = ({ size }: { size?: number }) => (
+  <Glyph size={size}>
+    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+    <path d="M14 2v6h6" />
+  </Glyph>
+);
