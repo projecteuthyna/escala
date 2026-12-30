@@ -686,6 +686,7 @@ button.inv-who:hover { text-decoration: underline; }
 .story-letter { display: grid; gap: var(--space-8); }
 .paper { padding: var(--space-10) var(--space-12) var(--space-12); background: var(--surface-raised); box-shadow: var(--shadow-md); }
 .paper > p { margin: 0 0 var(--space-4); font: var(--font-body-serif); color: var(--text-body); text-wrap: pretty; overflow-wrap: anywhere; }
+.paper > h3 { margin: var(--space-8) 0 var(--space-3); }
 .paper > .paper-signed { margin: var(--space-6) 0 0; }
 .paper-signed span { display: block; }
 .paper-head { margin-bottom: var(--space-8); }

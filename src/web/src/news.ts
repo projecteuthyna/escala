@@ -15,7 +15,7 @@ export interface OnDuty { on: string; names: string[] }
 
 export type Piece =
   | { kind: 'text'; title?: string; words: string[]; contacts?: Contact[] }
-  | { kind: 'letter'; words: string[]; signed?: string[] }
+  | { kind: 'letter'; words: string[]; headings?: string[]; signed?: string[] }
   | { kind: 'dates'; title: string; dates: Dated[] }
   | { kind: 'schedule'; title: string; days: OnDuty[] }
   | { kind: 'contacts'; title: string; contacts: Contact[] };
@@ -30,6 +30,9 @@ export const partsToList = (titles: readonly string[]): readonly string[] => (ti
 
 export const storyHref = (slug: string): string => `${NEWS_HREF}/${slug}`;
 export const documentHref = (slug: string, at: number): string => `/api${storyHref(slug)}/documents/${at}`;
+/** A paragraph with the email addresses in it apart from the rest, which come at the odd places. */
+export const byAddress = (words: string): string[] => words.split(/([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/);
+
 /** A part's name in an address: 'Stairwell access' is stairwell-access. */
 export const partId = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'part';
 

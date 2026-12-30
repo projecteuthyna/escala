@@ -168,8 +168,11 @@ public sealed class NewsTests(NewsTests.Factory factory) : IClassFixture<NewsTes
         Assert.Equal((day.AddDays(6), "3 to 5 PM"), (kept[1].Dates![1].Until, kept[1].Dates![0].Time));
         Assert.Equal(["Ada", "Grace"], kept[2].Days![0].Names);
 
-        await tools.SaveStoryAsync(slug, pieces: [new("letter", Words: ["Dear neighbors,", "Kites are here."], Signed: ["Sincerely,", "Ada"])], cancellationToken: Ct);
-        Assert.Equal(["Sincerely,", "Ada"], Assert.Single((await tools.StoryAsync(slug, Ct)).Pieces).Signed!);
+        await tools.SaveStoryAsync(slug, pieces: [new("letter", Words: ["Dear neighbors,", " Where ", "Kites are here."], Signed: ["Sincerely,", "Ada"], Headings: ["Where"])], cancellationToken: Ct);
+        var letter = Assert.Single((await tools.StoryAsync(slug, Ct)).Pieces);
+        Assert.Equal(["Sincerely,", "Ada"], letter.Signed!);
+        Assert.Equal(["Where"], letter.Headings!);
+        Assert.Equal("Where", letter.Words![1]);
     }
 
     [Fact]
@@ -191,6 +194,8 @@ public sealed class NewsTests(NewsTests.Factory factory) : IClassFixture<NewsTes
         await Refused(pieces: [new("text", "No words")]);
         await Refused(pieces: [new("text", Words: [" "])]);
         await Refused(pieces: [new("text", Words: ["Kites."], Signed: ["Ada"])]);
+        await Refused(pieces: [new("letter", Words: ["Kites."], Headings: ["Strings"])]);
+        await Refused(pieces: [new("text", Words: ["Kites."], Headings: ["Kites."])]);
         await Refused(pieces: [new("letter", Words: ["One."]), new("letter", Words: ["Two."])]);
         await Refused(pieces: [new("dates", "Backwards", Dates: [new(new(2031, 5, 6), "Kites", Until: new(2031, 5, 5))])]);
         await Refused(pieces: [new("dates", "Elsewhere", Dates: [new(new(2031, 5, 6), "Kites", Page: "https://example.com")])]);

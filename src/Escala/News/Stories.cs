@@ -20,11 +20,12 @@ public sealed record OnDuty(DateOnly On, string[] Names);
 
 /// <summary>
 /// One piece of a story. What it says and not how it looks, which is the page's to decide for the screen it is on.
-/// Words are paragraphs of plain text. Which of the others a piece has goes by its kind.
+/// Words are paragraphs of plain text, and a letter's `Headings` are those of them that head what follows.
+/// Which of the others a piece has goes by its kind.
 /// </summary>
 public sealed record Piece(
     string Kind, string? Title = null, string[]? Words = null, string[]? Signed = null,
-    Contact[]? Contacts = null, Dated[]? Dates = null, OnDuty[]? Days = null);
+    Contact[]? Contacts = null, Dated[]? Dates = null, OnDuty[]? Days = null, string[]? Headings = null);
 
 /// <summary>A document that goes with a story: a PDF, by its path in the record.</summary>
 public sealed record Attached(string Name, string File);
@@ -42,7 +43,7 @@ public static class PieceKinds
     /// <summary>Words, under a title or not, and whom to write to where they say so.</summary>
     public const string Text = "text";
 
-    /// <summary>A letter on the Escala letterhead, from its greeting to its signature.</summary>
+    /// <summary>A letter shown on the Escala letterhead, from its greeting to its signature.</summary>
     public const string Letter = "letter";
     public const string Dates = "dates";
     public const string Schedule = "schedule";
@@ -134,6 +135,7 @@ public static partial class StoryRules
             ("contacts", piece.Contacts is { Length: > 0 }, [PieceKinds.Text, PieceKinds.Contacts]),
             ("dates", piece.Dates is { Length: > 0 }, [PieceKinds.Dates]),
             ("days", piece.Days is { Length: > 0 }, [PieceKinds.Schedule]),
+            ("headings", piece.Headings is { Length: > 0 }, [PieceKinds.Letter]),
         ];
         if (has.FirstOrDefault(h => h.Given && !h.Kinds.Contains(piece.Kind)).Name is { } stray)
         {
@@ -145,7 +147,8 @@ public static partial class StoryRules
                 return has[0].Given ? null : "a text has words.";
             case PieceKinds.Letter:
                 return !has[0].Given || piece.Title is not null ? "a letter has words, and no title of its own."
-                    : piece.Signed is { } signed && (signed.Length > 6 || signed.Any(s => !Said(s, Short))) ? $"signed is at most 6 lines of at most {Short} characters." : null;
+                    : piece.Signed is { } signed && (signed.Length > 6 || signed.Any(s => !Said(s, Short))) ? $"signed is at most 6 lines of at most {Short} characters."
+                    : piece.Headings?.Any(h => !Said(h, Short) || !piece.Words!.Contains(h)) == true ? $"each of headings is one of the letter's words, exactly, and at most {Short} characters." : null;
             case PieceKinds.Dates:
                 return piece.Title is null || !has[3].Given || piece.Dates!.Length > Most ? $"dates has a title and 1 to {Most} dates."
                     : piece.Dates.Any(d => !Said(d.Title, Short) || Over(d.Time, Short) || Over(d.Place, Short) || Over(d.Note, 600) || d.Until < d.On) ? "each date has a title, and an until that is not before it."

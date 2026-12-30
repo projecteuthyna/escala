@@ -6,7 +6,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Scrollwork } from '../../../design/components/index.js';
 import { monthOf } from '../../meetings';
-import { type Contact, type Dated, type Piece, type Story, detailOf, documentHref, outOn, partId, partsToList, sorted, sourceOf, whenOf } from '../../news';
+import { type Contact, type Dated, type Piece, type Story, byAddress, detailOf, documentHref, outOn, partId, partsToList, sorted, sourceOf, whenOf } from '../../news';
 import { IconDocument } from '../../site/Icons';
 import { Schedule } from './Schedule';
 
@@ -25,6 +25,9 @@ const Contacts = ({ contacts }: { contacts: Contact[] }) => (
     ))}
   </ul>
 );
+
+/** A paragraph as it was written, with an email address to press where there is one. */
+const Said = ({ words }: { words: string }) => <p>{byAddress(words).map((each, at) => (at % 2 ? <a key={at} href={`mailto:${each}`}>{each}</a> : each))}</p>;
 
 const Name = ({ each }: { each: Dated }) => (each.page ? <Link prefetch={false} href={each.page}>{each.title}</Link> : <>{each.title}</>);
 
@@ -63,7 +66,7 @@ function body(piece: Piece, today: string): ReactNode {
     case 'dates': return piece.dates.some((each) => each.until) ? <Runs dates={piece.dates} today={today} /> : <Days dates={piece.dates} today={today} />;
     case 'schedule': return <Schedule days={piece.days} today={today} />;
     case 'contacts': return <Contacts contacts={piece.contacts} />;
-    default: return <>{piece.words.map((each, at) => <p key={at}>{each}</p>)}{piece.kind === 'text' && piece.contacts ? <Contacts contacts={piece.contacts} /> : null}</>;
+    default: return <>{piece.words.map((each, at) => <Said key={at} words={each} />)}{piece.kind === 'text' && piece.contacts ? <Contacts contacts={piece.contacts} /> : null}</>;
   }
 }
 
@@ -74,7 +77,7 @@ const Part = ({ piece, today }: { piece: Exclude<Piece, Of<'letter'>>; today: st
 const Letter = ({ letter }: { letter: Of<'letter'> }) => (
   <article className="paper" aria-label="The letter">
     <Scrollwork className="paper-head" width={156}><p>Escala</p></Scrollwork>
-    {letter.words.map((each, at) => <p key={at}>{each}</p>)}
+    {letter.words.map((each, at) => (letter.headings?.includes(each) ? <h3 key={at}>{each}</h3> : <Said key={at} words={each} />))}
     {letter.signed ? <p className="paper-signed">{letter.signed.map((each, at) => <span key={at}>{each}</span>)}</p> : null}
   </article>
 );

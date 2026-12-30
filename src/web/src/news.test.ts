@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { type Dated, dayIn, daysOn, detailOf, namesOf, openOn, outOn, partId, partsToList, sorted, whenOf } from './news';
+import { type Dated, byAddress, dayIn, daysOn, detailOf, namesOf, openOn, outOn, partId, partsToList, sorted, whenOf } from './news';
 
 // Made-up things with dates, read on one made-up day.
 const today = '2031-05-06';
@@ -37,4 +37,9 @@ test('only a story with many parts lists them', () => {
   expect(partsToList(['One', 'Two', 'Three'])).toEqual([]);
   expect(partsToList(['One', 'Two', 'Three', 'Four'])).toHaveLength(4);
   expect([partId('Stairs & such'), partId('!')]).toEqual(['stairs-such', 'part']);
+});
+
+test('an email address in a paragraph stands apart, without the full stop after it', () => {
+  expect(byAddress('Write to ada.l@kites.example.com.')).toEqual(['Write to ', 'ada.l@kites.example.com', '.']);
+  expect(byAddress('Kites @ 5 PM')).toEqual(['Kites @ 5 PM']);
 });

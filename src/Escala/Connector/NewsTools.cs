@@ -38,13 +38,13 @@ public sealed class NewsTools(StoryStore stories, IServiceProvider services)
     public async Task<StoryKept> SaveStoryAsync(
         [Description("A short name for it, which is its address: lower-case letters, digits and hyphens, such as 'newsletter-2031-05'. It can't be changed later.")] string slug,
         [Description("The day it came out in Seattle, as 2031-05-06. For something management sent, the day they sent it. A new story needs it.")] string? day = null,
-        [Description("The headline: what happened or what to do, in a few plain words. A new story needs it. 'Bring your fob to the stairs.'")] string? headline = null,
-        [Description("A sentence or two under the headline, which the list of stories shows too. A story with several titled pieces, such as a newsletter, needs none: the list shows its titles.")] string? line = null,
+        [Description("The headline: what happened, reported in a few plain words. A new story needs it. 'Management will close the roof garden for repairs.'")] string? headline = null,
+        [Description("A sentence or two under the headline that report what the notice says, which the list of stories shows too. A story with several titled pieces, such as a newsletter, needs none: the list shows its titles.")] string? line = null,
         [Description("The glyph beside it in the list: bell, calendar, car, clock, concierge, key, landmark, mail, newspaper, package, person, people, stairs, trash, warning, wine or wrench. A new story has mail unless this says otherwise.")] string? glyph = null,
         [Description(
             "What the story says, in order. Each has a kind. " +
             "text: words, with a title or not, and contacts where the words say whom to write to. " +
-            "letter: a notice that came on the Escala letterhead, whole: words from the greeting to the last paragraph, and signed, the lines of the closing and signature. " +
+            "letter: a notice shown on the Escala letterhead, whole: words from the greeting to the last paragraph, signed, the lines of the closing and signature, and headings, those of its words that are a heading in the notice, exactly as they are in words. " +
             "dates: a title and dates, for meetings, room reservations and events. " +
             "schedule: a title and days, for who is on each day. " +
             "contacts: a title and contacts. " +
@@ -119,5 +119,6 @@ public sealed class NewsTools(StoryStore stories, IServiceProvider services)
         (p.Kind ?? "").Trim(), Words(p.Title), Some(p.Words?.Select(w => (w ?? "").Trim())), Some(p.Signed?.Select(w => (w ?? "").Trim())),
         Some(p.Contacts?.Select(c => new Contact((c.Name ?? "").Trim(), Words(c.Role), Words(c.Email), Words(c.Phone)))),
         Some(p.Dates?.Select(d => new Dated(d.On, (d.Title ?? "").Trim(), d.Until, Words(d.Time), Words(d.Place), Words(d.Note), Words(d.Page)))),
-        Some(p.Days?.Select(d => new OnDuty(d.On, [.. (d.Names ?? []).Select(n => (n ?? "").Trim())]))));
+        Some(p.Days?.Select(d => new OnDuty(d.On, [.. (d.Names ?? []).Select(n => (n ?? "").Trim())]))),
+        Some(p.Headings?.Select(h => (h ?? "").Trim())));
 }

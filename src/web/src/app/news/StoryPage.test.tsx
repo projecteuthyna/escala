@@ -58,3 +58,11 @@ test('a letter is whole, with our headline outside it, and a draft says it is on
   expect(screen.queryByRole('navigation')).toBeNull();
   expect(screen.getByText(/Only admins can see it/)).toBeTruthy();
 });
+
+test('a letter has its headings, and an email address in it can be pressed', () => {
+  render(<StoryPage today={today} story={story({ pieces: [{ kind: 'letter', words: ['Dear neighbors,', 'How to enter', 'Write to ada@example.com.'], headings: ['How to enter'] }] })} />);
+  const letter = within(screen.getByRole('article', { name: 'The letter' }));
+  expect(letter.getAllByRole('heading').map((each) => each.textContent)).toEqual(['How to enter']);
+  expect(letter.getByRole('link', { name: 'ada@example.com' }).getAttribute('href')).toBe('mailto:ada@example.com');
+  expect(letter.getByText(/^Write to/).textContent).toBe('Write to ada@example.com.');
+});

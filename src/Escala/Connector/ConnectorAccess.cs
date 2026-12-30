@@ -43,14 +43,17 @@ public static class ServerIdentity
         words and options can't be changed once it is open, since answers have been given to them; ask a new one.
 
         News: the stories are for members only, and so far they are what management sends: the newsletter, and
-        notices on the Escala letterhead. stories lists them. save_story makes a draft that only an admin sees
+        its notices to the whole building. stories lists them. save_story makes a draft that only an admin sees
         on the site; give the person you're working with its page, and publish_story once they say yes.
-        Management's words stay management's: every paragraph and every date is kept as it was written, with
-        nothing left out or put better. Only the headline and the line under it are ours, in the site's plain
-        words. What was said above about names is for our own words, so staff are named here where management
-        names them. A letter on the letterhead is one letter piece. A newsletter is a piece for each of its
-        parts: a text for what is to be read, dates for its dates, reservations and events, a schedule for the
-        concierge team, and contacts; with the PDF it was sent as in documents.
+        Our own words in a story are its headline and the line under it. They report what management did or
+        said, in the site's plain words, and never speak for management: 'Management will close the roof garden
+        for repairs.' and not 'Stay off the roof garden.' The rest is management's, and stays so: every
+        paragraph and every date is kept as it was written, with nothing left out or put better. What was said
+        above about names is for our own words about the meetings, so staff are named here where management
+        names them. A notice on the Escala letterhead is one letter piece, and one that came as a plain message
+        can be too; its form or other PDF goes in documents. A newsletter is a piece for each of its parts: a
+        text for what is to be read, dates for its dates, reservations and events, a schedule for the concierge
+        team, and contacts; with the PDF it was sent as in documents.
         """;
 
     public static Implementation Implementation(string version) => new()
