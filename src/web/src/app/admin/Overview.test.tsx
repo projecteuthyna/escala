@@ -36,3 +36,22 @@ test('one that got in is enough', async () => {
   expect(await screen.findByText(/8 sign-ins finished/)).toBeTruthy();
   expect(screen.getByText('The site is working.')).toBeTruthy();
 });
+
+test('unread mail is waiting, by address, and a mailbox with none is not', () => {
+  vi.stubGlobal('fetch', async () => Response.json({ state: 'down' }));
+  render(<Overview now="2030-01-31T20:00:00Z" site={{ ...site, mailboxes: [
+    { address: 'one@example.com', state: 'ok', unread: 1 }, { address: 'three@example.com', state: 'ok', unread: 3 }, { address: 'none@example.com', state: 'ok', unread: 0 },
+  ] }} />);
+  expect(screen.getByRole('link', { name: /^1 unread message ?one@example\.com/ }).getAttribute('href')).toBe('https://outlook.office.com/mail/one@example.com/');
+  expect(screen.getByRole('link', { name: /^3 unread messages ?three@example\.com/ })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: /none@example\.com/ })).toBeNull();
+  expect(screen.getByText('The site is working.')).toBeTruthy();
+});
+
+test('a mailbox that can’t be read is something wrong, not nothing unread', () => {
+  vi.stubGlobal('fetch', async () => Response.json({ state: 'down' }));
+  render(<Overview now="2030-01-31T20:00:00Z" site={{ ...site, mailboxes: [{ address: 'one@example.com', state: 'ok', unread: 0 }, { address: 'two@example.com', state: 'refused' }] }} />);
+  expect(screen.getByText('Something needs a look.')).toBeTruthy();
+  expect(screen.getByText('Mail to two@example.com: not allowed')).toBeTruthy();
+  expect(screen.getByText('Not allowed')).toBeTruthy();
+});

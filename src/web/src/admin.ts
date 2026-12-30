@@ -24,7 +24,9 @@ export interface Job { name: string; everyMinutes: number; startedAt?: string; f
 export interface Numbers { accounts?: number; newAccounts?: number; members: number; newMembers: number; active?: number }
 /** A member's link that brought in more people in a day than most would: whose it is, and how many. Nothing is stopped by it. */
 export interface BusyLink { by: string; joined: number }
-export interface Site { version: string; runningSince: string; checks: Check[]; jobs: Job[]; pending?: { asking: number; waiting: number; changes: number }; busyLinks?: BusyLink[]; numbers?: Numbers }
+/** The mailbox behind an address the site gives out. `unread` is absent when it couldn't be read. */
+export interface Mailbox { address: string; state: Read; unread?: number }
+export interface Site { version: string; runningSince: string; checks: Check[]; jobs: Job[]; pending?: { asking: number; waiting: number; changes: number }; busyLinks?: BusyLink[]; numbers?: Numbers; mailboxes?: Mailbox[] }
 
 export interface DayOpened { day: string; signedIn: number; notSignedIn: number }
 export interface Failed { what: string; status: number; count: number; lastAt: string }
@@ -37,6 +39,8 @@ export const ADMIN = '/admin';
 export const PEOPLE = '/admin/people';
 export const INVITATIONS = '/admin/invitations';
 export const SURVEYS = '/admin/surveys';
+/** Where a shared mailbox is read: Outlook, for whoever has been given it. */
+export const mailboxHref = (address: string): string => `https://outlook.office.com/mail/${address}/`;
 export const personHref = (id: string): string => `${PEOPLE}/${id}`;
 export const surveyHref = (slug: string): string => `${SURVEYS}/${slug}`;
 

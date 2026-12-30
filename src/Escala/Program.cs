@@ -113,6 +113,13 @@ if (logs.Workspace.Length > 0)
     builder.Services.AddSingleton<ISiteLogs>(new WorkspaceLogs(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, logs, azure));
 }
 
+// The mailboxes behind the addresses the site gives out, which the admin pages count unread mail in.
+var mail = builder.Configuration.GetSection("Mail").Get<MailOptions>() ?? new();
+if (mail.Mailboxes.Length > 0)
+{
+    builder.Services.AddSingleton<IMailboxes>(new GraphMailboxes(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, mail, azure));
+}
+
 // The connector: what Claude and other agents keep the site's changing parts
 // through. Stateless, so any copy of the service answers any request.
 var connector = builder.Configuration.GetSection("Connector").Get<ConnectorOptions>() ?? new();

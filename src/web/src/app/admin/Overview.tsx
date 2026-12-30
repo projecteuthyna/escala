@@ -6,7 +6,7 @@
 
 import Link from 'next/link';
 import { type ReactNode, useEffect, useState } from 'react';
-import { CHECKS, type Health, INVITATIONS, JOBS, PARTS, PEOPLE, type Site, type TrafficRead, jobSays, nobodyGetsIn, seattleDay } from '../../admin';
+import { CHECKS, type Health, INVITATIONS, JOBS, PARTS, PEOPLE, type Site, type TrafficRead, jobSays, mailboxHref, nobodyGetsIn, seattleDay } from '../../admin';
 import { read } from '../../api';
 import { List, Row } from '../../../design/components/index.js';
 import { count, moment } from '../../site/results';
@@ -80,12 +80,16 @@ export function Overview({ site, now: at }: { site: Site | null; now: string }) 
   }
   const now = new Date(at);
   const jobs = site.jobs.map((job) => ({ job, ...jobSays(job, now, site.runningSince) }));
+  const { pending, numbers, busyLinks = [], mailboxes = [] } = site;
+  const unread = mailboxes.flatMap(({ address, unread: n = 0 }) => (n > 0 ? [{ address, n }] : []));
+  const shut = mailboxes.filter((m) => m.state !== 'ok');
+  const mail = shut.find((m) => m.state === 'refused') ?? shut[0];
   const wrong = [
     ...site.checks.filter((c) => c.state !== 'ok').map((c) => `${CHECKS[c.name].name}: ${STATES[c.state][1].toLowerCase()}`),
+    ...shut.map((m) => `Mail to ${m.address}: ${STATES[m.state][1].toLowerCase()}`),
     ...jobs.filter((j) => j.health === 'bad').map((j) => `${JOBS[j.job.name]?.name ?? j.job.name}: ${j.says.toLowerCase()}`),
     ...(traffic?.traffic && nobodyGetsIn(traffic.traffic.signIns) ? [`Signing in: ${traffic.traffic.signIns.unfinishedLately} didn’t finish in the last day, and none did`] : []),
   ];
-  const { pending, numbers, busyLinks = [] } = site;
   const waiting = pending ? [
     ...(pending.asking > 0 ? [`${count(pending.asking, 'person is', 'people are')} asking to join`] : []),
     ...(pending.waiting > 0 ? [`${count(pending.waiting, 'code hasn’t', 'codes haven’t')} been entered`] : []),
@@ -99,9 +103,10 @@ export function Overview({ site, now: at }: { site: Site | null; now: string }) 
         {wrong.length > 0 ? <p className="adm-wrong">{wrong.join(' · ')}</p> : null}
       </header>
 
-      {waiting.length + busyLinks.length > 0 ? (
+      {waiting.length + busyLinks.length + unread.length > 0 ? (
         <List card label="Waiting for you">
           {busyLinks.map((each, at) => <Row key={`link ${at}`} wrap title={`${each.joined} people joined with ${each.by ? `${each.by}’s` : 'one neighbor’s'} invitation in a day`} line="It still works. Cancel it if it got into the wrong hands." go href={INVITATIONS} />)}
+          {unread.map(({ address, n }) => <Row key={address} title={count(n, 'unread message', 'unread messages')} line={`${address}, in Outlook`} go href={mailboxHref(address)} />)}
           {waiting.map((what) => <Row key={what} title={what} go href={PEOPLE} />)}
         </List>
       ) : null}
@@ -130,6 +135,11 @@ export function Overview({ site, now: at }: { site: Site | null; now: string }) 
                 <State health={STATES[c.state][0]}>{STATES[c.state][1]}</State>
               </Row>
             ))}
+            {mailboxes.length > 0 ? (
+              <Row title="Mail" line={(shut.length > 0 ? shut : mailboxes).map((m) => m.address).join(', ')}>
+                <State health={STATES[mail?.state ?? 'ok'][0]}>{STATES[mail?.state ?? 'ok'][1]}</State>
+              </Row>
+            ) : null}
           </List>
           <List card label="Recurring jobs" level={3}>
             {jobs.map(({ job, health, says }) => (
