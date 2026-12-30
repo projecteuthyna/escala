@@ -10,6 +10,7 @@ import { Door } from '../../../site/Door';
 import { Page } from '../../../site/Page';
 import { GovernanceBand } from '../GovernanceBand';
 import { theMeetings } from '../OneDate';
+import { Blocked, Papers } from '../Papers';
 
 type Props = { searchParams: Promise<{ q?: string | string[]; year?: string | string[] }> };
 
@@ -36,17 +37,14 @@ const Meetings = ({ papers, year }: { papers: Paper[]; year: string }) => (
   <section>
     <h3 className="arc-title">Meetings</h3>
     <Pills className="arc-years" label="Year">{yearsOf(papers).map((each) => <Pill key={each} href={yearHref(each)} current={each === year}>{each}</Pill>)}</Pills>
+    <Blocked papers={papers.filter((each) => each.date.startsWith(`${year}-`))} />
     <ul className="arc-meetings">
       {meetingsIn(papers, year).map((held) => (
         <li key={`${held.date} ${held.kind}`}>
           <span className="arc-day">{shortDay(held.date)}</span>
           <div>
             <h4>{meetingName(held.kind)}</h4>
-            <ul className="arc-papers">
-              {held.papers.map((paper) => (
-                <li key={paper.id}><a href={paperHref(paper.id)} target="_blank" rel="noreferrer" aria-label={`${paper.title}, ${meetingName(held.kind)}, ${fullDay(held.date)}`}>{paper.title}</a></li>
-              ))}
-            </ul>
+            <Papers papers={held.papers} />
           </div>
         </li>
       ))}

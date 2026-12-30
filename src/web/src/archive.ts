@@ -4,8 +4,8 @@
 /** The kinds of meeting documents are from, and the governing documents. */
 export type From = 'board' | 'special' | 'organizational' | 'annual' | 'budget' | 'governing';
 
-/** A meeting's document. */
-export interface Paper { id: string; title: string; date: string; kind: From }
+/** A meeting's document. One that is `blocked` is listed and can't be opened. */
+export interface Paper { id: string; title: string; date: string; kind: From; blocked?: boolean }
 
 /** A passage a search found. A meeting's has a date; a governing document's has the address it is at. */
 export interface Found { document: string; title: string; date?: string; kind: From; href?: string; page?: number; heading?: string; body: string }

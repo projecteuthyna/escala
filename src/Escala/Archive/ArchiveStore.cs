@@ -6,9 +6,10 @@ namespace Escala.Archive;
 
 /// <summary>
 /// A document in the archive. A meeting's has the day and the kind of meeting,
-/// and is a file. One the Association is governed by has the page it is on.
+/// and is a file. One the Association is governed by has the page it is on. One
+/// that is blocked is listed, and can't be opened or searched.
 /// </summary>
-public sealed record Document(string Id, string Title, DateOnly? Date, string Kind, string? Href = null);
+public sealed record Document(string Id, string Title, DateOnly? Date, string Kind, string? Href = null, bool Blocked = false);
 
 /// <summary>A passage that answers a search, and the document it is in.</summary>
 public sealed record Found(string Document, string Title, DateOnly? Date, string Kind, string? Href, int? Page, string? Heading, string Body);
@@ -30,22 +31,38 @@ public sealed class ArchiveStore(NpgsqlDataSource database)
     public async Task<Document[]> MeetingsAsync(CancellationToken cancellationToken)
     {
         await using var command = database.CreateCommand(
-            "select id, title, held_on, kind, href from archive_documents where held_on is not null order by held_on desc, kind, place");
+            "select id, title, held_on, kind, href, exists (select 1 from archive_blocked where document = id) from archive_documents where held_on is not null order by held_on desc, kind, place");
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var documents = new List<Document>();
         while (await reader.ReadAsync(cancellationToken))
         {
-            documents.Add(new(reader.GetString(0), reader.GetString(1), reader.GetFieldValue<DateOnly>(2), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4)));
+            documents.Add(new(reader.GetString(0), reader.GetString(1), reader.GetFieldValue<DateOnly>(2), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetBoolean(5)));
         }
         return [.. documents];
     }
 
-    /// <summary>Whether there is a file by this name.</summary>
+    /// <summary>Whether there is a file by this name that may be opened.</summary>
     public async Task<bool> HasFileAsync(string id, CancellationToken cancellationToken)
     {
-        await using var command = database.CreateCommand("select exists (select 1 from archive_documents where id = $1 and held_on is not null)");
+        await using var command = database.CreateCommand("select exists (select 1 from archive_documents where id = $1 and held_on is not null) and not exists (select 1 from archive_blocked where document = $1)");
         command.Parameters.AddWithValue(id);
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    /// <summary>Blocks the meetings' documents by these names, or opens them again. Returns the names there is no such document for, and changes nothing if there are any.</summary>
+    public async Task<string[]> SetBlockedAsync(string[] ids, bool blocked, CancellationToken cancellationToken)
+    {
+        var there = (await MeetingsAsync(cancellationToken)).Select(d => d.Id).ToHashSet();
+        string[] unknown = [.. ids.Where(id => !there.Contains(id))];
+        if (unknown.Length == 0)
+        {
+            await using var command = database.CreateCommand(blocked
+                ? "insert into archive_blocked (document) select distinct unnest($1) on conflict do nothing"
+                : "delete from archive_blocked where document = any($1)");
+            command.Parameters.AddWithValue(ids);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+        return unknown;
     }
 
     /// <summary>Each document there is, with the mark of what it was made from.</summary>
@@ -143,6 +160,7 @@ public sealed class ArchiveStore(NpgsqlDataSource database)
     /// asked, and then any of the words will do. One passage is given from each
     /// document, or from each part of a governing one, and what several
     /// documents say in the very same words is given once, from the newest.
+    /// Nothing is given from a document that is blocked.
     /// </summary>
     public async Task<Found[]> SearchAsync(string asked, float[]? meaning, CancellationToken cancellationToken)
     {
@@ -152,10 +170,10 @@ public sealed class ArchiveStore(NpgsqlDataSource database)
                 select case when $2::text is null then replace(plainto_tsquery('english', $1)::text, '&', '|')::tsquery else websearch_to_tsquery('english', $1) end as words
             ), near as (
                 select id, row_number() over (order by away) as at from (
-                    select id, meaning <=> $2::halfvec as away from archive_passages where $2::text is not null and meaning is not null order by away limit 80) n where away < $4
+                    select id, meaning <=> $2::halfvec as away from archive_passages where $2::text is not null and meaning is not null and document not in (select document from archive_blocked) order by away limit 80) n where away < $4
             ), saying as (
                 select id, row_number() over (order by good desc, id desc) as at from (
-                    select id, ts_rank(words, (select words from asked)) as good from archive_passages where words @@ (select words from asked) order by good desc, id desc limit 80) s
+                    select id, ts_rank(words, (select words from asked)) as good from archive_passages where words @@ (select words from asked) and document not in (select document from archive_blocked) order by good desc, id desc limit 80) s
             ), scored as (
                 select id, coalesce(1.0 / (20 + near.at), 0) + coalesce(0.5 / (20 + saying.at), 0) as score from near full join saying using (id)
             ), best as (

@@ -316,6 +316,13 @@ is in the list.
 been, by year, and a search of them and the governing documents. A meeting's
 own page lists its documents too. The files are shown as they are.
 
+A document found to have sensitive data in it can be blocked, with
+`block_records` on [the connector](#the-connector), and opened again with
+`unblock_records`. A blocked one stays in the list, with a line that says why
+it can't be opened and where else to ask for it. Its file isn't handed out and
+a search finds nothing in it. Which are blocked is in the table
+`archive_blocked`, and nowhere in this repository.
+
 The records are kept in the `documents` container, under `archive/`:
 
 | Blob | What it is |
@@ -375,7 +382,8 @@ today in, and leaves the part out when there is none. Both are kept through
 
 The service has an MCP server at `/mcp`, for the people and agents who keep
 what changes often on the site: the stories in News, the dates in Governance,
-what is good to know, and the home page's question. Its tools and what it tells an agent are in
+what is good to know, the home page's question, and which of the archive's
+documents are blocked. Its tools and what it tells an agent are in
 `src/Escala/Connector`. It is stateless, and speaks Streamable HTTP.
 
 A caller needs an Entra ID token carrying the app role `Content.Write` on the

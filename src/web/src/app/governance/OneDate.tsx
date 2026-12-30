@@ -7,13 +7,14 @@ import type { ReactNode } from 'react';
 import { Button, Opening, Page as Front, Sheet } from '../../../design/components/index.js';
 import { IconCalendar } from '../../../design/components/Icons.jsx';
 import type { Me } from '../../api';
-import { type Paper, paperHref, papersOf } from '../../archive';
+import { type Paper, papersOf } from '../../archive';
 import { type Item, type Listed, type Meeting, type Stage, calendarHref, dayOf, formHref, hourOf, meetingHref, nextOf, packageHref, stageOf, weekdayOf } from '../../meetings';
 import type { Mine } from '../../membership';
 import { listMeetings, listPapers, readMeeting, readMembership } from '../../server/api';
 import { Door } from '../../site/Door';
 import { Page } from '../../site/Page';
 import { GovernanceBand } from './GovernanceBand';
+import { Blocked, Papers } from './Papers';
 import { ZoomDetails } from './ZoomDetails';
 
 const Items = ({ items, past }: { items: Item[]; past: boolean }) => (
@@ -128,7 +129,7 @@ export async function OneDate({ meeting, list, me, now }: { meeting: Listed; lis
                 {part.items ? <Items items={part.items} past={past} /> : null}
               </Part>
             ))}
-            {papers.length > 0 ? <Part title="Documents"><ul className="arc-papers">{papers.map((each) => <li key={each.id}><a href={paperHref(each.id)} target="_blank" rel="noreferrer">{each.title}</a></li>)}</ul></Part> : null}
+            {papers.length > 0 ? <Part title="Documents"><Blocked papers={papers} /><Papers papers={papers} /></Part> : null}
             {seen.package && !papers.some((each) => /package/i.test(each.title)) ? <p className="meet-package"><Button shape="pill" variant="secondary" href={packageHref(date)} target="_blank" rel="noreferrer">Open the Board package</Button></p> : null}
             {seen.decided || seen.agenda.length === 0 || (past && seen.usual) ? null : (
               <Part title={past ? 'What was on the agenda' : 'On the agenda'}>

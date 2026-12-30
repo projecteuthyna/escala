@@ -18,9 +18,9 @@ public static class ServerIdentity
     /// <summary>What an agent is told when it connects, before it calls anything.</summary>
     public const string Instructions = """
         Inside Escala is the site for Escala Condominium. These tools keep the parts of it that change often:
-        the dates in Governance, what the home page says is good to know, the question the home page asks, and
-        the stories in News. All but a new story is live on insideescala.com at once, so show the person you're
-        working with the words before you keep them.
+        the dates in Governance, what the home page says is good to know, the question the home page asks, the
+        stories in News, and which of the archive's documents may be opened. All but a new story is live on
+        insideescala.com at once, so show the person you're working with the words before you keep them.
 
         Meetings: meetings lists every date with all that is kept of it. A date is a Board meeting, the annual
         meeting or the day nominations close, and is known by its day. set_meeting makes one or changes the one
@@ -54,6 +54,10 @@ public static class ServerIdentity
         can be too; its form or other PDF goes in documents. A newsletter is a piece for each of its parts: a
         text for what is to be read, dates for its dates, reservations and events, a schedule for the concierge
         team, and contacts; with the PDF it was sent as in documents.
+
+        The archive: archive_records lists the documents of the meetings there have been. One found to have
+        sensitive data in it, such as a whole bank account number, is blocked with block_records: it stays in the
+        list with a line that says why, and nobody can open or search it. unblock_records opens it again.
         """;
 
     public static Implementation Implementation(string version) => new()
