@@ -423,6 +423,11 @@ public static class Database
         alter table membership_invitations add column named boolean not null default false;
         update membership_invitations set max_uses = null, expires_on = null where made_by is not null;
         """,
+        // A note says which page it was written on; those before this were all
+        // written on the home page.
+        """
+        alter table suggestion_notes add column page text not null default '/';
+        """,
     ];
 
     /// <summary>

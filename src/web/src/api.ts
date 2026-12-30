@@ -28,7 +28,8 @@ export interface Asked { slug: string; state: State; definition: Definition; tak
 
 export interface Tally { key: string; count: number }
 export interface KeptAnswers { id: string; receivedOn: string; answers: Answers }
-export interface Note { id: string; receivedOn: string; note: string }
+/** A note, and the address of the page it was written on. */
+export interface Note { id: string; receivedOn: string; note: string; page: string }
 export interface Source { source: string; firstAt: string; lastAt: string; surveys: number; notes: number; refused: number; blocked: boolean }
 
 /** One survey's results. */

@@ -31,7 +31,7 @@ export async function forMembers(
   if (me && !mine) notFound();
   if (!me || mine?.state !== 'member') {
     return (
-      <Page me={me}>
+      <Page me={me} asks={front === MESSAGES}>
         <Band className={front === INVITE ? 'invite-band' : undefined} title={front.name} />
         <Front className="front" opening={<Opening title={front.title}>{front.line}</Opening>} aside={<Door mine={mine} path={path} title={front.door} />} />
       </Page>

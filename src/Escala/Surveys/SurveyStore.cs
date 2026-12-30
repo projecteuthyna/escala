@@ -9,7 +9,7 @@ public sealed record Survey(string Slug, string State, SurveyDefinition Definiti
 
 /// <summary>One person's answers as kept, one entry for each question. Nothing in it says who they are.</summary>
 public sealed record KeptAnswers(Guid Id, DateOnly ReceivedOn, JsonObject Answers);
-public sealed record KeptNote(Guid Id, DateOnly ReceivedOn, string Note);
+public sealed record KeptNote(Guid Id, DateOnly ReceivedOn, string Note, string Page);
 public sealed record Tally(string Key, long Count);
 
 /// <summary>How often each thing was picked in answer to one question.</summary>
@@ -201,13 +201,14 @@ public sealed class SurveyStore(NpgsqlDataSource database)
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async Task SaveNoteAsync(string note, string source, CancellationToken cancellationToken)
+    public async Task SaveNoteAsync(string note, string page, string source, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        await using (var insert = new NpgsqlCommand("insert into suggestion_notes (note) values ($1)", connection, transaction))
+        await using (var insert = new NpgsqlCommand("insert into suggestion_notes (note, page) values ($1, $2)", connection, transaction))
         {
             insert.Parameters.AddWithValue(note);
+            insert.Parameters.AddWithValue(page);
             await insert.ExecuteNonQueryAsync(cancellationToken);
         }
         await Log(connection, transaction, Note, source, "accepted", cancellationToken);
@@ -303,8 +304,8 @@ public sealed class SurveyStore(NpgsqlDataSource database)
         var counts = (await List(connection, "select survey, count(*) from survey_answers group by survey", r => (r.GetString(0), r.GetInt64(1)), cancellationToken))
             .ToDictionary(c => c.Item1, c => c.Item2);
         var notes = await List(connection,
-            "select id, received_on, note from suggestion_notes order by received_on desc, id",
-            r => new KeptNote(r.GetGuid(0), r.GetFieldValue<DateOnly>(1), r.GetString(2)), cancellationToken);
+            "select id, received_on, note, page from suggestion_notes order by received_on desc, id",
+            r => new KeptNote(r.GetGuid(0), r.GetFieldValue<DateOnly>(1), r.GetString(2), r.GetString(3)), cancellationToken);
         var sources = await List(connection,
             """
             select l.source, min(l.at), max(l.at),

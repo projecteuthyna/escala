@@ -48,7 +48,7 @@ export function SurveysView({ arrived }: { arrived: Overview | null }) {
             <Said>
               {r.notes.map((n) => (
                 <li key={n.id}>
-                  <p className="es-value--small">{day(n.receivedOn)}</p>
+                  <p className="es-value--small">{day(n.receivedOn)} · {n.page === '/' ? 'Home page' : <Link href={n.page} prefetch={false}>{n.page}</Link>}</p>
                   <p className="said-line">{n.note}</p>
                   <Act variant="quiet" act={() => change(`notes/${n.id}/remove`, 'Remove this note for good?')}>Remove</Act>
                 </li>

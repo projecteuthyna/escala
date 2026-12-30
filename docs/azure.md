@@ -241,7 +241,10 @@ The first survey was built into the site before surveys were kept this way.
 table and copies the answers it already had.
 
 A survey's answers and the suggestion box's notes are kept in the
-database with the day they came and nothing about who sent them. A list of
+database with the day they came and nothing about who sent them. A note also
+has the page it was written on: the home page's box, the box on an app that
+isn't open yet, and the line that ends other pages all put notes in the same
+place. A list of
 the accounts that have taken each survey, so none takes it twice, says
 nothing about when or what they answered. Beside them is a log: for each thing sent, the time, whether it was a survey or a
 note, whether it was kept or refused, and a name for the address it came

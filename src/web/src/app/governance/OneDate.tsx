@@ -115,7 +115,7 @@ export async function OneDate({ meeting, list, me, now }: { meeting: Listed; lis
   }
 
   return (
-    <Page me={me}>
+    <Page me={me} asks>
       <GovernanceBand list={list} now={now} open={date} />
       <Front className="front" opening={opening} aside={aside}>
         {seen ? (

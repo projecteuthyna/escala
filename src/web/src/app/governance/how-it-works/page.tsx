@@ -78,7 +78,7 @@ const LAWS: ReadonlyArray<{ when: string; name: string; about: string; href?: st
 export default async function HowItWorksPage() {
   const [me, { list, now }] = await Promise.all([whoIsHere(), theMeetings()]);
   return (
-    <Page me={me}>
+    <Page me={me} asks>
       <GovernanceBand list={list} now={now} />
       <main className="gov">
         <div className="gov-top">

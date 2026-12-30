@@ -21,7 +21,7 @@ export default async function RolePage({ params }: Props) {
   if (!kept) notFound();
   const { title, html } = readPage(kept.markdown, PAGES.find((each) => each.slug === role)!.name);
   return (
-    <Page me={me}>
+    <Page me={me} asks>
       <Role slug={role} title={title} html={html} />
     </Page>
   );

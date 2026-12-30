@@ -13,7 +13,7 @@ export default async function RulesPage() {
   const me = await whoIsHere();
   const rules = readRules(await readRuleList());
   return (
-    <Page me={me}>
+    <Page me={me} asks>
       <main className="gov-role">
         <p className="gov-trail es-value--small"><Link href={HOW_HREF} prefetch={false}>How it works</Link> <span aria-hidden="true">/</span> The governing documents</p>
         <div className="gov-rules">
