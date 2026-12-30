@@ -30,6 +30,11 @@ export function Frame({ me: arrived, children }: { me: Me | null; children: Reac
   const me = useMe(arrived);
   const path = usePathname();
   const unread = useUnread(me?.messages === true);
+  // A count where someone may be waiting for an answer. News only says there is some, and not to someone looking at it.
+  const badges: Readonly<Record<string, ReactElement | null>> = {
+    '/messages': unread > 0 ? <Badge label={`${unread} new`}>{unread > 99 ? '99+' : unread}</Badge> : null,
+    '/news': me?.news && path !== '/news' ? <Badge label="new stories" /> : null,
+  };
   // Signing in ends on the page it began on.
   const signIn = path === '/' ? '/signin' : `/signin?return=${encodeURIComponent(path)}`;
   return (
@@ -37,7 +42,7 @@ export function Frame({ me: arrived, children }: { me: Me | null; children: Reac
       mark={<img src="/assets/brand/wordmark-small-reverse.svg" alt="Inside Escala" width={102} height={34} />}
       apps={APPS.map((app) => (
         <ShellApp key={app.href} href={app.href} icon={app.icon} label={app.name}
-          badge={app.href === '/messages' && unread > 0 ? <Badge label={`${unread} new`}>{unread > 99 ? '99+' : unread}</Badge> : null}
+          badge={badges[app.href] ?? null}
           current={[app.href, ...(app.also ?? [])].some((href) => within(path, href))} />
       ))}
       account={me

@@ -357,6 +357,12 @@ A new story is a draft. Only a member who is an admin sees a draft, and it says
 that it is one. Stories are written, published and taken back through
 [the connector](#the-connector).
 
+The News icon has a dot when a story has come out since the member last opened
+News, and it goes when they open the list. `news_opened` keeps that one time
+for each member, and nothing of which stories they read. What counts is when a
+story was first published, `published_at`, and not its day or a later change
+to it. `/api/me` says whether there is something new, and the list says which.
+
 A story can name PDFs in the `record` container, which nobody reads from
 directly: the service hands out a PDF that a story names to the people who can
 read that story, at `/api/news/{slug}/documents/{number}`. `Documents:RecordContainer`
