@@ -9,6 +9,7 @@ using Escala.Governance;
 using Escala.Home;
 using Escala.Membership;
 using Escala.Messages;
+using Escala.News;
 using Escala.Storage;
 using Escala.Surveys;
 using Microsoft.AspNetCore.DataProtection;
@@ -55,6 +56,7 @@ if (database.Configured)
     builder.Services.AddSingleton<MeetingStore>();
     builder.Services.AddSingleton<GoodToKnowStore>();
     builder.Services.AddSingleton<ZoomStore>();
+    builder.Services.AddSingleton<StoryStore>();
     builder.Services.AddSingleton<MessageHub>();
     builder.Services.AddHostedService<MessageListener>();
     builder.Services.AddHostedService<LogKeeper>();
@@ -79,6 +81,12 @@ var documents = builder.Configuration.GetSection("Documents").Get<DocumentOption
 if (documents.Container.Length > 0)
 {
     builder.Services.AddSingleton<IDocuments>(new BlobDocuments(new BlobContainerClient(new Uri(documents.Container), azure)));
+}
+
+// The mail the building is sent, kept as it came. A story in News shows a document from it.
+if (documents.RecordContainer.Length > 0)
+{
+    builder.Services.AddKeyedSingleton<IDocuments>(DocumentOptions.Record, new BlobDocuments(new BlobContainerClient(new Uri(documents.RecordContainer), azure)));
 }
 
 // The archive: the records of the meetings and the governing documents, kept
@@ -118,7 +126,8 @@ if (connector.Configured && database.Configured)
             o.ServerInstructions = ServerIdentity.Instructions;
         })
         .WithHttpTransport(o => o.Stateless = true)
-        .WithTools<ContentTools>();
+        .WithTools<ContentTools>()
+        .WithTools<NewsTools>();
 }
 
 var app = builder.Build();
@@ -148,6 +157,10 @@ if (connector.Configured && database.Configured)
 {
     app.MapConnectorSignIn(connector);
     app.MapMcp("/mcp").RequireAuthorization(ConnectorAccess.Policy);
+}
+if (database.Configured)
+{
+    app.MapNews();
 }
 app.MapMembership();
 app.MapMessages();

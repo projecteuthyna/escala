@@ -12,15 +12,15 @@ public static class ServerIdentity
     public const string Title = "Inside Escala";
     public const string Description =
         "Inside Escala, the site for Escala Condominium: the dates in Governance and what each meeting's page says, " +
-        "what the home page says is good to know, and the question the home page asks.";
+        "what the home page says is good to know, the question the home page asks, and the stories in News.";
     public const string Website = "https://insideescala.com/";
 
     /// <summary>What an agent is told when it connects, before it calls anything.</summary>
     public const string Instructions = """
         Inside Escala is the site for Escala Condominium. These tools keep the parts of it that change often:
-        the dates in Governance, what the home page says is good to know, and the question the home page asks.
-        What they change is live on insideescala.com at once, so show the person you're working with the words
-        before you keep them.
+        the dates in Governance, what the home page says is good to know, the question the home page asks, and
+        the stories in News. All but a new story is live on insideescala.com at once, so show the person you're
+        working with the words before you keep them.
 
         Meetings: meetings lists every date with all that is kept of it. A date is a Board meeting, the annual
         meeting or the day nominations close, and is known by its day. set_meeting makes one or changes the one
@@ -41,6 +41,16 @@ public static class ServerIdentity
         The home page's question: one question answered with one press, anonymously, with everyone's answers
         shown once enough are in. ask_home_question opens a new one and closes the one before it. A question's
         words and options can't be changed once it is open, since answers have been given to them; ask a new one.
+
+        News: the stories are for members only, and so far they are what management sends: the newsletter, and
+        notices on the Escala letterhead. stories lists them. save_story makes a draft that only an admin sees
+        on the site; give the person you're working with its page, and publish_story once they say yes.
+        Management's words stay management's: every paragraph and every date is kept as it was written, with
+        nothing left out or put better. Only the headline and the line under it are ours, in the site's plain
+        words. What was said above about names is for our own words, so staff are named here where management
+        names them. A letter on the letterhead is one letter piece. A newsletter is a piece for each of its
+        parts: a text for what is to be read, dates for its dates, reservations and events, a schedule for the
+        concierge team, and contacts; with the PDF it was sent as in documents.
         """;
 
     public static Implementation Implementation(string version) => new()

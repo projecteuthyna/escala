@@ -35,6 +35,12 @@ public static class Access
     /// <summary>The archive of the meetings' documents, and searching it.</summary>
     public static bool MayUseTheArchive(AccountStanding? account) => Has(account, Capabilities.Member);
 
+    /// <summary>The stories in News.</summary>
+    public static bool MayReadTheNews(AccountStanding? account) => Has(account, Capabilities.Member);
+
+    /// <summary>A story that isn't out yet, for a member who is an admin too.</summary>
+    public static bool MaySeeDrafts(ClaimsPrincipal user) => Holds(user, Roles.Admin);
+
     /// <summary>What the app keeps of whoever is asking, or null where it keeps nothing of them or they aren't signed in.</summary>
     public static async Task<AccountStanding?> StandingAsync(HttpContext context, CancellationToken cancellationToken) =>
         SignedIn(context.User) && SurveyEndpoints.AccountOf(context.User) is { } account && context.RequestServices.GetService<AccountStore>() is { } accounts

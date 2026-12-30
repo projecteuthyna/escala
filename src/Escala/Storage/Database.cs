@@ -428,6 +428,32 @@ public static class Database
         """
         alter table suggestion_notes add column page text not null default '/';
         """,
+        // The stories in News. A story's pieces are what it says, each with its
+        // kind, and its documents are files in the record container. What a
+        // story was before each change stays in story_versions.
+        """
+        create table stories (
+            slug text primary key,
+            day date not null,
+            source text not null,
+            glyph text not null,
+            headline text not null,
+            line text,
+            pieces jsonb not null,
+            documents jsonb not null default '[]',
+            origin text,
+            live boolean not null default false,
+            made_at timestamptz not null default now(),
+            changed_at timestamptz not null default now()
+        );
+        create table story_versions (
+            id bigserial primary key,
+            slug text not null references stories (slug) on delete cascade,
+            story jsonb not null,
+            kept_at timestamptz not null default now()
+        );
+        create index story_versions_slug on story_versions (slug);
+        """,
     ];
 
     /// <summary>

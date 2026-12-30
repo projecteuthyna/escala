@@ -7,6 +7,7 @@ import type { Asked, GoodToKnow, HomeQuestion, Listed, Me, OfficialPage, Overvie
 import type { Answer, Paper } from '../archive';
 import type { Listed as Meet, Meeting } from '../meetings';
 import type { Kept, Mine, Profile, SignUpLink, Standing } from '../membership';
+import type { Listed as Told, Story } from '../news';
 import type { Card, Listing, RoomPage, StandingRoom } from '../messages';
 
 const api = process.env.ESCALA_API_URL ?? 'http://127.0.0.1:8081';
@@ -69,6 +70,12 @@ export const listPapers = (): Promise<Paper[] | null> => ask<Paper[]>('/api/gove
 
 /** What the archive has on something, or null when it couldn't be searched. */
 export const searchArchive = (asked: string): Promise<Answer | null> => ask<Answer>(`/api/governance/archive/search?q=${encodeURIComponent(asked)}`);
+
+/** The stories in News, the newest first, or null for someone who is not a member. */
+export const listNews = (): Promise<Told[] | null> => ask<Told[]>('/api/news');
+
+/** One story, or null where there is none by that name for this person. */
+export const readStory = (slug: string): Promise<Story | null> => ask<Story>(`/api/news/${encodeURIComponent(slug)}`);
 
 /** This person's conversations, or null where messages are not for them. */
 export const readMessages = (): Promise<Listing | null> => ask<Listing>('/api/messages');
