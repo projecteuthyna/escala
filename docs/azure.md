@@ -26,6 +26,11 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
   condition that leaves it one table, `ContainerAppHTTPLogs`, and in it the
   lines of the app `escala`. The workspace has the social service's logs too.
   [Admin](#admin) says what it is for.
+- The Microsoft Graph permission `Mail.ReadBasic.All` in Project Euthyna's
+  tenant, which reads mail without its bodies. An Exchange application access
+  policy keeps it to the mailboxes in the group
+  `inside-escala-mail-scope@projecteuthyna.com`: today,
+  `hello@insideescala.com`. [Admin](#admin) says what it is for.
 - A Postgres role, `mi-escala`, which can connect to `escala` and has USAGE
   and CREATE on its `public` schema. It connects with host
   `euthyna-social-pg.postgres.database.azure.com`, database `escala`,
@@ -226,8 +231,8 @@ gives out, which `Mail:Mailboxes` in `src/Escala/appsettings.json` lists. When
 inbox's own count of unread messages, and for nothing about a message. An
 address with unread mail is under what is waiting, and leads to its mailbox in
 Outlook, which opens for whoever has been given it. A mailbox that can't be
-read is shown as something wrong. To add one, allow `mi-escala` to read it and
-add its address to the list.
+read is shown as something wrong. To add one, put it in the group
+`inside-escala-mail-scope@projecteuthyna.com` and its address in the list.
 
 A recurring job is a loop inside the service. Each run is noted in `job_runs`,
 one row for each job, with when it last started, finished and worked, and what
