@@ -5,8 +5,8 @@ import { dayOf } from './meetings';
 
 export const NEWS_HREF = '/news';
 
-/** A story in the list. `parts` are the titles of its pieces, and `letter` says it has one to read. */
-export interface Listed { slug: string; day: string; source: string; glyph: string; headline: string; line?: string; parts: string[]; letter: boolean; draft: boolean }
+/** A story in the list. `parts` are the titles of its pieces, and `letter` says it has one to read, and `new` that it came out since this person last opened News. */
+export interface Listed { slug: string; day: string; source: string; glyph: string; headline: string; line?: string; parts: string[]; letter: boolean; new: boolean; draft: boolean }
 
 export interface Contact { name: string; role?: string; email?: string; phone?: string }
 /** Something with a date. `until` is its last day, where it runs for more than one. */

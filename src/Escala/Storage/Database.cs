@@ -454,6 +454,15 @@ public static class Database
         );
         create index story_versions_slug on story_versions (slug);
         """,
+        // When a story first came out, and when each member last had News open.
+        """
+        alter table stories add column published_at timestamptz;
+        update stories set published_at = now() where live;
+        create table news_opened (
+            account_id uuid primary key references accounts (account_id) on delete cascade,
+            opened_at timestamptz not null default now()
+        );
+        """,
         // The archive's documents that are listed and can't be opened or searched.
         // It stands by itself, so a block outlives its document leaving the list
         // and coming back.

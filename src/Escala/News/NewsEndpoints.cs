@@ -5,8 +5,8 @@ namespace Escala.News;
 
 public static class NewsEndpoints
 {
-    /// <summary>A story in the list. `Parts` are the titles of its pieces, in order, but for whom to call, and `Letter` says it has one to read.</summary>
-    private sealed record Listed(string Slug, DateOnly Day, string Source, string Glyph, string Headline, string? Line, string[] Parts, bool Letter, bool Draft);
+    /// <summary>A story in the list. `Parts` are the titles of its pieces, in order, but for whom to call, `Letter` says it has one to read, and `New` that it came out since whoever is asking last opened News.</summary>
+    private sealed record Listed(string Slug, DateOnly Day, string Source, string Glyph, string Headline, string? Line, string[] Parts, bool Letter, bool New, bool Draft);
 
     /// <summary>A story to read. `Documents` are their names; each is asked for by its place among them.</summary>
     private sealed record Shown(string Slug, DateOnly Day, string Source, string Headline, string? Line, Piece[] Pieces, string[] Documents, bool Draft);
@@ -22,10 +22,29 @@ public static class NewsEndpoints
             && (story.Live || Access.MaySeeDrafts(context.User)) ? story : null;
 
         news.MapGet("", async (HttpContext context, CancellationToken cancellationToken) =>
-            Access.MayReadTheNews(await Access.StandingAsync(context, cancellationToken))
-                ? Results.Ok((await context.RequestServices.GetRequiredService<StoryStore>().ListAsync(Access.MaySeeDrafts(context.User), cancellationToken))
-                    .Select(s => new Listed(s.Slug, s.Day, s.Source, s.Glyph, s.Headline, s.Line, [.. s.Pieces.Where(p => p.Kind != PieceKinds.Contacts).Select(p => p.Title).OfType<string>()], s.Pieces.Any(p => p.Kind == PieceKinds.Letter), !s.Live)))
-                : Results.NotFound());
+        {
+            var standing = await Access.StandingAsync(context, cancellationToken);
+            if (!Access.MayReadTheNews(standing))
+            {
+                return Results.NotFound();
+            }
+            var stories = context.RequestServices.GetRequiredService<StoryStore>();
+            var fresh = await stories.NewAsync(standing!.Id, cancellationToken);
+            return Results.Ok((await stories.ListAsync(Access.MaySeeDrafts(context.User), cancellationToken))
+                .Select(s => new Listed(s.Slug, s.Day, s.Source, s.Glyph, s.Headline, s.Line, [.. s.Pieces.Where(p => p.Kind != PieceKinds.Contacts).Select(p => p.Title).OfType<string>()], s.Pieces.Any(p => p.Kind == PieceKinds.Letter), fresh.Contains(s.Slug), !s.Live)));
+        });
+
+        // They have the list open, so nothing in it is new to them the next time.
+        news.MapPost("/opened", async (HttpContext context, CancellationToken cancellationToken) =>
+        {
+            var standing = await Access.StandingAsync(context, cancellationToken);
+            if (!Access.MayReadTheNews(standing))
+            {
+                return Results.NotFound();
+            }
+            await context.RequestServices.GetRequiredService<StoryStore>().OpenedAsync(standing!.Id, cancellationToken);
+            return Results.NoContent();
+        });
 
         news.MapGet("/{slug}", async (string slug, HttpContext context, CancellationToken cancellationToken) =>
             await Find(slug, context, cancellationToken) is { } s

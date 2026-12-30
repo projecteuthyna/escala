@@ -3,6 +3,7 @@ using Azure.Core;
 using Azure.Identity;
 using Escala.Membership;
 using Escala.Messages;
+using Escala.News;
 using Escala.Surveys;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -27,7 +28,7 @@ public static class SignIn
         public const string SignOutHint = "login_hint";
     }
 
-    private sealed record Me(Guid? Id, string Name, string Email, bool Admin, bool Messages, bool Member);
+    private sealed record Me(Guid? Id, string Name, string Email, bool Admin, bool Messages, bool Member, bool News);
 
     public static void AddSignIn(this WebApplicationBuilder builder)
     {
@@ -200,8 +201,10 @@ public static class SignIn
             }
             var standing = await Access.StandingAsync(context, cancellationToken);
             var member = standing?.Capabilities.Contains(Capabilities.Member) == true;
+            // Whether there is a story they haven't had the chance to see.
+            var news = Access.MayReadTheNews(standing) && context.RequestServices.GetService<StoryStore>() is { } stories && await stories.AnyNewAsync(standing!.Id, cancellationToken);
             return Results.Ok(new Me(SurveyEndpoints.AccountOf(user), (member ? standing!.Name : user.FindFirstValue(Claims.Name)) ?? "", user.FindFirstValue(Claims.Email) ?? "",
-                Access.MayAdminister(user), Access.MayUseMessages(standing), member));
+                Access.MayAdminister(user), Access.MayUseMessages(standing), member, news));
         });
 
         // Deletes the account of whoever is signed in, and no other: the id
