@@ -515,7 +515,7 @@ connected to another.
 The apps on people's phones are told of a message by Apple's push service and
 by Firebase Cloud Messaging. This is `src/Escala/Phones`. It is off until the
 settings below are there, each company by itself: until then no phone is kept
-and nothing is sent. Apple's are there; Google's aren't yet.
+and nothing is sent. Both companies' are there.
 
 What the companies are given is a phone's token, the ids of the message and its
 conversation, how many are unread, and the words "You have a new message." They
