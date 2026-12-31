@@ -6,7 +6,7 @@ using Azure.Core;
 namespace Escala.Accounts;
 
 /// <summary>
-/// An account as the directory has it. SignsInWith is "email", "google",
+/// An account as the directory has it. SignsInWith is "email", "google", "apple",
 /// "euthyna" for a Project Euthyna work account, "microsoft" for another one,
 /// or "other". Agreed is whether they checked the box at sign-up, and null for
 /// an account from before there was one.
@@ -125,6 +125,7 @@ public sealed class GraphAccountDirectory(HttpClient http, TokenCredential crede
         var issuers = identities.Where(i => Text(i, "signInType") != "userPrincipalName").Select(i => Text(i, "issuer") ?? "").ToArray();
         var with = issuers.Contains("mail") ? "email"
             : issuers.Contains("google.com") ? "google"
+            : issuers.Any(i => i.StartsWith("https://appleid.apple.com", StringComparison.OrdinalIgnoreCase)) ? "apple"
             : issuers.Any(i => i.Contains(EuthynaTenant, StringComparison.OrdinalIgnoreCase)) ? "euthyna"
             : issuers.Contains("ExternalAzureAD") ? "microsoft"
             : "other";

@@ -66,7 +66,7 @@ We use only the cookies the site needs:
 - one for each survey or question you’ve answered, so you aren’t asked again, for about 13 months
 - a few that last only while you’re signing in.
 
-Microsoft, and Google if you use it, set their own cookies on their sign-in pages.
+Microsoft, and Apple or Google if you use them, set their own cookies on their sign-in pages.
 
 ## Who else gets it
 
@@ -76,7 +76,7 @@ These companies handle information for us:
 
 - **Microsoft** hosts the site and its database, runs sign-in, carries our email and provides AI agents that work for us.
 - **Anthropic** provides AI agents that work for us.
-- **Google** signs you in, if you choose to use it.
+- **Apple** or **Google** signs you in, if you choose to use it.
 
 If Project Euthyna is sold or Inside Escala moves to another company, your information may go with it, but only if the new company agrees in writing to keep to this page. We’ll tell you first, so that you can delete your account if you’d rather.
 
@@ -122,3 +122,4 @@ Project Euthyna, Inc.\
 | 1.3 | December 29, 2026 | Your invitation shows your name unless you turn that off |
 | 1.4 | December 30, 2026 | A suggestion is kept with the page it was written on |
 | 1.5 | December 30, 2026 | Added that we keep when you last opened News |
+| 1.6 | December 31, 2026 | You can sign in with Apple |
