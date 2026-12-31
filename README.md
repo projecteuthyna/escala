@@ -42,6 +42,10 @@ Run like this, the app keeps nothing between restarts and nobody can sign
 in: sign-in needs the app's secret for the tenant, which is in the vault
 ([docs/azure.md](docs/azure.md)).
 
+## The iPhone app
+
+It is in `ios`, with [a README of its own](ios/README.md).
+
 ## Licence
 
 [AGPL-3.0](LICENSE).

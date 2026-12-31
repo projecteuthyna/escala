@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>aps-environment</key>
+	<string>$(ES_PUSH)</string>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:insideescala.com$(ES_DOMAIN_MODE)</string>
+		<string>webcredentials:insideescala.com$(ES_DOMAIN_MODE)</string>
+	</array>
+	<key>com.apple.developer.usernotifications.communication</key>
+	<true/>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.projecteuthyna.escala.shared</string>
+	</array>
+</dict>
+</plist>

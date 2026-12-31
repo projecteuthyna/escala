@@ -1,0 +1,55 @@
+# Inside Escala for iPhone
+
+The native iPhone app: Messages, News and Governance, with notifications.
+SwiftUI, iOS 18 and later, no dependencies. Admin stays on the web, and
+surveys, About, Terms, Privacy and Accessibility open there.
+
+## Run it
+
+Open `InsideEscala.xcodeproj` and run the `InsideEscala` scheme, or:
+
+```sh
+xcodebuild -project ios/InsideEscala.xcodeproj -scheme InsideEscala \
+  -destination 'platform=iOS Simulator,name=iPhone 17' test
+```
+
+It talks to insideescala.com. A debug build takes launch arguments:
+
+| Argument | What |
+|---|---|
+| `-server http://localhost:8090` | Another server. |
+| `-token <token>` | Arrives signed in, with a session that server knows. |
+| `-open /governance` | Opens the page at that path of the site. |
+
+## What is where
+
+- `Shared/` is in both the app and the notification extension: the sign-in in
+  the keychain, the service, and how a notification is worded.
+- `NoticeExtension/` fills a notification in before it is shown.
+- `InsideEscala/` is the app, a folder to each part of it.
+- Folders are synchronized: a file on disk is in its target.
+
+## How it stays with the site
+
+Text about Escala comes from the API, so a change to it needs no release. Text
+about a screen is in the code. A kind of content the app doesn't know is
+skipped. The API is only added to; an answer of 426 shows a page asking for the
+app to be updated.
+
+## Signing in
+
+The app opens `/app/signin` in the system's sign-in window with a PKCE
+challenge, and comes back with a code that is good once and for two minutes. It
+trades that at `/api/app/token` for a token, kept in the keychain on this phone.
+The app never holds a role, so nothing in Admin answers to it.
+
+A server at an `https` address comes back to `/app/signed-in`, which iOS hands
+to the app because the site names it in `apple-app-site-association`. A local
+one comes back to `insideescala-dev://signed-in`: run it with
+`AppSignIn__ReturnTo=insideescala-dev://signed-in`.
+
+## Notifications
+
+What passes through Apple says only that there is a message and which
+conversation it is in. The extension fetches who wrote and what they said from
+the service. With "Show the words when locked" off, it shows only who wrote.
