@@ -53,6 +53,7 @@ if (database.Configured)
     builder.Services.AddSingleton<SourceNamer>();
     builder.Services.AddSingleton<MessageStore>();
     builder.Services.AddSingleton<AccountStore>();
+    builder.Services.AddSingleton<AppSessionStore>();
     builder.Services.AddSingleton<MembershipStore>();
     builder.Services.AddSingleton<MeetingStore>();
     builder.Services.AddSingleton<GoodToKnowStore>();
@@ -172,6 +173,7 @@ if (database.Configured)
 {
     app.MapNews();
     app.MapPhones();
+    app.MapAppSignIn(builder.Configuration.GetSection("AppSignIn").Get<AppSignInOptions>() ?? new());
 }
 app.MapMembership();
 app.MapMessages();

@@ -245,6 +245,36 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
         return Outcome.Done;
     }
 
+    /// <summary>Asks us to look at a message someone else wrote, which whoever asks can read. Asking twice is asking once.</summary>
+    public async Task<Outcome> ReportAsync(Guid me, Guid conversation, long message, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        return await Scalar(connection,
+            """
+            insert into reports (message, account_id)
+            select x.id, $1 from messages x join members m on m.conversation = x.conversation and m.account_id = $1
+            where x.id = $3 and x.conversation = $2 and x.kind = 'said' and x.author <> $1 and x.id > m.sees_from
+            on conflict (message, account_id) do update set at = now(), done_at = null
+            returning 1
+            """, cancellationToken, me, conversation, message) is null ? Outcome.NotFound : Outcome.Done;
+    }
+
+    /// <summary>Deletes a message that was reported, for everyone in the conversation. One that wasn't can't be deleted by anyone but whoever wrote it.</summary>
+    public async Task<Outcome> RemoveReportedAsync(long message, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await PhoneStore.DropNoticesAsync(connection, "x.id = $1 and exists (select 1 from reports r where r.message = x.id)", cancellationToken, message);
+        if (await Scalar(connection, "delete from messages x where x.id = $1 and exists (select 1 from reports r where r.message = x.id) returning x.conversation",
+            cancellationToken, message) is not Guid conversation)
+        {
+            return Outcome.NotFound;
+        }
+        await Announce(connection, conversation, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Outcome.Done;
+    }
+
     /// <summary>Records how far someone has read, and drops the notices for what they have now seen.</summary>
     public async Task MarkReadAsync(Guid me, Guid conversation, long to, CancellationToken cancellationToken)
     {
@@ -430,6 +460,7 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
             """, connection), me, conversation, people), row => row.GetGuid(0), cancellationToken);
         foreach (var person in invited)
         {
+            await Announcements.InvitedAsync(connection, conversation, person, cancellationToken);
             await Announce(connection, person, cancellationToken, toPerson: true);
         }
     }
@@ -479,6 +510,7 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
         {
             return Outcome.NotFound;
         }
+        await Announcements.AnsweredAsync(connection, conversation, me, cancellationToken);
         // Someone asked into a room by invitation reads only what is said from here on.
         await Run(connection,
             """
@@ -503,6 +535,7 @@ public sealed partial class MessageStore(NpgsqlDataSource database)
     public async Task<Outcome> DeclineAsync(Guid me, Guid conversation, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
+        await Announcements.AnsweredAsync(connection, conversation, me, cancellationToken);
         return await Scalar(connection, "delete from invitations where account_id = $1 and conversation = $2 returning 1", cancellationToken, me, conversation) is null
             ? Outcome.NotFound
             : Outcome.Done;

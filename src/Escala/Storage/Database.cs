@@ -503,6 +503,59 @@ public static class Database
         alter table members add column muted boolean not null default false;
         alter table account_settings add column notify_messages boolean not null default true;
         """,
+        // Signing in on the app. A token and a code are each kept as a hash,
+        // so neither can be read out of here and used.
+        """
+        create table app_sessions (
+            hash bytea primary key,
+            account_id uuid not null,
+            name text not null,
+            email text not null,
+            made_at timestamptz not null default now(),
+            used_at timestamptz not null default now()
+        );
+        create index app_sessions_account on app_sessions (account_id);
+        create table app_codes (
+            hash bytea primary key,
+            challenge text not null,
+            account_id uuid not null,
+            name text not null,
+            email text not null,
+            made_at timestamptz not null default now()
+        );
+        """,
+        // What phones are told of beside messages: an invitation to a room,
+        // a story in News, a date tomorrow, and a meeting's minutes. Each is
+        // told once, which is what being here says. What is already out when
+        // this is first run has been told.
+        """
+        create table announcements (
+            id uuid primary key default gen_random_uuid(),
+            kind text not null check (kind in ('invitation', 'story', 'date', 'minutes')),
+            about text not null,
+            account_id uuid references accounts (account_id) on delete cascade,
+            made_at timestamptz not null default now(),
+            unique nulls not distinct (kind, about, account_id)
+        );
+        insert into announcements (kind, about) select 'story', slug from stories where published_at is not null;
+        insert into announcements (kind, about) select 'minutes', held_on::text from meetings where decided is not null;
+        alter table tellings alter column conversation drop not null;
+        alter table tellings add column announcement uuid references announcements (id) on delete cascade;
+        create index tellings_announcement on tellings (announcement);
+        alter table account_settings add column notify_news boolean not null default true;
+        alter table account_settings add column notify_governance boolean not null default true;
+        """,
+        // The messages people have asked us to look at. A report points at the
+        // message, so deleting the message deletes the report of it.
+        """
+        create table reports (
+            message bigint not null references messages (id) on delete cascade,
+            account_id uuid not null references accounts (account_id) on delete cascade,
+            at timestamptz not null default now(),
+            done_at timestamptz,
+            primary key (message, account_id)
+        );
+        """,
     ];
 
     /// <summary>

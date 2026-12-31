@@ -5,7 +5,7 @@ namespace Escala.Phones;
 
 /// <summary>Hands the phones' companies what is due, as soon as it is. Every copy of the service runs one, and each telling is one copy's at a time.</summary>
 public sealed class PhoneSender(
-    NpgsqlDataSource database, PhoneStore phones, MessageStore messages, IEnumerable<ICarrier> carriers, ILogger<PhoneSender> logger) : BackgroundService
+    NpgsqlDataSource database, PhoneStore phones, Announcements announcements, MessageStore messages, IEnumerable<ICarrier> carriers, ILogger<PhoneSender> logger) : BackgroundService
 {
     private const int Batch = 50;
     private const int AtOnce = 8;
@@ -28,6 +28,7 @@ public sealed class PhoneSender(
                 }
                 while (!stoppingToken.IsCancellationRequested)
                 {
+                    await announcements.LookAsync(DateTimeOffset.UtcNow, stoppingToken);
                     while (await SendDueAsync(stoppingToken) == Batch)
                     {
                     }

@@ -11,8 +11,11 @@ namespace Escala.Admin;
 /// </summary>
 public sealed record KeptMembership(Guid Id, string Name, string Email, string State, string Way, string Unit, DateTimeOffset AskedAt, DateTimeOffset? MemberAt, DateTimeOffset? ClosedAt, string Note, string Invitation, string InvitedBy, bool Messages);
 
-/// <summary>What waits for an admin: requests with nothing done about them, codes out, and changed names or units not yet seen.</summary>
-public sealed record Pending(long Asking, long Waiting, long Changes);
+/// <summary>What waits for an admin: requests with nothing done about them, codes out, changed names or units not yet seen, and reported messages nobody has looked at.</summary>
+public sealed record Pending(long Asking, long Waiting, long Changes, long Reports);
+
+/// <summary>A message someone in its conversation asked us to look at. Room is null for a private one.</summary>
+public sealed record Reported(long Message, string Text, DateTimeOffset At, Guid By, string ByName, string? Room, string[] ReportedBy, DateTimeOffset ReportedAt);
 
 /// <summary>A member's link that brought in more people in one day than neighbors usually would: whose it is, and the most it brought in a day.</summary>
 public sealed record BusyLink(string By, long Joined);
@@ -41,9 +44,24 @@ public sealed class AdminStore(NpgsqlDataSource database)
     public async Task<Pending> PendingAsync(CancellationToken cancellationToken) => (await Rows(
         """
         select (select count(*) from membership_requests where state = 'asking'), (select count(*) from membership_requests where state = 'code'),
-               (select count(*) from membership_changes where seen_at is null)
+               (select count(*) from membership_changes where seen_at is null), (select count(distinct message) from reports where done_at is null)
         """,
-        row => new Pending(row.GetInt64(0), row.GetInt64(1), row.GetInt64(2)), cancellationToken))[0];
+        row => new Pending(row.GetInt64(0), row.GetInt64(1), row.GetInt64(2), row.GetInt64(3)), cancellationToken))[0];
+
+    /// <summary>The reported messages still to be looked at, the first reported first. Only what was reported, and nothing said around it.</summary>
+    public Task<Reported[]> ReportsAsync(CancellationToken cancellationToken) => Rows(
+        """
+        select x.id, x.body, x.at, x.author, a.name, case when c.kind = 'room' then c.name end, array_agg(b.name order by r.at), min(r.at)
+        from reports r join messages x on x.id = r.message join accounts a on a.account_id = x.author
+        join conversations c on c.id = x.conversation join accounts b on b.account_id = r.account_id
+        where r.done_at is null group by x.id, a.name, c.kind, c.name order by min(r.at)
+        """,
+        row => new Reported(row.GetInt64(0), row.GetString(1), row.GetFieldValue<DateTimeOffset>(2), row.GetGuid(3), row.GetString(4),
+            row.IsDBNull(5) ? null : row.GetString(5), row.GetFieldValue<string[]>(6), row.GetFieldValue<DateTimeOffset>(7)), cancellationToken);
+
+    /// <summary>Leaves a reported message as it is. False where nothing was waiting on it.</summary>
+    public async Task<bool> KeepReportedAsync(long message, CancellationToken cancellationToken) =>
+        (await Rows("update reports set done_at = now() where message = $1 and done_at is null returning 1", row => row.GetInt32(0), cancellationToken, message)).Length > 0;
 
     /// <summary>How many people a member's link can bring in within a day before an admin hears of it.</summary>
     public const int UsualInADay = 10;

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Escala.Accounts;
 using Escala.Governance;
 using Escala.Membership;
+using Escala.Messages;
 using Escala.Surveys;
 
 namespace Escala.Admin;
@@ -77,6 +78,13 @@ public static class AdminEndpoints
             var name = account.Name.Trim() is { Length: > 0 } given ? given : account.Email;
             return await context.RequestServices.GetRequiredService<MembershipStore>().AddAsync(id, name, account.Email, SurveyEndpoints.AccountOf(context.User), cancellationToken) ? Results.NoContent() : Results.Conflict();
         });
+
+        // The messages people have asked us to look at: leaving one as it is, or deleting it for everyone.
+        admin.MapGet("/reports", (HttpContext context, CancellationToken cancellationToken) => Store(context).ReportsAsync(cancellationToken));
+        admin.MapPost("/reports/{message:long}/keep", async (long message, HttpContext context, CancellationToken cancellationToken) =>
+            await Store(context).KeepReportedAsync(message, cancellationToken) ? Results.NoContent() : Results.NotFound());
+        admin.MapPost("/reports/{message:long}/delete", async (long message, HttpContext context, CancellationToken cancellationToken) =>
+            await context.RequestServices.GetRequiredService<MessageStore>().RemoveReportedAsync(message, cancellationToken) == Outcome.Done ? Results.NoContent() : Results.NotFound());
 
         admin.MapGet("/site", async (HttpContext context, IAccountDirectory directory, CancellationToken cancellationToken) =>
         {

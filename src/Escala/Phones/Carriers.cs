@@ -137,17 +137,23 @@ public sealed class AppleCarrier : ICarrier
         {
             Version = HttpVersion.Version20,
             VersionPolicy = HttpVersionPolicy.RequestVersionExact,
-            Content = JsonContent.Create(telling.Message is { } message ? Message(telling, message, @new) : LookAgain(telling)),
+            Content = JsonContent.Create(telling.Message is { } message ? Message(telling, message, @new)
+                : telling.Announcement is { } announcement ? Announcement(announcement) : LookAgain(telling)),
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("bearer", bearer);
         request.Headers.Add("apns-topic", options.App);
-        request.Headers.Add("apns-push-type", telling.Message is null ? "background" : "alert");
-        request.Headers.Add("apns-priority", telling.Message is null ? "5" : "10");
+        var quiet = telling is { Message: null, Announcement: null };
+        request.Headers.Add("apns-push-type", quiet ? "background" : "alert");
+        request.Headers.Add("apns-priority", quiet ? "5" : "10");
         request.Headers.Add("apns-expiration", DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeSeconds().ToString());
         if (telling.Message is { } id)
         {
             // Told twice, a message is still one notification.
             request.Headers.Add("apns-collapse-id", $"message-{id}");
+        }
+        else if (telling.Announcement is { } told)
+        {
+            request.Headers.Add("apns-collapse-id", $"announcement-{told}");
         }
         using var response = await http.SendAsync(request, cancellationToken);
         if (response.IsSuccessStatusCode)
@@ -181,6 +187,17 @@ public sealed class AppleCarrier : ICarrier
         },
         ["conversation"] = telling.Conversation.ToString(),
         ["message"] = message,
+    };
+
+    private static JsonObject Announcement(Guid announcement) => new()
+    {
+        ["aps"] = new JsonObject
+        {
+            ["alert"] = new JsonObject { ["title"] = "Inside Escala", ["body"] = "There’s something new." },
+            ["sound"] = "default",
+            ["mutable-content"] = 1,
+        },
+        ["announcement"] = announcement.ToString(),
     };
 
     private static JsonObject LookAgain(Telling telling) => new()
@@ -242,7 +259,15 @@ public sealed class GoogleCarrier(HttpClient http, GoogleOptions options, KeptTo
     {
         var bearer = await token.GetAsync(cancellationToken);
         // Data alone, with nothing for the phone to show by itself: the app makes the notification.
-        var data = new JsonObject { ["conversation"] = telling.Conversation.ToString() };
+        var data = new JsonObject();
+        if (telling.Conversation is { } conversation)
+        {
+            data["conversation"] = conversation.ToString();
+        }
+        if (telling.Announcement is { } announcement)
+        {
+            data["announcement"] = announcement.ToString();
+        }
         if (telling.Message is { } message)
         {
             data["message"] = message.ToString();
@@ -256,7 +281,7 @@ public sealed class GoogleCarrier(HttpClient http, GoogleOptions options, KeptTo
                 {
                     ["token"] = telling.Token,
                     ["data"] = data,
-                    ["android"] = new JsonObject { ["priority"] = telling.Message is null ? "NORMAL" : "HIGH", ["ttl"] = "86400s" },
+                    ["android"] = new JsonObject { ["priority"] = telling is { Message: null, Announcement: null } ? "NORMAL" : "HIGH", ["ttl"] = "86400s" },
                 },
             }),
         };

@@ -10,8 +10,11 @@ public static class Systems
     public const string Android = "android";
 }
 
-/// <summary>Something a phone is to be told. Message is null for one that only says to look again at a conversation's notifications.</summary>
-public sealed record Telling(long Id, Guid Phone, string System, string Token, bool Sandbox, Guid Account, Guid Conversation, long? Message, int Tries);
+/// <summary>
+/// Something a phone is to be told: a message, or an announcement of something
+/// else. One with neither says to look again at a conversation's notifications.
+/// </summary>
+public sealed record Telling(long Id, Guid Phone, string System, string Token, bool Sandbox, Guid Account, Guid? Conversation, long? Message, int Tries, Guid? Announcement = null);
 
 /// <summary>
 /// The phones with the app on them, by whose they are, and what each is still
@@ -137,7 +140,8 @@ public sealed class PhoneStore(NpgsqlDataSource database)
             delete from tellings where id in (
                 select t.id from tellings t join phones p on p.id = t.phone where t.due_at <= now()
                   and (t.made_at < now() - interval '1 day' or t.tries >= {MostTries}
-                       or (t.notice is not null and not {AccountStore.InMessages("p.account_id")}))
+                       or ((t.notice is not null or exists (select 1 from announcements n where n.id = t.announcement and n.kind = 'invitation'))
+                           and not {AccountStore.InMessages("p.account_id")}))
                 for update of t skip locked)
             """, cancellationToken);
         var taken = new List<Telling>();
@@ -151,9 +155,9 @@ public sealed class PhoneStore(NpgsqlDataSource database)
                 order by due_at, id limit $1 for update skip locked),
             took as (
                 update tellings t set tries = t.tries + 1, due_at = now() + $2 from due where t.id = due.id
-                returning t.id, t.phone, t.notice, t.conversation, t.tries),
+                returning t.id, t.phone, t.notice, t.conversation, t.tries, t.announcement),
             told as (update notices n set told_at = now() from took where n.id = took.notice and n.told_at is null)
-            select k.id, k.phone, p.system, p.token, p.sandbox, p.account_id, k.conversation, n.message, k.tries
+            select k.id, k.phone, p.system, p.token, p.sandbox, p.account_id, k.conversation, n.message, k.tries, k.announcement
             from took k join phones p on p.id = k.phone left join notices n on n.id = k.notice
             where k.notice is null or n.id is not null
             order by k.id
@@ -163,7 +167,8 @@ public sealed class PhoneStore(NpgsqlDataSource database)
             while (await reader.ReadAsync(cancellationToken))
             {
                 taken.Add(new Telling(reader.GetInt64(0), reader.GetGuid(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(4),
-                    reader.GetGuid(5), reader.GetGuid(6), reader.IsDBNull(7) ? null : reader.GetInt64(7), reader.GetInt32(8)));
+                    reader.GetGuid(5), reader.IsDBNull(6) ? null : reader.GetGuid(6), reader.IsDBNull(7) ? null : reader.GetInt64(7), reader.GetInt32(8),
+                    reader.IsDBNull(9) ? null : reader.GetGuid(9)));
             }
         }
         await transaction.CommitAsync(cancellationToken);

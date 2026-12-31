@@ -2,7 +2,7 @@
 // as the person whose request it is: their cookies go along.
 import 'server-only';
 import { cookies } from 'next/headers';
-import type { People, Site } from '../admin';
+import type { People, Reported, Site } from '../admin';
 import type { Asked, GoodToKnow, HomeQuestion, Listed, Me, OfficialPage, Overview, RolePage, SurveyResults } from '../api';
 import type { Answer, Paper } from '../archive';
 import type { Listed as Meet, Meeting } from '../meetings';
@@ -112,6 +112,9 @@ export const readPerson = (id: string): Promise<People | null> => ask<People>(`/
 
 /** How the site is doing, or null for anyone but an admin. */
 export const readSite = (): Promise<Site | null> => ask<Site>('/api/admin/site');
+
+/** The reported messages still to be looked at, or null for anyone but an admin. */
+export const readReports = (): Promise<Reported[] | null> => ask<Reported[]>('/api/admin/reports');
 
 /** The version the service was built from, or null when it doesn't answer. */
 export async function apiVersion(): Promise<string | null> {
