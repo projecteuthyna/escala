@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ESKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)com.projecteuthyna.escala.shared</string>
+	<key>ESSite</key>
+	<string>https://insideescala.com</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>EscalaGaramond-Regular.ttf</string>
+		<string>EscalaGaramond-Medium.ttf</string>
+		<string>EscalaGaramond-Italic.ttf</string>
+		<string>EscalaJost-Regular.ttf</string>
+		<string>EscalaJost-Medium.ttf</string>
+		<string>EscalaJost-SemiBold.ttf</string>
+		<string>EscalaForum-Regular.ttf</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleLightContent</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
+</dict>
+</plist>

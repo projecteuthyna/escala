@@ -1,0 +1,325 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		E5CA1A00000000000000BF01 /* NoticeExtension.appex in Embed */ = {isa = PBXBuildFile; fileRef = E5CA1A00000000000000F003; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		E5CA1A00000000000000A001 = {isa = PBXContainerItemProxy; containerPortal = E5CA1A00000000000000P000; proxyType = 1; remoteGlobalIDString = E5CA1A00000000000000T001; remoteInfo = InsideEscala; };
+		E5CA1A00000000000000A002 = {isa = PBXContainerItemProxy; containerPortal = E5CA1A00000000000000P000; proxyType = 1; remoteGlobalIDString = E5CA1A00000000000000T003; remoteInfo = NoticeExtension; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		E5CA1A00000000000000BE01 /* Embed */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (E5CA1A00000000000000BF01, ); name = "Embed Foundation Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		E5CA1A00000000000000F001 /* InsideEscala.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = InsideEscala.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E5CA1A00000000000000F002 /* InsideEscalaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = InsideEscalaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E5CA1A00000000000000F003 /* NoticeExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NoticeExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		E5CA1A00000000000000E001 = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist, InsideEscala.entitlements, ); target = E5CA1A00000000000000T001; };
+		E5CA1A00000000000000E002 = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist, NoticeExtension.entitlements, ); target = E5CA1A00000000000000T003; };
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		E5CA1A00000000000000G001 /* InsideEscala */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (E5CA1A00000000000000E001, ); path = InsideEscala; sourceTree = "<group>"; };
+		E5CA1A00000000000000G002 /* InsideEscalaTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = InsideEscalaTests; sourceTree = "<group>"; };
+		E5CA1A00000000000000G003 /* NoticeExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (E5CA1A00000000000000E002, ); path = NoticeExtension; sourceTree = "<group>"; };
+		E5CA1A00000000000000G004 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E5CA1A00000000000000BFR1 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		E5CA1A00000000000000BFR2 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		E5CA1A00000000000000BFR3 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E5CA1A00000000000000BR01 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		E5CA1A00000000000000BR02 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		E5CA1A00000000000000BR03 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E5CA1A00000000000000BS01 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		E5CA1A00000000000000BS02 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		E5CA1A00000000000000BS03 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXGroup section */
+		E5CA1A00000000000000G000 = {isa = PBXGroup; children = (E5CA1A00000000000000G001, E5CA1A00000000000000G003, E5CA1A00000000000000G004, E5CA1A00000000000000G002, E5CA1A00000000000000G009, ); sourceTree = "<group>"; };
+		E5CA1A00000000000000G009 /* Products */ = {isa = PBXGroup; children = (E5CA1A00000000000000F001, E5CA1A00000000000000F002, E5CA1A00000000000000F003, ); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E5CA1A00000000000000T001 /* InsideEscala */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5CA1A00000000000000L001;
+			buildPhases = (E5CA1A00000000000000BS01, E5CA1A00000000000000BFR1, E5CA1A00000000000000BR01, E5CA1A00000000000000BE01, );
+			buildRules = ( );
+			dependencies = (E5CA1A00000000000000D002, );
+			fileSystemSynchronizedGroups = (E5CA1A00000000000000G001, E5CA1A00000000000000G004, );
+			name = InsideEscala;
+			productName = InsideEscala;
+			productReference = E5CA1A00000000000000F001;
+			productType = "com.apple.product-type.application";
+		};
+		E5CA1A00000000000000T002 /* InsideEscalaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5CA1A00000000000000L002;
+			buildPhases = (E5CA1A00000000000000BS02, E5CA1A00000000000000BFR2, E5CA1A00000000000000BR02, );
+			buildRules = ( );
+			dependencies = (E5CA1A00000000000000D001, );
+			fileSystemSynchronizedGroups = (E5CA1A00000000000000G002, );
+			name = InsideEscalaTests;
+			productName = InsideEscalaTests;
+			productReference = E5CA1A00000000000000F002;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		E5CA1A00000000000000T003 /* NoticeExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E5CA1A00000000000000L003;
+			buildPhases = (E5CA1A00000000000000BS03, E5CA1A00000000000000BFR3, E5CA1A00000000000000BR03, );
+			buildRules = ( );
+			dependencies = ();
+			fileSystemSynchronizedGroups = (E5CA1A00000000000000G003, E5CA1A00000000000000G004, );
+			name = NoticeExtension;
+			productName = NoticeExtension;
+			productReference = E5CA1A00000000000000F003;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E5CA1A00000000000000P000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 2700; LastUpgradeCheck = 2700; TargetAttributes = {E5CA1A00000000000000T002 = {TestTargetID = E5CA1A00000000000000T001; }; }; };
+			buildConfigurationList = E5CA1A00000000000000L000;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = E5CA1A00000000000000G000;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E5CA1A00000000000000G009;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (E5CA1A00000000000000T001, E5CA1A00000000000000T002, E5CA1A00000000000000T003, );
+		};
+/* End PBXProject section */
+
+/* Begin PBXTargetDependency section */
+		E5CA1A00000000000000D001 = {isa = PBXTargetDependency; target = E5CA1A00000000000000T001; targetProxy = E5CA1A00000000000000A001; };
+		E5CA1A00000000000000D002 = {isa = PBXTargetDependency; target = E5CA1A00000000000000T003; targetProxy = E5CA1A00000000000000A002; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		E5CA1A00000000000000C001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		E5CA1A00000000000000C002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		E5CA1A00000000000000C110 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CODE_SIGN_ENTITLEMENTS = InsideEscala/InsideEscala.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LPYSU3LQ94;
+				ES_DOMAIN_MODE = "?mode=developer";
+				ES_PUSH = development;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = InsideEscala/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Inside Escala";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.projecteuthyna.escala;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		E5CA1A00000000000000C111 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CODE_SIGN_ENTITLEMENTS = InsideEscala/InsideEscala.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LPYSU3LQ94;
+				ES_DOMAIN_MODE = "";
+				ES_PUSH = production;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = InsideEscala/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Inside Escala";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.projecteuthyna.escala;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		E5CA1A00000000000000C210 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LPYSU3LQ94;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.projecteuthyna.escala.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/InsideEscala.app/InsideEscala";
+			};
+			name = Debug;
+		};
+		E5CA1A00000000000000C211 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LPYSU3LQ94;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.projecteuthyna.escala.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/InsideEscala.app/InsideEscala";
+			};
+			name = Release;
+		};
+		E5CA1A00000000000000C310 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NoticeExtension/NoticeExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LPYSU3LQ94;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NoticeExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Inside Escala";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.projecteuthyna.escala.notifications;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		E5CA1A00000000000000C311 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NoticeExtension/NoticeExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LPYSU3LQ94;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NoticeExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Inside Escala";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.projecteuthyna.escala.notifications;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		E5CA1A00000000000000L000 = {isa = XCConfigurationList; buildConfigurations = (E5CA1A00000000000000C001, E5CA1A00000000000000C002, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		E5CA1A00000000000000L001 = {isa = XCConfigurationList; buildConfigurations = (E5CA1A00000000000000C110, E5CA1A00000000000000C111, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		E5CA1A00000000000000L002 = {isa = XCConfigurationList; buildConfigurations = (E5CA1A00000000000000C210, E5CA1A00000000000000C211, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		E5CA1A00000000000000L003 = {isa = XCConfigurationList; buildConfigurations = (E5CA1A00000000000000C310, E5CA1A00000000000000C311, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = E5CA1A00000000000000P000 /* Project object */;
+}
