@@ -41,11 +41,12 @@ public sealed class Announcements(NpgsqlDataSource database)
     /// <summary>How long after a story comes out it is told of, so one taken straight back down is not.</summary>
     private static readonly TimeSpan Settled = TimeSpan.FromMinutes(5);
 
-    private static readonly TimeZoneInfo Seattle = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles");
+    /// <summary>Not static, so that a service on a machine without the time zones doesn't start, rather than starting and telling no one.</summary>
+    private readonly TimeZoneInfo seattle = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles");
 
     public async Task LookAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var there = TimeZoneInfo.ConvertTime(now, Seattle);
+        var there = TimeZoneInfo.ConvertTime(now, seattle);
         if (there.Hour is < Morning or >= Night)
         {
             return;

@@ -40,10 +40,11 @@ RUN dotnet restore src/Escala/Escala.csproj -r linux-x64
 COPY src/Escala/ src/Escala/
 RUN dotnet publish src/Escala/Escala.csproj -c Release -r linux-x64 --self-contained false -o /app --no-restore
 
-# Chiseled: no shell or package manager, and it runs as a non-root user.
+# Chiseled: no shell or package manager, and it runs as a non-root user. Extra:
+# with the time zones, which say what hour it is in Seattle.
 # It listens on localhost only: the containers of a replica share one network,
 # so the site's server reaches it there and nothing else can.
-FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled AS api
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled-extra AS api
 WORKDIR /app
 COPY --from=api-build /app .
 ENV ASPNETCORE_URLS=http://127.0.0.1:8081
