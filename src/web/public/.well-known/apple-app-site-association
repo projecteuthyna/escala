@@ -1,0 +1,20 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["LPYSU3LQ94.com.projecteuthyna.escala"],
+        "components": [
+          { "/": "/join/?*" },
+          { "/": "/messages" },
+          { "/": "/rooms/?*" },
+          { "/": "/neighbors/?*" },
+          { "/": "/news" },
+          { "/": "/news/?*" },
+          { "/": "/governance" },
+          { "/": "/governance/?*" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": { "apps": ["LPYSU3LQ94.com.projecteuthyna.escala"] }
+}

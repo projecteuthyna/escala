@@ -9,6 +9,7 @@ public static partial class PhoneEndpoints
 {
     private sealed record PhoneGiven(string? System, string? Token, bool? Sandbox);
     private sealed record PhoneGone(string? Token);
+    private sealed record WantsGiven(bool? Messages, bool? News, bool? Governance);
 
     /// <summary>What reaches phones, for each kind that has been set up. With neither, nothing is sent and no phone is kept.</summary>
     public static void AddPhones(this WebApplicationBuilder builder, TokenCredential azure)
@@ -16,6 +17,7 @@ public static partial class PhoneEndpoints
         var apple = builder.Configuration.GetSection("Phones:Apple").Get<AppleOptions>() ?? new();
         var google = builder.Configuration.GetSection("Phones:Google").Get<GoogleOptions>() ?? new();
         builder.Services.AddSingleton<PhoneStore>();
+        builder.Services.AddSingleton<Announcements>();
         // An answer that takes longer than this is tried again; it is well inside the time a telling is taken for.
         HttpClient Http() => new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(30) }) { Timeout = TimeSpan.FromSeconds(15) };
         if (apple.Configured)
@@ -69,6 +71,18 @@ public static partial class PhoneEndpoints
         allowed.MapPost("/forget", async (PhoneGone given, HttpContext context, PhoneStore phones, CancellationToken cancellationToken) =>
         {
             await phones.ForgetAsync(Me(context), given.Token ?? "", cancellationToken);
+            return Results.NoContent();
+        });
+
+        // What an announcement says. The phone was given only its id.
+        allowed.MapGet("/announcements/{id:guid}", async (Guid id, HttpContext context, Announcements announcements, CancellationToken cancellationToken) =>
+            await announcements.FindAsync(id, Me(context), cancellationToken) is { } said ? Results.Ok(said) : Results.NotFound());
+
+        // What someone wants their phones to tell them of.
+        allowed.MapGet("/wants", (HttpContext context, Announcements announcements, CancellationToken cancellationToken) => announcements.WantsAsync(Me(context), cancellationToken));
+        allowed.MapPost("/wants", async (WantsGiven given, HttpContext context, Announcements announcements, CancellationToken cancellationToken) =>
+        {
+            await announcements.WantAsync(Me(context), given.Messages, given.News, given.Governance, cancellationToken);
             return Results.NoContent();
         });
     }

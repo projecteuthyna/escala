@@ -164,6 +164,25 @@ began with, is sent to `/sign-in-unfinished`, which offers another try. The
 request is a redirect in the logs, not an error; why it failed is in the
 `escala` container's console log, from `OpenIdConnectHandler`.
 
+### On the app
+
+The iPhone app signs people in through the same pages
+(`src/Escala/Accounts/AppSignIn.cs`). It opens `/app/signin` in the phone's own
+browser sheet with a challenge, the person signs in as on the site, and the
+sheet ends at `https://insideescala.com/app/signed-in` with a code. The phone
+gives that address to the app, and to no other, because the site's
+`/.well-known/apple-app-site-association` names it. The app trades the code and
+the challenge's answer for a token at `/api/app/token`, and sends the token with
+each request. No new app registration, user flow or return address was needed.
+
+A code is good once, for two minutes. A token is good until it has gone 180 days
+unused, the person signs out, or the account is deleted. The tables `app_codes`
+and `app_sessions` keep only a hash of either. A token carries no role, so an
+admin is an ordinary member on the app and does the site's work on the site.
+
+`AppSignIn__ReturnTo` changes where the sheet ends. It is for a developer's
+machine, whose address Apple can't check.
+
 ## Roles
 
 Who runs the site is decided in the tenant, and what the people who use it
@@ -522,6 +541,13 @@ still waiting and clears the rest.
 | `Phones__Google__ServiceAccount` | The Google service account that may send |
 | `Phones__Google__Provider` | The Google identity provider that trusts `mi-escala`, from `//iam.googleapis.com/` on |
 | `Phones__Google__Scope` | What `mi-escala`'s token is asked for, which the provider expects |
+
+Phones are told of four more things (`src/Escala/Phones/Announcements.cs`): an
+invitation to a room, a story in News, a date in Governance the day before, and a
+meeting's minutes. A row in `announcements` is one of them, and being there is
+what says it has been told. All but invitations wait for the hours from 9 to 8 in
+Seattle. The companies are given a row's id and the words "There's something
+new."; the app asks `/api/phones/announcements/` and the id for the rest.
 
 Google's side has no key: `mi-escala`'s own token is exchanged for one of
 Google's.

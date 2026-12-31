@@ -28,6 +28,8 @@ public static class SignIn
         public const string SignOutHint = "login_hint";
     }
 
+    private const string Either = "either";
+
     private sealed record Me(Guid? Id, string Name, string Email, bool Admin, bool Messages, bool Member, bool News);
 
     public static void AddSignIn(this WebApplicationBuilder builder)
@@ -41,9 +43,14 @@ public static class SignIn
         builder.Services
             .AddAuthentication(o =>
             {
-                o.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+                o.DefaultScheme = Either;
+                o.DefaultSignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
                 o.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
             })
+            // A browser is signed in by its cookie, and an app on a phone by the token it sends.
+            .AddPolicyScheme(Either, null, o => o.ForwardDefaultSelector = context =>
+                AppSignIn.TokenOf(context.Request) is null ? CookieAuthenticationDefaults.AuthenticationScheme : AppSignIn.Scheme)
+            .AddScheme<AuthenticationSchemeOptions, AppSessionHandler>(AppSignIn.Scheme, null)
             .AddCookie(o =>
             {
                 o.Cookie.Name = "escala.session";
@@ -152,6 +159,18 @@ public static class SignIn
         return began?.Items.ContainsKey(Creating) == true ? $"{page}&create=1" : page;
     }
 
+    /// <summary>Sends the browser to sign in, or to make an account, and then to a page of the site's.</summary>
+    internal static IResult Begin(string page, bool create)
+    {
+        var begin = new OpenIdConnectChallengeProperties { RedirectUri = page };
+        if (create)
+        {
+            begin.Prompt = "create";
+            begin.Items[Creating] = "1";
+        }
+        return Results.Challenge(begin, [OpenIdConnectDefaults.AuthenticationScheme]);
+    }
+
     public static void MapSignIn(this WebApplication app)
     {
         // A request that changes something has to come from our own pages.
@@ -176,13 +195,7 @@ public static class SignIn
             {
                 return Results.Redirect(PageToReturnTo(@return));
             }
-            var begin = new OpenIdConnectChallengeProperties { RedirectUri = PageToReturnTo(@return) };
-            if (create is not null)
-            {
-                begin.Prompt = "create";
-                begin.Items[Creating] = "1";
-            }
-            return Results.Challenge(begin, [OpenIdConnectDefaults.AuthenticationScheme]);
+            return Begin(PageToReturnTo(@return), create is not null);
         });
 
         // Ends the session here, then at the tenant, which sends the browser back.
@@ -227,6 +240,10 @@ public static class SignIn
             if (context.RequestServices.GetService<MembershipStore>() is { } members && SurveyEndpoints.AccountOf(context.User) is { } member)
             {
                 await members.ForgetAccountAsync(member, cancellationToken);
+            }
+            if (context.RequestServices.GetService<AppSessionStore>() is { } sessions && SurveyEndpoints.AccountOf(context.User) is { } phones)
+            {
+                await sessions.ForgetAccountAsync(phones, cancellationToken);
             }
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.NoContent();

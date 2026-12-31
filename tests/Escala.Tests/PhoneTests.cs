@@ -97,6 +97,8 @@ public sealed class PhoneTests(PhoneTests.Factory factory) : IClassFixture<Phone
         public async Task<JsonNode> Get(string path) => (await Browser.GetFromJsonAsync<JsonNode>($"/api{path}", Ct))!;
         public async Task<HttpStatusCode> Status(string path) => (await Browser.GetAsync($"/api{path}", Ct)).StatusCode;
 
+        public async Task<JsonNode> Ask(string path, object body) => (await (await Browser.PostAsJsonAsync($"/api{path}", body, Ct)).Content.ReadFromJsonAsync<JsonNode>(Ct))!;
+
         public async Task<Guid> Direct(Neighbor other) =>
             (await (await Browser.PostAsJsonAsync("/api/messages/direct", new { person = other.Id }, Ct)).Content.ReadFromJsonAsync<JsonNode>(Ct))!["id"]!.GetValue<Guid>();
 
@@ -238,6 +240,79 @@ public sealed class PhoneTests(PhoneTests.Factory factory) : IClassFixture<Phone
     }
 
     [Fact]
+    public async Task An_invitation_is_told_to_whoever_was_asked_and_not_once_it_is_answered()
+    {
+        NeedsPostgres();
+        var (ada, grace, _) = await Two();
+        async Task<Guid> Room(string name) => (await ada.Ask("/messages/rooms", new { name, open = false, invite = new[] { grace.Id } }))["id"]!.GetValue<Guid>();
+
+        var room = await Room("Made-up walkers");
+        await Send(grace);
+        var told = Assert.Single(factory.Carrier.For(grace.Phone)).Telling;
+        Assert.Equal((null, null), (told.Message, told.Conversation));
+        var says = await grace.Get($"/phones/announcements/{told.Announcement}");
+        Assert.Equal(("Made-up walkers", "Ada Made-Up invited you.", $"/rooms/{room}"),
+            (says["title"]!.GetValue<string>(), says["text"]!.GetValue<string>(), says["path"]!.GetValue<string>()));
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Status($"/phones/announcements/{told.Announcement}"));
+
+        // Declining ends it, and being asked again is told again.
+        await grace.Post($"/messages/conversations/{room}/decline");
+        Assert.Equal(HttpStatusCode.NotFound, await grace.Status($"/phones/announcements/{told.Announcement}"));
+        await ada.Post($"/messages/conversations/{room}/invite", new { people = new[] { grace.Id } });
+        await Send(grace);
+        Assert.Equal(2, factory.Carrier.For(grace.Phone).Length);
+
+        // One answered before the phone is told is not told.
+        await grace.Post($"/messages/conversations/{await Room("Made-up readers")}/join");
+        await Send(grace);
+        Assert.Equal(2, factory.Carrier.For(grace.Phone).Length);
+    }
+
+    [Fact]
+    public async Task What_is_new_in_News_and_Governance_is_told_once_by_day_to_whoever_wants_it()
+    {
+        NeedsPostgres();
+        var grace = await new Neighbor(factory, "Grace Made-Up").Come();
+        var linus = await new Neighbor(factory, "Linus Made-Up").Come();
+        Assert.Equal("{\"messages\":true,\"news\":true,\"governance\":true}", (await linus.Get("/phones/wants")).ToJsonString());
+        await linus.Post("/phones/wants", new { news = false });
+        Assert.Equal("{\"messages\":true,\"news\":false,\"governance\":true}", (await linus.Get("/phones/wants")).ToJsonString());
+
+        // Noon in Seattle, on a day of its own so no other test has anything on it.
+        var noon = new DateTimeOffset(2041, 1, 14, 20, 0, 0, TimeSpan.Zero);
+        var slug = $"made-up-{Guid.NewGuid():N}";
+        await Sql("insert into stories (slug, day, source, glyph, headline, pieces, live, published_at) values ($1, '2041-01-14', 'management', 'mail', 'A made-up story.', '[]', true, $2)", slug, noon.UtcDateTime);
+        await Sql("insert into meetings (held_on, kind, starts) values ('2041-01-15', 'board', '17:00') on conflict (held_on) do nothing");
+        await Sql("delete from announcements where about = '2041-01-15'");
+        await Sql("insert into meetings (held_on, kind, decided, changed_at) values ('2041-01-12', 'annual', '[]', $1) on conflict (held_on) do update set changed_at = excluded.changed_at", noon.UtcDateTime);
+        await Sql("delete from announcements where about = '2041-01-12'");
+        var look = factory.Services.GetRequiredService<Announcements>();
+        async Task<string[]> Heard(Neighbor who)
+        {
+            await Send(who);
+            var said = new List<string>();
+            foreach (var (telling, _) in factory.Carrier.For(who.Phone))
+            {
+                var one = await who.Get($"/phones/announcements/{telling.Announcement}");
+                said.Add($"{one["title"]}: {one["text"]} {one["path"]}");
+            }
+            return [.. said.Order()];
+        }
+
+        // At once it could still be taken back, and at night it waits.
+        await look.LookAsync(noon.AddMinutes(1), Ct);
+        await look.LookAsync(noon.AddHours(12), Ct);
+        Assert.DoesNotContain(await Heard(grace), each => each.StartsWith("News", StringComparison.Ordinal));
+        await look.LookAsync(noon.AddMinutes(10), Ct);
+        await look.LookAsync(noon.AddMinutes(11), Ct);
+
+        string[] governance = ["Annual meeting: The minutes from January 12 are in. /governance/meetings/2041-01-12", "Board meeting: Tomorrow at 5:00 PM. /governance/meetings/2041-01-15"];
+        var (hers, his) = (await Heard(grace), await Heard(linus));
+        Assert.Equal([.. governance, $"News: A made-up story. /news/{slug}"], hers);
+        Assert.Equal(governance, his);
+    }
+
+    [Fact]
     public async Task A_phone_added_later_is_told_nothing_of_what_was_said_before()
     {
         NeedsPostgres();
@@ -273,6 +348,36 @@ public sealed class PhoneTests(PhoneTests.Factory factory) : IClassFixture<Phone
         await ada.Say(await ada.Direct(linus), "Once more.");
         await Send(linus);
         Assert.Single(factory.Carrier.For(grace.Phone));
+    }
+
+    [Fact]
+    public async Task A_reported_message_waits_for_an_admin_who_leaves_it_or_deletes_it()
+    {
+        NeedsPostgres();
+        var (ada, grace, direct) = await Two();
+        var (rude, fine) = (await ada.Say(direct, "Something unkind."), await ada.Say(direct, "Something else."));
+        string Of(long message) => $"/messages/conversations/{direct}/messages/{message}/report";
+        async Task<JsonNode?> Waiting(long message) => (await ada.Get("/admin/reports")).AsArray().FirstOrDefault(each => each!["message"]!.GetValue<long>() == message);
+        var linus = await new Neighbor(factory, "Linus Made-Up").Come();
+
+        // Only someone who can read it, and not whoever wrote it.
+        Assert.Equal(HttpStatusCode.NotFound, await linus.Post(Of(rude)));
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Post(Of(rude)));
+        Assert.Equal(HttpStatusCode.NotFound, await ada.Post($"/admin/reports/{rude}/delete"));
+        Assert.Equal(HttpStatusCode.NoContent, await grace.Post(Of(rude)));
+        Assert.Equal(HttpStatusCode.NoContent, await grace.Post(Of(rude)));
+        Assert.Equal(HttpStatusCode.NoContent, await grace.Post(Of(fine)));
+
+        var report = (await Waiting(rude))!;
+        Assert.Equal(("Something unkind.", "Ada Made-Up", null, "[\"Grace Made-Up\"]"),
+            (report["text"]!.GetValue<string>(), report["byName"]!.GetValue<string>(), report["room"]?.GetValue<string>(), report["reportedBy"]!.ToJsonString()));
+
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Post($"/admin/reports/{fine}/keep"));
+        Assert.Equal(HttpStatusCode.NoContent, await ada.Post($"/admin/reports/{rude}/delete"));
+        Assert.Null(await Waiting(fine));
+        Assert.Null(await Waiting(rude));
+        var left = await grace.Get($"/messages/conversations/{direct}");
+        Assert.Equal("Something else.", Assert.Single(left["messages"]!.AsArray())!["text"]!.GetValue<string>());
     }
 
     [Fact]
@@ -380,12 +485,14 @@ public sealed class PhoneTests(PhoneTests.Factory factory) : IClassFixture<Phone
         await sender.StartAsync(stop.Token);
         try
         {
-            await ada.Say(direct, "Hello.");
-            for (var i = 0; i < 100 && factory.Carrier.For(grace.Phone).Length == 0; i++)
+            var said = await ada.Say(direct, "Hello.");
+            // It looks for what else there is to tell too, which other tests may have left.
+            bool Told() => factory.Carrier.For(grace.Phone).Any(each => each.Telling.Message == said);
+            for (var i = 0; i < 100 && !Told(); i++)
             {
                 await Task.Delay(100, Ct);
             }
-            Assert.Single(factory.Carrier.For(grace.Phone));
+            Assert.True(Told());
         }
         finally
         {
@@ -459,6 +566,25 @@ public sealed class PhoneTests(PhoneTests.Factory factory) : IClassFixture<Phone
         Assert.Equal(["5"], quiet.Headers.GetValues("apns-priority"));
         Assert.Equal("{\"content-available\":1}", again["aps"]!.ToJsonString());
         Assert.Equal(token, quiet.Headers.Authorization!.Parameter);
+    }
+
+    [Fact]
+    public async Task The_companies_are_given_only_the_id_of_an_announcement()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var (apple, google) = (new Server((HttpStatusCode.OK, "")), new Server((HttpStatusCode.OK, "{}")));
+        var telling = Of(Systems.Apple, null) with { Conversation = null, Announcement = Guid.NewGuid() };
+
+        await Apple(apple, key).HandAsync(telling, 0, Ct);
+        await Google(google).HandAsync(telling, 0, Ct);
+
+        Assert.Equal(["alert"], apple.Got[0].Request.Headers.GetValues("apns-push-type"));
+        var expected = JsonNode.Parse($$$"""
+            {"aps":{"alert":{"title":"Inside Escala","body":"There’s something new."},"sound":"default","mutable-content":1},"announcement":"{{{telling.Announcement}}}"}
+            """);
+        Assert.True(JsonNode.DeepEquals(expected, apple.Got[0].Body), apple.Got[0].Body.ToJsonString());
+        Assert.Equal($"{{\"announcement\":\"{telling.Announcement}\"}}", google.Got[0].Body["message"]!["data"]!.ToJsonString());
+        Assert.Equal("HIGH", google.Got[0].Body["message"]!["android"]!["priority"]!.GetValue<string>());
     }
 
     [Theory]

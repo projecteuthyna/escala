@@ -40,6 +40,8 @@ const config: NextConfig = {
         destination: `https://${address}/:path*`,
         permanent: false,
       })),
+      // Where signing in on the phone app ends. The phone gives it to the app, so a browser is only here by mistake.
+      { source: '/app/signed-in', destination: '/', permanent: false },
       // The first survey's address from when it was the only one.
       { source: '/survey', destination: firstSurvey, permanent: false },
       // Where the admin pages were before they were one place.
@@ -50,6 +52,11 @@ const config: NextConfig = {
     ];
   },
 
+  // What Apple reads to know which app is ours. It has no ending to say what it is.
+  async headers() {
+    return [{ source: '/.well-known/apple-app-site-association', headers: [{ key: 'content-type', value: 'application/json' }] }];
+  },
+
   async rewrites() {
     return {
       beforeFiles: [],
@@ -57,7 +64,7 @@ const config: NextConfig = {
       fallback: [
         { source: '/api/:path*', destination: `${api}/api/:path*` },
         { source: '/api', destination: `${api}/api` },
-        ...['/signin', '/signout', '/signin-oidc', '/signout-callback-oidc'].map((path) => ({ source: path, destination: `${api}${path}` })),
+        ...['/signin', '/signout', '/signin-oidc', '/signout-callback-oidc', '/app/signin'].map((path) => ({ source: path, destination: `${api}${path}` })),
         // The connector, and the two documents a client reads to find where to sign in to it.
         ...['/mcp', '/.well-known/oauth-authorization-server', '/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/:path*']
           .map((path) => ({ source: path, destination: `${api}${path}` })),

@@ -6,7 +6,7 @@
 
 import Link from 'next/link';
 import { type ReactNode, useEffect, useState } from 'react';
-import { CHECKS, type Health, INVITATIONS, JOBS, PARTS, PEOPLE, type Site, type TrafficRead, jobSays, mailboxHref, nobodyGetsIn, seattleDay } from '../../admin';
+import { CHECKS, type Health, INVITATIONS, JOBS, PARTS, PEOPLE, REPORTS, type Site, type TrafficRead, jobSays, mailboxHref, nobodyGetsIn, seattleDay } from '../../admin';
 import { read } from '../../api';
 import { List, Row } from '../../../design/components/index.js';
 import { count, moment } from '../../site/results';
@@ -90,6 +90,7 @@ export function Overview({ site, now: at }: { site: Site | null; now: string }) 
     ...jobs.filter((j) => j.health === 'bad').map((j) => `${JOBS[j.job.name]?.name ?? j.job.name}: ${j.says.toLowerCase()}`),
     ...(traffic?.traffic && nobodyGetsIn(traffic.traffic.signIns) ? [`Signing in: ${traffic.traffic.signIns.unfinishedLately} didn’t finish in the last day, and none did`] : []),
   ];
+  const reports = pending?.reports ?? 0;
   const waiting = pending ? [
     ...(pending.asking > 0 ? [`${count(pending.asking, 'person is', 'people are')} asking to join`] : []),
     ...(pending.waiting > 0 ? [`${count(pending.waiting, 'code hasn’t', 'codes haven’t')} been entered`] : []),
@@ -103,8 +104,9 @@ export function Overview({ site, now: at }: { site: Site | null; now: string }) 
         {wrong.length > 0 ? <p className="adm-wrong">{wrong.join(' · ')}</p> : null}
       </header>
 
-      {waiting.length + busyLinks.length + unread.length > 0 ? (
+      {waiting.length + busyLinks.length + unread.length + reports > 0 ? (
         <List card label="Waiting for you">
+          {reports > 0 ? <Row title={count(reports, 'message was reported', 'messages were reported')} line="Someone in the conversation asked us to look" go href={REPORTS} /> : null}
           {busyLinks.map((each, at) => <Row key={`link ${at}`} wrap title={`${each.joined} people joined with ${each.by ? `${each.by}’s` : 'one neighbor’s'} invitation in a day`} line="It still works. Cancel it if it got into the wrong hands." go href={INVITATIONS} />)}
           {unread.map(({ address, n }) => <Row key={address} title={count(n, 'unread message', 'unread messages')} line={`${address}, in Outlook`} go href={mailboxHref(address)} />)}
           {waiting.map((what) => <Row key={what} title={what} go href={PEOPLE} />)}
