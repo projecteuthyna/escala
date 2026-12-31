@@ -86,6 +86,11 @@ struct RoomPage: Decodable, Equatable {
     var id: String; var name: String; var purpose: String; var open: Bool; var count: Int; var role: String; var invitedBy: String?; var people: [Member]; var standing: Bool
 }
 struct Started: Decodable { var id: String }
+/// A room the site keeps, and whether whoever is here is in it.
+struct StandingRoom: Decodable, Identifiable, Equatable {
+    var id: String; var name: String; var purpose: String; var isIn: Bool
+    private enum CodingKeys: String, CodingKey { case id, name, purpose, isIn = "in" }
+}
 struct Count: Decodable { var count: Int }
 
 struct Profile: Codable, Equatable {

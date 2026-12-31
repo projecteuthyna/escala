@@ -27,7 +27,7 @@ struct PaperView: View {
             }
             .pageBar(opened.title)
             .toolbar {
-                BarItem(place: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
+                BarItem(place: .cancellationAction) { Button { dismiss() } label: { Label { Text("Close") } icon: { Glyph("x", size: 20) } } }
                 if let file { BarItem(place: .primaryAction) { ShareLink(item: file) } }
             }
         }

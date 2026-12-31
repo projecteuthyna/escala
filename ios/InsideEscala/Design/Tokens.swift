@@ -1,31 +1,23 @@
 import SwiftUI
 
-// The design system's colors and type, by the names they have there. The
-// values are the ones in src/web/design/tokens.css, and change when it does.
+// The design system's colors are in Palette.swift, written from the site's
+// tokens. What is here is what the tokens don't name by themselves: the colors
+// a surface takes on cobalt, and the type.
 
 extension Color {
     init(hex: UInt32) { self.init(uiColor: UIColor(hex: hex)) }
 
-    static let marble050 = Color(hex: 0xfdfdfb)
-    static let surfaceFlat = Color(hex: 0xf7f6f2)
-    static let surfaceRaised = marble050
-    static let surfaceRecessed = Color(hex: 0xe4e1d9)
-    static let surfaceWood = Color(hex: 0xfcf7ee)
-    static let cobalt = Color(hex: 0x0f1f52)
-    static let cobalt800 = Color(hex: 0x16307a)
-    static let cobalt200 = Color(hex: 0xc7d3f3)
-    static let cobalt050 = Color(hex: 0xeff3fb)
-    static let textStrong = Color(hex: 0x141518)
-    static let textBody = Color(hex: 0x2e3138)
-    static let textMuted = Color(hex: 0x62676f)
-    static let textLink = Color(hex: 0x1d3f9e)
-    static let borderFaint = Color(hex: 0xe4e1d9)
-    static let borderDefault = Color(hex: 0xd2cec4)
-    static let borderStrong = Color(hex: 0xb4afa3)
-    static let accentFill = Color(hex: 0x2550c0)
-    static let secondaryStrong = Color(hex: 0x1a5255)
-    static let highlight = Color(hex: 0xa3c41f)
-    static let critical = Color(hex: 0x8a2730)
+    /// The cobalt of a Band, and of one's own words.
+    static let cobalt = cobalt900
+    static let accentFill = accent
+
+    // On cobalt: what is cut into it, and its edges.
+    static let cobaltRecessed = cobalt200.opacity(0.10)
+    static let cobaltBorder = cobalt200.opacity(0.45)
+    /// The scrollwork's pale ink.
+    static let scrollworkPale = cobalt200.opacity(0.5)
+    /// The ground of a glyph that stands for something: cobalt-200 at 60% over the raised surface.
+    static let glyphGround = Color(hex: 0xdde4f6)
 }
 
 /// The type. Each size grows with the size someone has chosen on their phone.
@@ -39,12 +31,20 @@ extension Font {
     }
     static func marquee(_ size: CGFloat) -> Font { .custom("EscalaForum-Regular", size: size, relativeTo: .headline) }
 
+    /// An app's name on its Band.
+    static let band = serif(38, as: .largeTitle)
+    /// How a page begins.
+    static let opening = serif(38, as: .largeTitle)
     static let headline1 = serif(34, as: .largeTitle)
+    /// The name of a part of a page.
     static let title1 = serif(26, as: .title2)
+    static let lead = serif(20)
     static let reading = serif(19)
     static let name = serif(19, medium: true, as: .headline)
     static let row = sans(16)
     static let rowStrong = sans(16, .medium)
     static let small = sans(14, as: .subheadline)
     static let meta = sans(13, as: .footnote)
+    /// A small word in capitals over what it names.
+    static let label = sans(12, .medium, as: .caption)
 }

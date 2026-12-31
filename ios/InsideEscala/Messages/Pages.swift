@@ -189,7 +189,7 @@ private struct EditRoom: View {
             }
             .pageBar("Edit room")
             .toolbar {
-                BarItem(place: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } }
+                BarItem(place: .cancellationAction) { Button { dismiss() } label: { Label { Text("Cancel") } icon: { Glyph("x", size: 20) } } }
                 BarItem(place: .confirmationAction) { Button("Save") { Task { await save() } }.disabled(busy || written(name) == nil) }
             }
         }
@@ -223,7 +223,7 @@ private struct InviteToRoom: View {
                 .padding(16)
             }
             .pageBar(room.name)
-            .toolbar { BarItem(place: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } } }
+            .toolbar { BarItem(place: .cancellationAction) { Button { dismiss() } label: { Label { Text("Cancel") } icon: { Glyph("x", size: 20) } } } }
         }
     }
     private func send() async {

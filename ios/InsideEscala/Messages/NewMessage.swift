@@ -12,11 +12,11 @@ struct NewMessage: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                SearchBox(prompt: "A neighbor, a unit or a room", text: $typed).padding(.horizontal, 12).padding(.bottom, 12).background(Color.cobalt)
+                SearchBox(prompt: "A neighbor, a unit or a room", text: $typed).padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 8)
                 ScrollView { rows.padding(.vertical, 6) }.scrollDismissesKeyboard(.immediately)
             }
             .pageBar("New message")
-            .toolbar { BarItem(place: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
+            .toolbar { BarItem(place: .cancellationAction) { Button { dismiss() } label: { Label { Text("Close") } icon: { Glyph("x", size: 20) } } } }
             .task { await arrive() }
         }
     }
@@ -48,7 +48,7 @@ struct NewMessage: View {
                 ForEach(others) { OpenRoomRow(room: $0) { dismiss() } }
                 NavigationLink { NewRoom { dismiss() }.goesBack() } label: {
                     HStack(spacing: 13) {
-                        Image(systemName: "plus").font(.system(size: 19)).foregroundStyle(Color.textLink).frame(width: 46, height: 46).background(Color.surfaceRecessed, in: RoundedRectangle(cornerRadius: 10))
+                        Glyph("plus", size: 22).foregroundStyle(Color.cobalt700).frame(width: 46, height: 46).background(Color.glyphGround, in: Circle())
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Start a room").font(.sans(17, .medium)).foregroundStyle(Color.textStrong)
                             Text("Don’t see the one you want?").font(.small).foregroundStyle(Color.textMuted)
@@ -148,7 +148,7 @@ struct PeoplePicker: View {
                     Avatar(id: one.id, name: one.name, size: 30)
                     Text(one.name).font(.sans(16)).foregroundStyle(Color.textStrong)
                     Spacer()
-                    Button { chosen.removeAll { $0.id == one.id } } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).frame(width: 44, height: 44) }
+                    Button { chosen.removeAll { $0.id == one.id } } label: { Glyph("x", size: 16).frame(width: 44, height: 44) }
                         .foregroundStyle(Color.textMuted).accessibilityLabel("Remove \(one.name)")
                 }
                 .padding(.leading, 8).background(Color.cobalt050, in: Capsule())

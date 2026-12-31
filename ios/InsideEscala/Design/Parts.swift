@@ -11,13 +11,13 @@ struct Avatar: View {
         ZStack {
             Color(uiColor: Look.ground(id))
             if room {
-                Image(systemName: "person.2").font(.system(size: size * 0.4)).foregroundStyle(Color(uiColor: Look.letters(id)))
+                Glyph("users", size: size * 0.54).foregroundStyle(Color(uiColor: Look.letters(id)))
             } else {
                 Text(Look.initials(name)).font(.custom("EscalaJost-Medium", fixedSize: size * 0.36)).foregroundStyle(Color(uiColor: Look.letters(id)))
             }
         }
         .frame(width: size, height: size)
-        .clipShape(room ? AnyShape(RoundedRectangle(cornerRadius: size * 0.22)) : AnyShape(Circle()))
+        .clipShape(room ? AnyShape(RoundedRectangle(cornerRadius: size > 60 ? 18 : 10)) : AnyShape(Circle()))
         .accessibilityHidden(true)
     }
 }
@@ -30,8 +30,8 @@ struct Pill: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let ground: Color = switch kind { case .filled: .accentFill; case .danger: .critical; default: .surfaceRaised }
-        let ink: Color = switch kind { case .filled, .danger: .marble050; case .outlined: .textLink; case .inverse: .cobalt }
+        let ground: Color = switch kind { case .filled: .accentFill; case .danger: .critical; case .outlined: .surfaceRecessed; case .inverse: .surfaceRaised }
+        let ink: Color = switch kind { case .filled, .danger: .marble050; case .outlined: .textStrong; case .inverse: .cobalt }
         configuration.label
             .font(.sans(small ? 15 : 16, .medium))
             .lineLimit(1).minimumScaleFactor(0.8)
@@ -39,17 +39,24 @@ struct Pill: ButtonStyle {
             .frame(minWidth: 44, maxWidth: wide ? .infinity : nil, minHeight: small ? 44 : 50)
             .foregroundStyle(ink)
             .background(ground, in: Capsule())
-            .overlay { if kind == .outlined { Capsule().strokeBorder(Color.borderStrong) } }
+            .overlay { if kind == .outlined { Capsule().strokeBorder(Color.borderDefault) } }
             .contentShape(Capsule())
             .opacity(!enabled ? 0.45 : configuration.isPressed ? 0.75 : 1)
     }
 }
 
-/// A round mark to press, on the cobalt.
-struct Round: ViewModifier {
-    func body(content: Content) -> some View {
-        content.font(.system(size: 18, weight: .medium)).foregroundStyle(Color.marble050)
-            .frame(width: 44, height: 44).background(.white.opacity(0.16), in: Circle()).contentShape(Circle())
+/// One of the building's glyphs, in the ink of what it is in.
+struct Glyph: View {
+    let name: String
+    var size: CGFloat = 24
+    init(_ name: String, size: CGFloat = 24) { self.name = name; self.size = size }
+    var body: some View { Image("Glyphs/\(name)").renderingMode(.template).resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true) }
+}
+
+extension View {
+    /// Lifted off the page, as a sheet or a card is.
+    func lifted(open: Bool = false) -> some View {
+        shadow(color: Color.charcoal900.opacity(open ? 0.12 : 0.08), radius: open ? 18 : 10, y: open ? 12 : 6).shadow(color: Color.charcoal900.opacity(0.06), radius: 1, y: 1)
     }
 }
 
@@ -57,7 +64,7 @@ struct SectionLabel: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.sans(12, .medium, as: .caption)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.textMuted)
+        Text(text).font(.label).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.textMuted)
             .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
     }
 }
@@ -74,8 +81,8 @@ struct Card<Content: View>: View {
                 }
             }
         }
-        .background(Color.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
-        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.borderFaint) }
+        .background(Color.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.borderFaint) }
     }
 }
 
@@ -100,7 +107,7 @@ struct CardRow: View {
 }
 
 struct Chevron: View {
-    var body: some View { Image(systemName: "chevron.right").font(.system(size: 14, weight: .medium)).foregroundStyle(Color.textMuted).accessibilityHidden(true) }
+    var body: some View { Glyph("chevron-right", size: 18).foregroundStyle(Color.textMuted) }
 }
 
 struct Ornament: View {
@@ -110,29 +117,7 @@ struct Ornament: View {
     }
 }
 
-/// The cobalt head of one of the three tabs.
-struct TabHead<Trailing: View, Below: View>: View {
-    let title: String
-    @ViewBuilder var trailing: Trailing
-    @ViewBuilder var below: Below
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .bottom) {
-                Text(title).font(.serif(36, as: .largeTitle)).foregroundStyle(Color.marble050).accessibilityAddTraits(.isHeader)
-                    .background(alignment: .bottomLeading) { Ornament().frame(width: 160).fixedSize(horizontal: false, vertical: true).foregroundStyle(Color.cobalt200.opacity(0.32)).offset(y: -44) }
-                Spacer()
-                HStack(spacing: 10) { trailing }
-            }
-            .padding(.top, 34)
-            below
-        }
-        .padding(.horizontal, 16).padding(.bottom, 14)
-        .background(Color.cobalt.ignoresSafeArea(edges: .top))
-    }
-}
-
-/// A place to type what to look for, on the cobalt.
+/// A round field to search a list with, cut into the surface it sits on.
 struct SearchBox: View {
     let prompt: String
     @Binding var text: String
@@ -140,18 +125,18 @@ struct SearchBox: View {
     @FocusState private var typing: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Color.cobalt200).accessibilityHidden(true)
-            TextField("", text: $text, prompt: Text(prompt).foregroundStyle(Color.cobalt200))
-                .font(.sans(17)).foregroundStyle(Color.marble050).tint(.marble050).focused($typing)
+        HStack(spacing: 8) {
+            Glyph("search", size: 18).foregroundStyle(Color.textMuted)
+            TextField("", text: $text, prompt: Text(prompt).foregroundStyle(Color.textMuted))
+                .font(.sans(16)).foregroundStyle(Color.textStrong).tint(.accentFill).focused($typing)
                 .submitLabel(.search).autocorrectionDisabled().onSubmit(onSubmit).accessibilityLabel(prompt)
             if !text.isEmpty {
-                Button { text = ""; onSubmit() } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Color.cobalt200).frame(width: 32, height: 44) }
+                Button { text = ""; onSubmit() } label: { Glyph("x", size: 16).foregroundStyle(Color.textMuted).frame(width: 32, height: 44) }
                     .accessibilityLabel("Clear")
             }
         }
-        .padding(.leading, 14).padding(.trailing, text.isEmpty ? 14 : 4).frame(minHeight: 46)
-        .background(.white.opacity(0.16), in: Capsule()).contentShape(Capsule()).onTapGesture { typing = true }
+        .padding(.leading, 14).padding(.trailing, text.isEmpty ? 14 : 4).frame(minHeight: 44)
+        .background(Color.surfaceRecessed, in: Capsule()).contentShape(Capsule()).onTapGesture { typing = true }
     }
 }
 
@@ -192,7 +177,7 @@ struct Problem: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.sans(15)).foregroundStyle(Color.critical).frame(maxWidth: .infinity, alignment: .leading)
+        Text(text).font(.sans(15)).foregroundStyle(Color.criticalStrong).frame(maxWidth: .infinity, alignment: .leading)
             .onAppear { AccessibilityNotification.Announcement(text).post() }
     }
 }
@@ -222,19 +207,21 @@ struct Arriving: View {
 }
 
 extension View {
-    /// A page with no bar of its own: the phone's status stays on the cobalt.
-    func underCobalt() -> some View {
-        background(Color.surfaceFlat.ignoresSafeArea()).safeAreaInset(edge: .top, spacing: 0) { Color.cobalt.frame(height: 1).background(Color.cobalt.ignoresSafeArea(edges: .top)) }
+    /// A page with no bar of its own: the phone's status stays on the charcoal.
+    func underInk() -> some View {
+        background(Color.surfaceFlat.ignoresSafeArea()).safeAreaInset(edge: .top, spacing: 0) { Color.surfaceInk.frame(height: 1).background(Color.surfaceInk.ignoresSafeArea(edges: .top)) }
     }
 
-    /// A page opened from another: the cobalt bar with the way back.
+    /// A page opened from another: the shell's charcoal, with the way back.
     func pageBar(_ title: String = "") -> some View {
         navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .principal) { Text(title).font(.serif(21, as: .headline)).foregroundStyle(Color.marble050) } }
-            .cobaltBar()
+            .toolbar { ToolbarItem(placement: .principal) { Text(title).font(.serif(21, as: .headline)).foregroundStyle(Color.textOnInk) } }
+            .bar(.surfaceInk)
     }
-    func cobaltBar() -> some View {
-        toolbarBackground(Color.cobalt, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar).toolbarColorScheme(.dark, for: .navigationBar)
+    /// A conversation's bar is cobalt, as it is on the site.
+    func cobaltBar() -> some View { bar(.cobalt) }
+    private func bar(_ ground: Color) -> some View {
+        toolbarBackground(ground, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar).toolbarColorScheme(.dark, for: .navigationBar)
             .background(Color.surfaceFlat.ignoresSafeArea())
     }
 }

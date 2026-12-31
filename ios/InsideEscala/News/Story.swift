@@ -17,25 +17,15 @@ struct Headline: Decodable, Identifiable, Equatable {
     var listed: [String] { parts.count >= 4 ? parts : [] }
     func when(_ today: String) -> String { ([day == today ? "Today" : Day.within(day, today), source == "management" ? "From management" : nil] as [String?]).compactMap(\.self).joined(separator: " · ") }
 
-    var symbol: String {
+    /// The building's glyph for it, by the name the service has for it.
+    var glyphName: String {
         switch glyph {
-        case "bell": "bell"
-        case "calendar": "calendar"
-        case "car": "car"
-        case "clock": "clock"
-        case "concierge": "bell.and.waves.left.and.right"
-        case "key": "key"
-        case "landmark": "building.columns"
-        case "newspaper": "newspaper"
-        case "package": "shippingbox"
-        case "person": "person"
-        case "people": "person.2"
-        case "stairs": "stairs"
-        case "trash": "trash"
-        case "warning": "exclamationmark.triangle"
-        case "wine": "wineglass"
-        case "wrench": "wrench"
-        default: "envelope"
+        case "bell", "calendar", "car", "clock", "key", "landmark", "newspaper", "package", "stairs", "trash", "wine", "wrench": glyph
+        case "concierge": "concierge-bell"
+        case "person": "user"
+        case "people": "users"
+        case "warning": "triangle-alert"
+        default: "mail"
         }
     }
 }

@@ -8,16 +8,21 @@ struct MessagesTab: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TabHead(title: "Messages") {
+            ShellHead()
+            HStack {
+                Text("Messages").font(.serif(30, as: .largeTitle)).foregroundStyle(Color.marble050).accessibilityAddTraits(.isHeader)
+                Spacer()
                 if model.me?.messages == true {
-                    Button { writing = true } label: { Image(systemName: "plus").modifier(Round()) }.accessibilityLabel("New message")
+                    Button { writing = true } label: { Glyph("plus", size: 20).foregroundStyle(Color.cobalt).frame(width: 40, height: 40).background(Color.marble050, in: Circle()).frame(width: 44, height: 44) }
+                        .accessibilityLabel("New message")
                 }
-                AccountButton()
-            } below: {
-                if model.me?.messages == true { SearchBox(prompt: "People, units and rooms", text: $typed) }
             }
-            if model.me?.messages != true { TurnOn() } else if let listing = model.listing { list(listing) } else {
-                ScrollView { Arriving(failed: model.listFailed, what: "Messages") { await model.refreshList() } }
+            .padding(.leading, 20).padding(.trailing, 14).frame(height: 68).background(Color.cobalt)
+            if model.me?.messages != true { TurnOn() } else {
+                SearchBox(prompt: "Search", text: $typed).padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 8)
+                if let listing = model.listing { list(listing) } else {
+                    ScrollView { Arriving(failed: model.listFailed, what: "Messages") { await model.refreshList() } }
+                }
             }
         }
         .sheet(isPresented: $writing) { NewMessage() }
@@ -98,8 +103,8 @@ private struct TalkRow: View {
                     Spacer(minLength: 0)
                     if talk.muted { Image(systemName: "bell.slash").font(.system(size: 13)).foregroundStyle(Color.textMuted).accessibilityLabel("Muted") }
                     if talk.unread > 0 {
-                        Text(talk.unread > 99 ? "99+" : "\(talk.unread)").font(.sans(13, .medium)).foregroundStyle(Color.textStrong)
-                            .padding(.horizontal, 7).frame(minWidth: 22, minHeight: 22).background(Color.highlight, in: Capsule()).accessibilityLabel("\(talk.unread) new")
+                        Text(talk.unread > 99 ? "99+" : "\(talk.unread)").font(.sans(12, .medium, as: .caption)).foregroundStyle(Color.highlightOn)
+                            .padding(.horizontal, 6).frame(minWidth: 20, minHeight: 20).background(Color.highlight, in: Capsule()).accessibilityLabel("\(talk.unread) new")
                     }
                 }
             }
@@ -166,7 +171,7 @@ private struct InvitationCard: View {
             .disabled(busy)
             if problem { Problem("That didn’t work. Try again in a moment.") }
         }
-        .padding(14).background(Color.surfaceRaised, in: RoundedRectangle(cornerRadius: 16)).overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.borderFaint) }
+        .padding(14).background(Color.surfaceRaised, in: RoundedRectangle(cornerRadius: 14)).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.borderFaint) }
     }
     private func act(_ what: @escaping () async -> Bool) {
         busy = true
@@ -208,7 +213,7 @@ struct NotHereYet: View {
     }
     private func row(_ title: String, _ line: String) -> some View {
         HStack(spacing: 13) {
-            Image(systemName: "envelope").font(.system(size: 18)).foregroundStyle(Color.textLink).frame(width: 46, height: 46).background(Color.surfaceRecessed, in: Circle())
+            Glyph("mail", size: 20).foregroundStyle(Color.cobalt700).frame(width: 46, height: 46).background(Color.glyphGround, in: Circle())
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.sans(17, .medium)).foregroundStyle(Color.textStrong)
                 Text(line).font(.small).foregroundStyle(Color.textMuted)

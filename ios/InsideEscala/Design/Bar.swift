@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A button in a page's cobalt bar. The system's glass is drawn for a pale bar
+/// A button in a page's dark bar. The system's glass is drawn for a pale bar
 /// and glares on this one, so these have a ground of their own.
 struct BarItem<Content: View>: ToolbarContent {
     let place: ToolbarItemPlacement
@@ -34,7 +34,7 @@ private struct GoesBack: ViewModifier {
     func body(content: Content) -> some View {
         content
             .navigationBarBackButtonHidden()
-            .toolbar { BarItem(place: .topBarLeading) { Button("Back", systemImage: "chevron.left") { dismiss() } } }
+            .toolbar { BarItem(place: .topBarLeading) { Button { dismiss() } label: { Label { Text("Back") } icon: { Glyph("chevron-left", size: 22) } } } }
             .background { SwipesBack() }
     }
 }
