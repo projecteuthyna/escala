@@ -53,3 +53,19 @@ one comes back to `insideescala-dev://signed-in`: run it with
 What passes through Apple says only that there is a message and which
 conversation it is in. The extension fetches who wrote and what they said from
 the service. With "Show the words when locked" off, it shows only who wrote.
+
+## Send a build to TestFlight
+
+From a Mac signed in to Xcode with the team. Raise `CURRENT_PROJECT_VERSION` on
+the app and the extension first; each upload needs a new one.
+
+```sh
+xcodebuild archive -project ios/InsideEscala.xcodeproj -scheme InsideEscala \
+  -configuration Release -destination 'generic/platform=iOS' \
+  -archivePath /tmp/InsideEscala.xcarchive -allowProvisioningUpdates
+xcodebuild -exportArchive -archivePath /tmp/InsideEscala.xcarchive \
+  -exportOptionsPlist ios/ExportOptions.plist -exportPath /tmp/InsideEscala \
+  -allowProvisioningUpdates
+```
+
+The TestFlight group Internal has every build as soon as Apple has processed it.
