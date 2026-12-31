@@ -76,8 +76,9 @@ holds a role, so nothing in Admin answers to it.
 
 A server at an `https` address comes back to `/app/signed-in`. Android hands
 that address to the app, and to no other, when the site's
-`/.well-known/assetlinks.json` names the app and the certificate Play signs it
-with. A local server comes back to `insideescala-dev://signed-in`, which only a
+`/.well-known/assetlinks.json` (`src/web/public/.well-known`) names the app and
+the certificate Play signs it with. A build that didn't come from Play is
+signed with another, and isn't handed the address. A local server comes back to `insideescala-dev://signed-in`, which only a
 debug build answers: run the service with
 `AppSignIn__ReturnTo=insideescala-dev://signed-in`.
 

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.projecteuthyna.escala",
+      "sha256_cert_fingerprints": [
+        "39:CB:E1:69:19:41:D1:FF:82:98:B6:47:87:56:80:D9:92:84:95:20:AC:17:58:1D:34:9F:41:BE:10:34:5B:1B"
+      ]
+    }
+  }
+]
