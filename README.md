@@ -46,6 +46,10 @@ in: sign-in needs the app's secret for the tenant, which is in the vault
 
 It is in `ios`, with [a README of its own](ios/README.md).
 
+## The Android app
+
+It is in `android`, with [a README of its own](android/README.md).
+
 ## Licence
 
 [AGPL-3.0](LICENSE).

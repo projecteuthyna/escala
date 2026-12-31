@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A document that is open can be shared from where it is kept while it is open, and nowhere else. -->
+<paths>
+    <cache-path name="papers" path="papers/" />
+</paths>

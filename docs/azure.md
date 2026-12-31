@@ -181,8 +181,12 @@ unused, the person signs out, or the account is deleted. The tables `app_codes`
 and `app_sessions` keep only a hash of either. A token carries no role, so an
 admin is an ordinary member on the app and does the site's work on the site.
 
+The Android app signs in the same way, in the browser's sign-in tab. Android
+gives the address to the app when the site's `/.well-known/assetlinks.json`
+names it and the certificate Play signs it with.
+
 `AppSignIn__ReturnTo` changes where the sheet ends. It is for a developer's
-machine, whose address Apple can't check.
+machine, whose address Apple and Google can't check.
 
 ## Roles
 

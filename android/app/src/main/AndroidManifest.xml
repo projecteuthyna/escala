@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- The sign-in is for this phone alone, so nothing of the app is copied off it. -->
+    <application
+        android:name=".App"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Inside Escala"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.InsideEscala">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The site's own addresses the app has pages for, which the phone checks with the site
+                 (/.well-known/assetlinks.json) before it hands them to the app. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${siteHost}" />
+                <data android:path="/app/signed-in" />
+                <data android:pathPrefix="/join/" />
+                <data android:path="/messages" />
+                <data android:pathPrefix="/rooms/" />
+                <data android:pathPrefix="/neighbors/" />
+                <data android:path="/news" />
+                <data android:pathPrefix="/news/" />
+                <data android:path="/governance" />
+                <data android:pathPrefix="/governance/" />
+            </intent-filter>
+        </activity>
+
+        <service android:name=".phone.NoticeService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <receiver android:name=".phone.NoticeReceiver" android:exported="false" />
+
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.papers" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/papers" />
+        </provider>
+
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="messages" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notice" />
+        <!-- Nothing is counted or reported: the app uses Firebase to be told of things and for nothing else. -->
+        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="delivery_metrics_exported_to_big_query_enabled" android:value="false" />
+    </application>
+</manifest>
