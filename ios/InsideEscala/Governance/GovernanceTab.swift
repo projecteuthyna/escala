@@ -1,58 +1,50 @@
 import SwiftUI
 
+/// Governance: its band, with how it works, the archive and the row of dates, and under it whatever is open.
+/// It opens on the next date there is.
 struct GovernanceTab: View {
     @Environment(Model.self) private var model
     @State private var held: [Held]?
     @State private var failed = false
-    @State private var typed = ""
-    @State private var asked = ""
 
     var body: some View {
-        VStack(spacing: 0) {
-            TabHead(title: "Governance") { AccountButton() } below: {
-                SearchBox(prompt: "Search the records since 2011", text: $typed) { asked = written(typed) ?? "" }
+        Front(refresh: { await arrive() }) {
+            if let held {
+                let open = open(held)
+                let row = Held.row(held, open: open?.date)
+                Band(title: "Governance", hasOver: !row.isEmpty) {
+                    HStack(spacing: 8) {
+                        BandPill(glyph: "book-open", words: "How it works", current: open == nil && model.governing != .archive) { model.governing = .how }
+                        BandPill(glyph: "search", words: "Archive", current: model.governing == .archive) { model.governing = .archive }
+                    }
+                } over: {
+                    Carousel(items: row, current: open?.date ?? row.first?.date) { each in
+                        DateCard(day: each.date, title: each.name, line: each.says(), current: each.date == open?.date) { model.governing = .date(each.date) }
+                    }
+                }
+                if let open { MeetingPage(held: open, list: held).id(open.date) } else if model.governing == .archive { ArchivePage() } else { HowItWorksPage() }
+                FeedbackLine(page: open.map { "/governance/meetings/\($0.date)" } ?? (model.governing == .archive ? "/governance/archive" : "/governance/how-it-works"))
+                Foot()
+            } else {
+                Band("Governance")
+                Arriving(failed: failed, what: "Governance") { await arrive() }
             }
-            ScrollView {
-                if !asked.isEmpty { Results(asked: asked).padding(16) } else if let held { front(held) } else { Arriving(failed: failed, what: "Governance") { await arrive() } }
-            }
-            .scrollDismissesKeyboard(.immediately).refreshable { await arrive() }
         }
         .task { await arrive() }
-        .onChange(of: typed) { if typed.isEmpty { asked = "" } }
+    }
+
+    /// The date that is open, where one is: the one that was picked, or the next there is. With no dates at all, how it works is.
+    private func open(_ held: [Held]) -> Held? {
+        guard case .date(let day) = model.governing else { return nil }
+        return day.flatMap { day in held.first { $0.date == day } } ?? Held.next(held)
     }
 
     private func arrive() async {
-        do { held = try await model.service.get("/api/governance/meetings"); failed = false } catch is CancellationError {} catch { failed = true }
+        do { held = try await model.service.get("/api/governance/meetings"); failed = false } catch is CancellationError {} catch { failed = held == nil; model.heard(error) }
     }
-
-    private func front(_ held: [Held]) -> some View {
-        let coming = held.filter { $0.stage() != .over }.prefix(4)
-        let last = held.last { !$0.closes && $0.stage() == .over }
-        return VStack(alignment: .leading, spacing: 12) {
-            if !coming.isEmpty {
-                SectionLabel("Coming up")
-                Card { ForEach(coming) { HeldRow(held: $0) } }
-            }
-            if let last {
-                SectionLabel("Latest").padding(.top, 10)
-                Card { HeldRow(held: last) }
-            }
-            SectionLabel("Documents").padding(.top, 10)
-            Card {
-                Governing()
-                go(.archive, "The archive", "Agendas, minutes and meeting materials since 2011")
-            }
-            SectionLabel("How it works").padding(.top, 10)
-            Card {
-                go(.howItWorks, "How it works", "The owners, the Board and the company it hires")
-                go(.role("your-part"), "Your part in it", "Keep up, have your say, and decide")
-            }
-        }
-        .padding(16)
-    }
-    private func go(_ route: Route, _ title: String, _ line: String) -> some View { Button { model.go(route) } label: { CardRow(title: title, line: line) }.buttonStyle(.plain) }
 }
 
+/// The governing documents, as rows to open.
 struct Governing: View {
     @Environment(Model.self) private var model
     var body: some View {
@@ -72,26 +64,6 @@ struct DayMark: View {
             Text("\(Day.number(day))").font(.serif(25)).foregroundStyle(Color.cobalt)
         }
         .frame(minWidth: 40).accessibilityElement(children: .ignore).accessibilityLabel(Day.long(day))
-    }
-}
-
-struct HeldRow: View {
-    @Environment(Model.self) private var model
-    let held: Held
-    var body: some View {
-        Button { model.go(.meeting(held.date)) } label: {
-            HStack(spacing: 16) {
-                DayMark(day: held.date)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(held.name).font(.name).foregroundStyle(Color.textStrong)
-                    Text(held.says()).font(.small).foregroundStyle(Color.textMuted)
-                }
-                Spacer(minLength: 0)
-                Chevron()
-            }
-            .padding(.horizontal, 16).padding(.vertical, 8).contentShape(Rectangle()).accessibilityElement(children: .combine)
-        }
-        .buttonStyle(.plain)
     }
 }
 
@@ -130,7 +102,8 @@ struct Results: View {
     }
 }
 
-struct ArchiveView: View {
+/// The archive: the records to look back through, by what they say or by year.
+struct ArchivePage: View {
     @Environment(Model.self) private var model
     @State private var papers: [Paper]?
     @State private var failed = false
@@ -139,21 +112,13 @@ struct ArchiveView: View {
     @State private var asked = ""
 
     var body: some View {
-        ScrollView {
+        PageUnder {
+            Opening(title: "Look back through the records.", say: "Agendas, minutes and meeting materials since 2011, and the documents Escala is governed by.")
             VStack(alignment: .leading, spacing: 16) {
-                Text("Look back through the records.").font(.headline1).foregroundStyle(Color.textStrong).accessibilityAddTraits(.isHeader)
-                Text("Agendas, minutes and meeting materials since 2011, and the documents Escala is governed by.").font(.reading).foregroundStyle(Color.textBody)
-                HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(Color.textMuted).accessibilityHidden(true)
-                    TextField("", text: $typed, prompt: Text("Ask a question, or name a project").foregroundStyle(Color.textMuted)).font(.sans(17)).submitLabel(.search)
-                        .accessibilityLabel("Search the archive").onSubmit { asked = written(typed) ?? "" }
-                }
-                .padding(.horizontal, 14).frame(minHeight: 46).background(Color.surfaceRecessed, in: Capsule())
+                SearchBox(prompt: "Ask a question, or name a project", text: $typed) { asked = written(typed) ?? "" }
                 if !asked.isEmpty { Results(asked: asked) } else if let papers { shown(papers) } else { Arriving(failed: failed, what: "The archive") { await arrive() } }
             }
-            .padding(16)
         }
-        .scrollDismissesKeyboard(.immediately).pageBar()
         .task { await arrive() }
         .onChange(of: typed) { if typed.isEmpty { asked = "" } }
     }
@@ -219,30 +184,33 @@ struct Papers: View {
     }
 }
 
-struct HowItWorksView: View {
+/// How it works: the section's overview, whose words the service keeps.
+struct HowItWorksPage: View {
     @Environment(Model.self) private var model
     @State private var overview: Overview?
     @State private var failed = false
     var body: some View {
-        ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
             if let overview {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(overview.title).font(.headline1).foregroundStyle(Color.textStrong).accessibilityAddTraits(.isHeader)
-                    Text(overview.lead).font(.reading).foregroundStyle(Color.textBody)
-                    ForEach(overview.sections) { section in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(section.title).font(.title1).foregroundStyle(Color.textStrong).accessibilityAddTraits(.isHeader)
-                            if let note = section.note { Text(note).font(.small).foregroundStyle(Color.textMuted) }
+                VStack(spacing: 16) {
+                    Text(overview.title).font(.serif(36, as: .largeTitle)).foregroundStyle(Color.textStrong).accessibilityAddTraits(.isHeader)
+                    Text(overview.lead).font(.lead).lineSpacing(3).foregroundStyle(Color.textBody)
+                }
+                .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 48).padding(.bottom, 40)
+                ForEach(overview.sections) { section in
+                    VStack(alignment: .leading, spacing: 24) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(section.title).font(.serif(24, as: .title2)).foregroundStyle(Color.textStrong).accessibilityAddTraits(.isHeader)
+                            if let note = section.note { Text(note).font(.serifItalic(15)).foregroundStyle(Color.textMuted) }
                             GoLink(href: section.href, words: section.link)
                         }
-                        .padding(.top, 14)
-                        ForEach(section.briefs.indices, id: \.self) { BriefCard(brief: section.briefs[$0]) }
+                        ForEach(section.briefs.indices, id: \.self) { Brief(brief: section.briefs[$0]) }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 32).overlay(alignment: .top) { Divider().overlay(Color.borderDefault) }
                 }
-                .padding(16)
             } else { Arriving(failed: failed, what: "This page") { await arrive() } }
         }
-        .pageBar("How it works")
+        .padding(.horizontal, 16).padding(.bottom, 16)
         .task { await arrive() }
     }
     private func arrive() async { do { overview = try await model.service.get("/api/governance/how-it-works") } catch is CancellationError {} catch { failed = true } }
@@ -253,21 +221,22 @@ private struct GoLink: View {
     let words: String?
     var body: some View {
         if let href, let words, let url = URL(string: href) {
-            Link(destination: url) { HStack(spacing: 6) { Text(words); Image(systemName: "arrow.right").font(.system(size: 13, weight: .medium)) }.font(.rowStrong).foregroundStyle(Color.textLink).frame(minHeight: 44) }
+            Link(destination: url) { HStack(spacing: 6) { Text(words); Glyph("arrow-right", size: 16) }.font(.rowStrong).foregroundStyle(Color.textLink).frame(minHeight: 44) }
         }
     }
 }
 
-struct BriefCard: View {
+/// A brief lies flat: a small label, the name, a short blurb, a link.
+struct Brief: View {
     let brief: Overview.Brief
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if let label = brief.label { Text(label).font(.meta).foregroundStyle(Color.secondaryStrong) }
-            Text(brief.title).font(.serif(22, medium: true, as: .title3)).foregroundStyle(Color.textStrong)
-            Text(brief.about).font(.sans(16)).foregroundStyle(Color.textBody)
+            if let label = brief.label { Text(label).font(.small).foregroundStyle(Color.textFaint) }
+            Text(brief.title).font(.serif(20, medium: true, as: .headline)).foregroundStyle(Color.textStrong)
+            Text(brief.about).font(.serif(17)).lineSpacing(2).foregroundStyle(Color.textBody).padding(.top, 4)
             GoLink(href: brief.href, words: brief.link)
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(16).background(Color.surfaceRaised, in: RoundedRectangle(cornerRadius: 16)).overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.borderFaint) }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -331,6 +300,36 @@ struct RulesView: View {
     private func arrive() async { do { let kept: Kept = try await model.service.get("/api/governance/rules"); rules = kept.rules } catch is CancellationError {} catch { failed = true } }
 }
 
+/// Where a governing document stands: under how it works, among the documents Escala is governed by.
+private struct Beside: View {
+    @Environment(Model.self) private var model
+    /// The address of the document that is open, or of a rule.
+    let open: String
+    private static let governing: [(String, String, Route)] = [
+        ("The Declaration", "/governance/declaration", .document("declaration", at: nil)), ("The Bylaws", "/governance/bylaws", .document("bylaws", at: nil)), ("The rules", "/governance/rules", .rules),
+    ]
+    var body: some View {
+        let rule = open.hasPrefix("/governance/rules/")
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 6) {
+                Button("How it works") { model.jump(.governance(.how)) }.foregroundStyle(Color.textLink)
+                Text("/").accessibilityHidden(true)
+                if rule { Button("The rules") { model.jump(.page(.rules)) }.foregroundStyle(Color.textLink) } else { Text("The governing documents") }
+            }
+            .font(.small).foregroundStyle(Color.textMuted)
+            VStack(alignment: .leading, spacing: 0) {
+                SectionLabel("The governing documents").padding(.bottom, 4)
+                ForEach(Self.governing, id: \.1) { name, address, route in
+                    let current = open == address || (rule && address == "/governance/rules")
+                    Button(name) { if open != address { model.jump(.page(route)) } }
+                        .font(.sans(16, current ? .medium : .regular)).foregroundStyle(current ? Color.textStrong : .textBody).frame(minHeight: 44)
+                        .accessibilityAddTraits(current ? .isSelected : [])
+                }
+            }
+        }
+    }
+}
+
 /// The Declaration, the Bylaws or a rule, under the Association's mark.
 struct OfficialView: View {
     private struct Kept: Decodable { var html: String }
@@ -346,17 +345,26 @@ struct OfficialView: View {
         ScrollViewReader { scroll in
             ScrollView {
                 if let official {
-                    LazyVStack(alignment: .leading, spacing: 4) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Image("mark").resizable().scaledToFit().frame(width: 84).accessibilityHidden(true)
-                            Text(official.title).font(.serif(29, as: .title)).foregroundStyle(Color.textStrong).accessibilityAddTraits(.isHeader)
-                            if let meta = official.meta { Text(meta).font(.small).foregroundStyle(Color.textMuted) }
-                            Divider()
+                    VStack(alignment: .leading, spacing: 24) {
+                        Beside(open: web)
+                        LazyVStack(alignment: .leading, spacing: 4) {
+                            VStack(alignment: .leading, spacing: 20) {
+                                HStack(alignment: .center, spacing: 20) {
+                                    Image("mark").resizable().scaledToFit().frame(width: 80).accessibilityHidden(true)
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        Text(official.title).font(.serif(28, as: .title)).foregroundStyle(Color.textStrong).accessibilityAddTraits(.isHeader)
+                                        if let meta = official.meta { Text(meta).font(.small).foregroundStyle(Color.textMuted) }
+                                    }
+                                }
+                                Divider().overlay(Color.borderDefault)
+                            }
+                            .padding(.bottom, 16)
+                            ForEach(official.blocks) { block in BlockView(block: block).id(block.id) }
                         }
-                        .padding(.bottom, 12)
-                        ForEach(official.blocks) { block in BlockView(block: block).id(block.id) }
+                        .padding(.horizontal, 20).padding(.vertical, 24).background(Color.surfaceRaised)
+                        .overlay { Rectangle().strokeBorder(Color.borderFaint) }.overlay(alignment: .top) { Color.cobalt700.frame(height: 4) }.lifted()
                     }
-                    .padding(18).background(Color.surfaceRaised)
+                    .padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 48)
                     .onAppear { if let at { go(to: at, official, scroll) } }
                 } else { Arriving(failed: failed, what: "The document") { await arrive() } }
             }

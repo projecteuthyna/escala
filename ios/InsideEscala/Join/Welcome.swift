@@ -90,7 +90,7 @@ struct Invitation: View {
                 .padding(24)
             }
             .background(Color.surfaceFlat)
-            .toolbar { BarItem(place: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
+            .toolbar { BarItem(place: .cancellationAction) { Button { dismiss() } label: { Label { Text("Close") } icon: { Glyph("x", size: 20) } } } }
         }
         .task { if let code = model.invitation { typed = code; await check(code) } }
     }
@@ -148,7 +148,7 @@ struct Uninvited: View {
             }
             .padding(24).padding(.top, 24)
         }
-        .underCobalt()
+        .underInk()
         .deletesAccount($deleting)
         .task { if let code = model.invitation { typed = code; await enter() } }
         .onChange(of: model.invitation) { if let code = model.invitation { typed = code; Task { await enter() } } }

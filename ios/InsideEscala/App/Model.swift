@@ -11,7 +11,8 @@ final class Model {
     private(set) var standing = Where.arriving
     private(set) var me: Me?
     private(set) var service: Service
-    var tab = Tab.messages
+    var tab = Tab.home
+    var governing = Showing.date(nil)
     var paths: [Tab: [Route]] = [:]
     /// An invitation someone followed a link to, until it is entered.
     var invitation: String?
@@ -106,7 +107,8 @@ final class Model {
         paths = [:]
         reading = nil
         newsIsNew = false
-        tab = .messages
+        tab = .home
+        governing = .date(nil)
         standing = .out
         phone.left()
     }
@@ -141,6 +143,7 @@ final class Model {
         switch destination {
         case .tab(let tab): self.tab = tab; paths[tab] = []
         case .page(let route): tab = route.tab ?? tab; paths[tab] = [route]
+        case .governance(let what): tab = .governance; paths[.governance] = []; governing = what
         case .invitation(let code): if me?.member != true { invitation = code }
         }
     }

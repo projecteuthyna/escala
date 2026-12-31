@@ -78,9 +78,21 @@ struct Held: Decodable, Equatable, Identifiable {
         switch stage {
         case .over: return minutes ? "The minutes are in" : "Minutes to come"
         case .today: return hour.map { "Today, \($0)" } ?? "Today"
-        case .before: return hour.map { "\(Day.name(date)), \($0)" } ?? "Time to come"
+        case .before: return hour ?? "Time to come"
         }
     }
+
+    /// The date Governance opens on: the next one, or the last there was.
+    static func next(_ list: [Held], _ now: Date = .now) -> Held? { list.first { $0.stage(now) != .over } ?? list.last }
+
+    /// The row of dates: the last meeting there was, what is to come, and the one that is open.
+    static func row(_ list: [Held], open: String?, _ now: Date = .now) -> [Held] {
+        let last = list.last { !$0.closes && $0.stage(now) == .over }
+        return list.filter { $0 == last || $0.date == open || $0.stage(now) != .over }
+    }
+
+    /// The next dates there are, three at most.
+    static func comingUp(_ list: [Held], _ now: Date = .now) -> [Held] { Array(list.filter { $0.stage(now) != .over }.prefix(3)) }
 
     /// The headline of its page, and a line under it.
     func headline(_ now: Date = .now) -> (String, String?) {

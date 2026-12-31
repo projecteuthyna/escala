@@ -46,13 +46,19 @@ final class AppTests: XCTestCase {
         func to(_ text: String) -> Destination? { Destination(URL(string: text)!, site: site) }
         XCTAssertEqual(to("https://insideescala.com/messages?c=\(ada)"), .page(.conversation(ada)))
         XCTAssertEqual(to("/rooms/\(ada)"), .page(.room(ada)))
-        XCTAssertEqual(to("/governance/meetings/2027-01-12"), .page(.meeting("2027-01-12")))
+        XCTAssertEqual(to("/governance/meetings/2027-01-12"), .governance(.date("2027-01-12")))
+        XCTAssertEqual(to("/governance"), .governance(.date(nil)))
+        XCTAssertEqual(to("/governance/how-it-works"), .governance(.how))
+        XCTAssertEqual(to("/governance/archive"), .governance(.archive))
+        XCTAssertEqual(to("/"), .tab(.home))
+        XCTAssertEqual(to("/living-here"), .tab(.living))
+        XCTAssertEqual(to("/invite"), .page(.invite))
         XCTAssertEqual(to("/governance/declaration#s4.4"), .page(.document("declaration", at: "s4.4")))
         XCTAssertEqual(to("/governance/rules/pets"), .page(.rule("pets", at: nil)))
         XCTAssertEqual(to("/governance/board"), .page(.role("board")))
         XCTAssertEqual(to("/news/a-story"), .page(.story("a-story")))
         XCTAssertEqual(to("https://insideescala.com/join/ABCD-1234"), .invitation("ABCD1234"))
-        for other in ["https://example.com/messages", "/surveys/one", "/admin", "/rooms/not-an-id", "/governance/meetings/soon", "/"] { XCTAssertNil(to(other), other) }
+        for other in ["https://example.com/messages", "/surveys/one", "/admin", "/rooms/not-an-id", "/governance/meetings/soon"] { XCTAssertNil(to(other), other) }
     }
 
     func testTheCodeIsFoundInWhateverWasPasted() {
@@ -118,10 +124,37 @@ final class AppTests: XCTestCase {
         XCTAssertEqual(board.stage(Day.moment("2027-01-11", "23:59")), .before)
         XCTAssertEqual(board.stage(Day.moment("2027-01-12", "19:59")), .today)
         XCTAssertEqual(board.stage(Day.moment("2027-01-12", "20:00")), .over)
-        XCTAssertEqual(board.says(Day.moment("2027-01-11")), "Tuesday, 5:00 PM")
+        XCTAssertEqual(board.says(Day.moment("2027-01-11")), "5:00 PM")
         let closes = Held(date: "2027-01-15", kind: "nominations", time: "17:00", agenda: false, zoom: false, minutes: false)
         XCTAssertEqual(closes.stage(Day.moment("2027-01-15", "17:00")), .over)
         XCTAssertEqual(closes.says(Day.moment("2027-01-15")), "Close today at 5:00 PM")
+    }
+
+    func testTheRowOfDatesIsTheLastMeetingAndWhatIsToCome() {
+        func held(_ date: String, _ kind: String = "board") -> Held { Held(date: date, kind: kind, time: "17:00", agenda: false, zoom: false, minutes: false) }
+        let list = [held("2026-11-17"), held("2026-12-22"), held("2026-12-28", "nominations"), held("2027-01-12"), held("2027-01-26")]
+        let now = Day.moment("2027-01-05")
+        XCTAssertEqual(Held.next(list, now)?.date, "2027-01-12")
+        XCTAssertEqual(Held.row(list, open: "2027-01-12", now).map(\.date), ["2026-12-22", "2027-01-12", "2027-01-26"])
+        XCTAssertEqual(Held.row(list, open: "2026-11-17", now).map(\.date), ["2026-11-17", "2026-12-22", "2027-01-12", "2027-01-26"])
+        XCTAssertEqual(Held.comingUp(list, now).map(\.date), ["2027-01-12", "2027-01-26"])
+        // With nothing to come, Governance opens on the last there was.
+        XCTAssertEqual(Held.next(list, Day.moment("2027-02-01"))?.date, "2027-01-26")
+    }
+
+    func testTheColorsAreTheSites() throws {
+        // Palette.swift is written from the site's tokens by sync-design.mjs; this fails when the two have parted.
+        let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let tokens = try String(contentsOf: ios.appending(path: "../src/web/design/tokens.css"), encoding: .utf8)
+        let palette = try String(contentsOf: ios.appending(path: "InsideEscala/Design/Palette.swift"), encoding: .utf8)
+        var plain: [String: String] = [:]
+        for found in tokens.matches(of: /--([a-z0-9-]+):\s*#([0-9a-fA-F]{6})\s*;/) { plain[String(found.1)] = found.2.lowercased() }
+        XCTAssertGreaterThan(plain.count, 20)
+        for (name, hex) in plain {
+            let parts = name.split(separator: "-")
+            let swift = String(parts[0]) + parts.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
+            XCTAssertTrue(palette.contains("static let \(swift) = Color(hex: 0x\(hex))"), "\(name) is not \(hex) in Palette.swift")
+        }
     }
 
     func testDaysInAStoryAreSaidForTheDayTheyAreRead() {

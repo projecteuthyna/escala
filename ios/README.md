@@ -1,8 +1,20 @@
 # Inside Escala for iPhone
 
-The native iPhone app: Messages, News and Governance, with notifications.
-SwiftUI, iOS 18 and later, no dependencies. Admin stays on the web, and
-surveys, About, Terms, Privacy and Accessibility open there.
+The native iPhone app: Home, News, Living Here, Messages and Governance, with
+notifications. SwiftUI, iOS 18 and later, no dependencies. Admin stays on the
+web, and surveys, About, Terms, Privacy and Accessibility open there.
+
+It is laid out as the site is on a phone, in the design system's forms: the
+charcoal head with the word mark, which leads home, the four apps along the
+bottom, and under them the Band, its Pills, the Carousel of DateCards, the
+Opening and the Sheet (`InsideEscala/Design`). What is the phone's own stays
+the phone's: pages push and swipe back, a list pulls to refresh, and there are
+sheets, context menus, sharing and notifications.
+
+The glyphs and the colors are the site's. `node ios/sync-design.mjs` writes
+them from `src/web/design` into the asset catalog and `Design/Palette.swift`;
+neither is edited by hand, and a test fails when the colors have parted from
+the site's. Run it after the site's copy of the design system changes.
 
 ## Run it
 

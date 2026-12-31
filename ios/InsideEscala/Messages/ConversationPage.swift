@@ -23,7 +23,6 @@ struct ConversationPage: View {
         }
         .navigationBarTitleDisplayMode(.inline).cobaltBar()
         .toolbar { ToolbarItem(placement: .principal) { head } }
-        .toolbar(.hidden, for: .tabBar)
         .onAppear { model.opened(talk.id) }
         .onDisappear { model.closed(talk.id) }
         .task { await talk.open() }
@@ -130,7 +129,7 @@ struct ConversationPage: View {
 
     @ViewBuilder private func row(_ item: Laid, _ now: Conversation) -> some View {
         switch item {
-        case .day(_, let label): Text(label).font(.meta).foregroundStyle(Color.textMuted).frame(maxWidth: .infinity).padding(.top, 4).accessibilityAddTraits(.isHeader)
+        case .day(_, let label): Text(label).font(.label).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.textMuted).frame(maxWidth: .infinity).padding(.top, 8).accessibilityAddTraits(.isHeader)
         case .joined(_, let text): Text(text).font(.meta).foregroundStyle(Color.textMuted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
         case .new:
             VStack(spacing: 5) {
@@ -139,7 +138,7 @@ struct ConversationPage: View {
                     Image("palmettes").renderingMode(.template).resizable().scaledToFit().frame(height: 22).accessibilityHidden(true)
                     Rectangle().fill(Color.cobalt200).frame(height: 1)
                 }
-                Text("New").font(.sans(12, .medium)).tracking(1.4).textCase(.uppercase)
+                Text("New").font(.label).tracking(1.4).textCase(.uppercase)
             }
             .foregroundStyle(Color.textLink).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
         case .group(let said): group(said, isRoom: now.isRoom)
@@ -152,15 +151,16 @@ struct ConversationPage: View {
             if mine { Spacer(minLength: 56) } else if isRoom {
                 Avatar(id: first.by, name: first.byName, size: 30).padding(.bottom, 22)
             }
-            VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
-                if !mine && isRoom { Text(first.byName).font(.serif(16, medium: true)).foregroundStyle(Color.textStrong).padding(.leading, 13).accessibilityHidden(true) }
+            VStack(alignment: mine ? .trailing : .leading, spacing: 2) {
+                if !mine && isRoom { Text(first.byName).font(.serif(16, medium: true)).foregroundStyle(Color.textBody).padding(.leading, 13).accessibilityHidden(true) }
                 ForEach(said) { one in
-                    Bubble(text: one.text, mine: mine)
+                    // Inside a run the corners toward the speaker tighten.
+                    Bubble(text: one.text, mine: mine, follows: one.id != first.id, leads: one.id != said.last!.id)
                         .contextMenu { menu(one) }
                         .accessibilityLabel("\(mine ? "You" : one.byName): \(one.text)")
                         .accessibilityValue(one.at.formatted(date: .omitted, time: .shortened))
                 }
-                Text(said.last!.at.formatted(date: .omitted, time: .shortened)).font(.sans(12, as: .caption)).foregroundStyle(Color.textMuted).padding(.horizontal, 13).accessibilityHidden(true)
+                Text(said.last!.at.formatted(date: .omitted, time: .shortened)).font(.sans(12, as: .caption)).foregroundStyle(Color.textFaint).padding(.horizontal, 13).padding(.top, 2).accessibilityHidden(true)
             }
             if !mine { Spacer(minLength: 40) }
         }
@@ -193,6 +193,9 @@ struct ConversationPage: View {
 private struct Bubble: View {
     let text: String
     let mine: Bool
+    /// Whether it comes after another in the same run, and whether another comes after it.
+    var follows = false
+    var leads = false
 
     /// Addresses in it can be pressed.
     private var words: AttributedString {
@@ -207,7 +210,8 @@ private struct Bubble: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 18)
+        let top: CGFloat = follows ? 6 : 18, bottom: CGFloat = leads ? 6 : 18
+        let shape = UnevenRoundedRectangle(topLeadingRadius: mine ? 18 : top, bottomLeadingRadius: mine ? 18 : bottom, bottomTrailingRadius: mine ? bottom : 18, topTrailingRadius: mine ? top : 18)
         Text(words).font(.sans(17)).foregroundStyle(mine ? Color.marble050 : .textStrong).tint(mine ? .marble050 : .textLink)
             .padding(.horizontal, 14).padding(.vertical, 9)
             .background(mine ? Color.cobalt : .surfaceRaised, in: shape)
@@ -227,7 +231,7 @@ private struct UnsentBubble: View {
                 Bubble(text: one.text, mine: true).opacity(0.6)
                 if one.failed {
                     HStack(spacing: 14) {
-                        Text("Didn’t send").foregroundStyle(Color.critical)
+                        Text("Didn’t send").foregroundStyle(Color.criticalStrong)
                         Button("Try again") { again(one) }.frame(minHeight: 44)
                         Button("Discard") { discard(one) }.frame(minHeight: 44)
                     }
@@ -253,11 +257,11 @@ private struct Writer: View {
                 .font(.sans(17)).foregroundStyle(Color.textStrong).lineLimit(1...6).accessibilityLabel("Message \(to)")
                 .padding(.horizontal, 18).padding(.vertical, 11).frame(minHeight: 46)
                 .background(Color.surfaceRaised, in: RoundedRectangle(cornerRadius: 23))
-                .overlay { RoundedRectangle(cornerRadius: 23).strokeBorder(Color.borderStrong) }
+                .overlay { RoundedRectangle(cornerRadius: 23).strokeBorder(Color.borderDefault) }
                 .onChange(of: text) { if text.count > 4000 { text = String(text.prefix(4000)) } }
             Button(action: send) {
-                Image(systemName: "arrow.up").font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(ready ? Color.marble050 : .textMuted).frame(width: 46, height: 46).background(ready ? Color.accentFill : .surfaceRecessed, in: Circle())
+                Glyph("arrow-up", size: 20)
+                    .foregroundStyle(ready ? Color.marble050 : .textFaint).frame(width: 46, height: 46).background(ready ? Color.accentFill : .surfaceRecessed, in: Circle())
             }
             .disabled(!ready).accessibilityLabel("Send")
         }

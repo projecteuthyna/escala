@@ -20,30 +20,23 @@ struct AccountView: View {
                     }
                 }
                 Card {
+                    Button { model.go(.invite) } label: { CardRow(title: "Invite a neighbor", line: "Your invitation, ready to send") }
                     NavigationLink { ProfileView().goesBack() } label: { CardRow(title: "Profile", line: "Messages on or off, and what neighbors see of you") }
-                    NavigationLink { InviteView().goesBack() } label: { CardRow(title: "Invite a neighbor", line: "Your invitation, ready to send") }
-                    NavigationLink { SuggestionBox().goesBack() } label: { CardRow(title: "Suggestion box", line: "What would make living at Escala better?") }
                     Button { openURL(model.service.server.appending(path: "surveys")) } label: { CardRow(title: "Surveys", line: "Opens on the web") }
                 }
                 .buttonStyle(.plain)
                 SectionLabel("Notifications").padding(.top, 8)
                 notifications
                 if problem { Problem("That didn’t go through. Try again in a moment.") }
-                SectionLabel("About Inside Escala").padding(.top, 8)
-                Card {
-                    ForEach([("About", "about"), ("Terms of use", "terms"), ("Privacy", "privacy"), ("Accessibility", "accessibility")], id: \.1) { name, path in
-                        Button { openURL(model.service.server.appending(path: path)) } label: { CardRow(title: name) }
-                    }
-                }
-                .buttonStyle(.plain)
                 Card {
                     Button { leaving = true } label: { CardRow(title: "Sign out", goes: false) }
-                    Button { deleting = true } label: { CardRow(title: "Delete my account", tone: .critical, goes: false) }
+                    Button { deleting = true } label: { CardRow(title: "Delete my account", tone: .criticalStrong, goes: false) }
                 }
                 .buttonStyle(.plain).padding(.top, 8)
                 Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")").font(.meta).foregroundStyle(Color.textMuted).frame(maxWidth: .infinity)
             }
             .padding(16)
+            Foot()
         }
         .pageBar("Your account")
         .task { await model.phone.look(); wants = try? await model.service.get("/api/phones/wants"); problem = wants == nil && !Task.isCancelled }
@@ -221,34 +214,5 @@ struct InviteView: View {
         problem = (try? await model.service.post("/api/membership/link/named", ["on": on])) == nil
         if !problem { link?.named = on }
         busy = false
-    }
-}
-
-struct SuggestionBox: View {
-    @Environment(Model.self) private var model
-    @State private var note = ""
-    @State private var sent = false
-    @State private var problem = ""
-    @State private var busy = false
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("What would make living at Escala better?").font(.headline1).foregroundStyle(Color.textStrong).accessibilityAddTraits(.isHeader)
-                TextField("", text: $note, prompt: Text("Write a note.").foregroundStyle(Color.textMuted), axis: .vertical).font(.reading).lineLimit(6...16).padding(14).background(Color.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.borderStrong) }.onChange(of: note) { if note.count > 4000 { note = String(note.prefix(4000)) }; if !note.isEmpty { sent = false; problem = "" } }
-                if sent { Text("Your note is in.").font(.rowStrong).foregroundStyle(Color.secondaryStrong) } else { Quiet("We don’t keep your name with your note. To stay anonymous, leave out your name and unit.") }
-                if !problem.isEmpty { Problem(problem) }
-                Button("Send") { Task { await send() } }.buttonStyle(Pill(wide: true)).disabled(busy || written(note) == nil)
-            }
-            .padding(16)
-        }
-        .scrollDismissesKeyboard(.interactively).pageBar("Suggestion box")
-    }
-    private func send() async {
-        busy = true
-        defer { busy = false }
-        do { try await model.service.post("/api/notes", ["note": note]); note = ""; sent = true } catch {
-            problem = (error as? Trouble)?.status == 429 ? "The box has had a lot from here today. Try again tomorrow." : "Your note didn’t go through. Try again in a moment."
-        }
     }
 }

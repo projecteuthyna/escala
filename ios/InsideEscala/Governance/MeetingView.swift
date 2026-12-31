@@ -1,93 +1,82 @@
 import EventKitUI
 import SwiftUI
 
-struct MeetingView: View {
+/// A Board meeting, the annual meeting, or the day nominations for the Board
+/// close, as the page under Governance's band: what it is and when, where it
+/// is and how to join, and what is on the agenda, or what was decided, or how
+/// to nominate.
+struct MeetingPage: View {
     @Environment(Model.self) private var model
     @Environment(\.openURL) private var openURL
-    let day: String
-    @State private var held: Held?
+    let held: Held
+    let list: [Held]
     @State private var meeting: Meeting?
     @State private var papers: [Paper] = []
     @State private var failed = false
     @State private var adding = false
     @State private var opened: Opened?
 
+    private var day: String { held.date }
+
     var body: some View {
-        ScrollView {
-            if let held, let meeting { page(held, meeting).padding(16) } else { Arriving(failed: failed, what: "This date") { await arrive() } }
+        let stage = held.stage(), past = stage == .over
+        let (title, under) = held.headline()
+        let hour = held.time.map(Day.hour)
+        PageUnder {
+            Opening(when: past ? nil : ([stage == .today ? nil : Day.name(day), hour] as [String?]).compactMap(\.self).joined(separator: ", "), title: title, say: under) {
+                if past { upcoming } else { acts(today: stage == .today) }
+            }
+            if let meeting {
+                if held.closes {
+                    if !past { place(title: "Where the form goes", [("By email", meeting.email), ("In person", meeting.place)]) }
+                } else if !past { places(meeting, hour) }
+                rest(meeting, past: past)
+            } else if failed {
+                VStack(alignment: .leading, spacing: 12) {
+                    Problem("The rest of this date didn’t open just now.")
+                    Button("Try again") { Task { await arrive() } }.buttonStyle(Pill(kind: .outlined, small: true))
+                }
+            } else { ProgressView().frame(maxWidth: .infinity) }
         }
-        .pageBar()
-        .toolbar { BarItem(place: .topBarTrailing) { ShareLink(item: model.service.server.appending(path: "governance/meetings/\(day)")) } }
-        .refreshable { await arrive() }
         .task { await arrive() }
         .opens($opened)
-        .sheet(isPresented: $adding) { if let held { AddToCalendar(held: held, meeting: meeting, page: model.service.server.appending(path: "governance/meetings/\(day)")).ignoresSafeArea() } }
+        .sheet(isPresented: $adding) { AddToCalendar(held: held, meeting: meeting, page: model.service.server.appending(path: "governance/meetings/\(day)")).ignoresSafeArea() }
     }
 
     private func arrive() async {
         do {
-            async let all: [Held] = model.service.get("/api/governance/meetings")
-            async let one: Meeting = model.service.get("/api/governance/meetings/\(day)")
-            (held, meeting) = try await (all.first { $0.date == day }, one)
-            failed = held == nil
-            if let held, let kept: [Paper] = try? await model.service.get("/api/governance/archive") { papers = Paper.of(kept, held) }
-        } catch is CancellationError {} catch { failed = true; model.heard(error) }
+            meeting = try await model.service.get("/api/governance/meetings/\(day)")
+            failed = false
+            if let kept: [Paper] = try? await model.service.get("/api/governance/archive") { papers = Paper.of(kept, held) }
+        } catch is CancellationError {} catch { failed = meeting == nil; model.heard(error) }
     }
 
-    @ViewBuilder private func page(_ held: Held, _ meeting: Meeting) -> some View {
-        let stage = held.stage(), past = stage == .over
-        let (title, under) = held.headline()
-        let hour = held.time.map(Day.hour)
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                let when = past ? "" : ([stage == .today ? nil : Day.name(day), hour] as [String?]).compactMap(\.self).joined(separator: ", ")
-                if !when.isEmpty { Text(when).font(.rowStrong).foregroundStyle(Color.textLink) }
-                Text(title).font(.headline1).foregroundStyle(Color.textStrong).accessibilityAddTraits(.isHeader)
-                if let under { Text(under).font(.reading).foregroundStyle(Color.textBody) }
-            }
-            if !past { acts(held, meeting, today: stage == .today) }
-            if held.closes { if !past { where_(["By email": meeting.email, "In person": meeting.place], order: ["By email", "In person"]) } } else if !past { places(meeting, hour) }
-            if let decided = meeting.decided { part("What was decided") { Matters(items: decided, past: true) } }
-            if let raised = meeting.raised { part("What owners raised") { Text(raised).font(.reading).foregroundStyle(Color.textBody) } }
-            if !past || held.kind == "board" {
-                ForEach(meeting.parts.indices, id: \.self) { at in
-                    part(meeting.parts[at].title) {
-                        if let text = meeting.parts[at].text { Text(text).font(.reading).foregroundStyle(Color.textBody) }
-                        if let items = meeting.parts[at].items { Matters(items: items, past: past) }
-                    }
-                }
-            }
-            if !papers.isEmpty { part("Documents") { if papers.contains(where: { $0.blocked == true }) { BlockedNote() }; Papers(papers: papers) } }
-            if meeting.package && !papers.contains(where: { $0.title.localizedCaseInsensitiveContains("package") }) {
-                Button("Open the Board package") { opened = Opened(path: "/api/governance/meetings/\(day)/package", title: "Board package") }.buttonStyle(Pill(kind: .outlined))
-            }
-            if meeting.decided == nil && !meeting.agenda.isEmpty && !(past && meeting.usual) {
-                part(past ? "What was on the agenda" : "On the agenda") {
-                    if meeting.usual { Quiet("The usual agenda. This meeting’s isn’t out yet.") }
-                    Matters(items: meeting.agenda, past: past)
-                }
-            }
+    /// The way on from a date that is over, to the next there is.
+    @ViewBuilder private var upcoming: some View {
+        if let next = Held.next(list), next.date > day {
+            Button("Go to \(Day.long(next.date))") { model.governing = .date(next.date) }.buttonStyle(Pill())
         }
     }
 
-    @ViewBuilder private func acts(_ held: Held, _ meeting: Meeting, today: Bool) -> some View {
-        let zoom = meeting.zoom.flatMap { URL(string: $0.link) }
-        let calendar = Button { adding = true } label: { Label("Add to calendar", systemImage: "calendar") }
+    /// One button is filled: the calendar until the day, then Zoom, and the form while nominations are open.
+    @ViewBuilder private func acts(today: Bool) -> some View {
+        let zoom = meeting?.zoom.flatMap { URL(string: $0.link) }
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { both(meeting, zoom, calendar, today) }
-            VStack(alignment: .leading, spacing: 10) { both(meeting, zoom, calendar, today) }
+            HStack(spacing: 12) { both(zoom, today) }
+            VStack(alignment: .leading, spacing: 12) { both(zoom, today) }
         }
     }
 
-    @ViewBuilder private func both(_ meeting: Meeting, _ zoom: URL?, _ calendar: Button<Label<Text, Image>>, _ today: Bool) -> some View {
-        if meeting.form {
+    @ViewBuilder private func both(_ zoom: URL?, _ today: Bool) -> some View {
+        let calendar = Button { adding = true } label: { HStack(spacing: 8) { Glyph("calendar", size: 18); Text("Add to calendar") } }
+        if meeting?.form == true {
             Button("Open the form") { opened = Opened(path: "/api/governance/meetings/\(day)/form", title: "Nomination form") }.buttonStyle(Pill())
             calendar.buttonStyle(Pill(kind: .outlined))
         } else if today, let zoom {
             Button("Join on Zoom") { openURL(zoom) }.buttonStyle(Pill())
             calendar.buttonStyle(Pill(kind: .outlined))
         } else {
-            calendar.buttonStyle(Pill())
+            calendar.buttonStyle(Pill(kind: meeting == nil ? .outlined : .filled))
             if let zoom { Button("Join on Zoom") { openURL(zoom) }.buttonStyle(Pill(kind: .outlined)) }
         }
     }
@@ -98,31 +87,59 @@ struct MeetingView: View {
             return lines.isEmpty ? "Opens in the Zoom app" : lines.joined(separator: "\n")
         }
         let phone = meeting.zoom.flatMap { $0.phone.isEmpty ? nil : $0.phone + ($0.number.isEmpty ? "" : ", then the meeting ID") }
-        return where_([
-            "In person": meeting.place.map { ([$0, hour] as [String?]).compactMap(\.self).joined(separator: ", ") } ?? (hour == nil ? "The time and place aren’t out yet." : "The place isn’t out yet."),
-            "On Zoom": zoom ?? "The link isn’t out yet.", "By phone": phone, "Earlier": meeting.earlier,
-        ], order: ["In person", "On Zoom", "By phone", "Earlier"])
+        return place(title: "Where", [
+            ("In person", meeting.place.map { ([$0, hour] as [String?]).compactMap(\.self).joined(separator: ", ") } ?? (hour == nil ? "The time and place aren’t out yet." : "The place isn’t out yet.")),
+            ("On Zoom", zoom ?? "The link isn’t out yet."), ("By phone", phone), ("Earlier that day", meeting.earlier),
+        ])
     }
 
-    private func where_(_ facts: [String: String?], order: [String]) -> some View {
-        Card {
-            ForEach(order.filter { facts[$0].flatMap(\.self) != nil }, id: \.self) { name in
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    Text(name).font(.small).foregroundStyle(Color.textMuted).frame(width: 78, alignment: .leading)
-                    Text(Words.linked(facts[name].flatMap(\.self) ?? "")).font(.sans(16)).foregroundStyle(Color.textStrong).textSelection(.enabled)
-                    Spacer(minLength: 0)
+    /// The one thing beside the opening: where it is, each way of being there under its name.
+    private func place(title: String, _ facts: [(String, String?)]) -> some View {
+        Sheet(title: title) {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(facts.filter { $0.1 != nil }, id: \.0) { name, value in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name).font(.rowStrong).foregroundStyle(Color.textStrong)
+                        Text(Words.linked(value ?? "")).font(.row).foregroundStyle(Color.textBody).textSelection(.enabled)
+                    }
                 }
-                .padding(.horizontal, 16).padding(.vertical, 11)
+            }
+        }
+    }
+
+    @ViewBuilder private func rest(_ meeting: Meeting, past: Bool) -> some View {
+        let parts = !past || held.kind == "board" ? meeting.parts : []
+        let agenda = meeting.decided == nil && !meeting.agenda.isEmpty && !(past && meeting.usual)
+        let package = meeting.package && !papers.contains { $0.title.localizedCaseInsensitiveContains("package") }
+        if meeting.decided != nil || meeting.raised != nil || !parts.isEmpty || !papers.isEmpty || package || agenda {
+            VStack(alignment: .leading, spacing: 40) {
+                if let decided = meeting.decided { part("What was decided") { Matters(items: decided, past: true) } }
+                if let raised = meeting.raised { part("What owners raised") { Text(raised).font(.reading).lineSpacing(3).foregroundStyle(Color.textBody) } }
+                ForEach(parts.indices, id: \.self) { at in
+                    part(parts[at].title) {
+                        if let text = parts[at].text { Text(text).font(.reading).lineSpacing(3).foregroundStyle(Color.textBody) }
+                        if let items = parts[at].items { Matters(items: items, past: past) }
+                    }
+                }
+                if !papers.isEmpty { part("Documents") { if papers.contains(where: { $0.blocked == true }) { BlockedNote() }; Papers(papers: papers) } }
+                if package {
+                    Button("Open the Board package") { opened = Opened(path: "/api/governance/meetings/\(day)/package", title: "Board package") }.buttonStyle(Pill(kind: .outlined))
+                }
+                if agenda {
+                    part(past ? "What was on the agenda" : "On the agenda") {
+                        if meeting.usual { Text("The usual agenda. This meeting’s isn’t out yet.").font(.row).foregroundStyle(Color.textMuted) }
+                        Matters(items: meeting.agenda, past: past)
+                    }
+                }
             }
         }
     }
 
     private func part(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.title1).foregroundStyle(Color.textStrong).accessibilityAddTraits(.isHeader)
+            PartTitle(title)
             content()
         }
-        .padding(.top, 10)
     }
 }
 
@@ -136,14 +153,15 @@ private struct Matters: View {
                 Divider().overlay(Color.borderDefault)
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title).font(.name).foregroundStyle(Color.textStrong)
-                        if let note = item.note { Text(note).font(.sans(15)).foregroundStyle(Color.textMuted) }
+                        Text(item.title).font(.rowStrong).foregroundStyle(Color.textStrong)
+                        if let note = item.note { Text(note).font(.row).foregroundStyle(Color.textBody) }
                     }
                     Spacer(minLength: 0)
-                    if let end = item.outcome ?? (item.speak == true && !past ? "You can speak" : nil) { Text(end).font(.sans(14, .medium)).foregroundStyle(Color.secondaryStrong).multilineTextAlignment(.trailing).frame(maxWidth: 120, alignment: .trailing) }
+                    if let end = item.outcome ?? (item.speak == true && !past ? "You can speak" : nil) { Text(end).font(.sans(15, .medium)).foregroundStyle(Color.textLink).multilineTextAlignment(.trailing).frame(maxWidth: 120, alignment: .trailing) }
                 }
-                .padding(.vertical, 11).accessibilityElement(children: .combine)
+                .padding(.vertical, 12).accessibilityElement(children: .combine)
             }
+            Divider().overlay(Color.borderDefault)
         }
     }
 }
