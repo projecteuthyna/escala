@@ -54,11 +54,10 @@ Under `app/src/main/kotlin/com/projecteuthyna/escala`:
 
 ## Configuration
 
-`gradle.properties` names the site and the Firebase project. The app's API key
-for that project is `esFirebaseKey`, and is not in the repository: put it in
-`~/.gradle/gradle.properties`. It is in the Firebase console, under the
-project's settings, on the Android app. A build without it works and asks for
-no notifications.
+`gradle.properties` names the site and the Firebase project, with what Firebase
+calls this app in it and the API key that names the project to Firebase. None
+of these is a secret. Override any of them per machine in
+`~/.gradle/gradle.properties`.
 
 ## How it stays with the site
 
