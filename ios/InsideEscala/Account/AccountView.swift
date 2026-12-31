@@ -96,7 +96,7 @@ private struct DeletesAccount: ViewModifier {
                 Button("Delete my account", role: .destructive) { Task { await delete() } }
                 Button("Keep my account", role: .cancel) {}
             } message: {
-                Text("This deletes your Inside Escala account for good and signs you out. Your profile and everything you’ve written in Messages go with it.\n\nYour private conversations are deleted for the other person too.\n\nSurvey answers and suggestions stay. They’re kept without your name, so we can’t tell which were yours.")
+                Text("This deletes your Inside Escala account for good and signs you out. Your profile and everything you’ve written in Messages go with it.\n\nYour private conversations are deleted for the other person too.\n\nSurvey answers and suggestions stay. They’re kept without your name, so we can’t tell which were yours.\n\nIf you’ve used Sign in with Apple, Apple keeps Inside Escala on its list until you remove it. In your phone’s Settings, tap your name, then Sign in with Apple.")
             }
             .alert("The account wasn’t deleted. Try again in a moment.", isPresented: $failed) { Button("OK") {} }
     }

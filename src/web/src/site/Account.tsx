@@ -37,6 +37,11 @@ export function DeleteAccount({ open, onClose }: { open: boolean; onClose: () =>
       <p>This deletes your Inside Escala account for good and signs you out. Your profile and everything you’ve written in Messages go with it.</p>
       <p>Your private conversations are deleted for the other person too.</p>
       <p>Survey answers and suggestions stay. They’re kept without your name, so we can’t tell which were yours.</p>
+      <p>
+        If you’ve used Sign in with Apple, Apple keeps Inside Escala on its list until you remove it. Go
+        to <a href="https://account.apple.com" target="_blank" rel="noreferrer">account.apple.com</a> and
+        choose Sign-In & Security, then Sign in with Apple.
+      </p>
     </Confirm>
   );
 }
