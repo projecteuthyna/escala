@@ -7,7 +7,7 @@ export type Read = 'ok' | 'refused' | 'down';
 
 /** The account someone signs in with. `agreed` is absent for one from before the checkbox at sign-up. */
 export interface Account {
-  id: string; name: string; email: string; signsInWith: 'email' | 'google' | 'euthyna' | 'microsoft' | 'other';
+  id: string; name: string; email: string; signsInWith: 'email' | 'google' | 'apple' | 'euthyna' | 'microsoft' | 'other';
   createdAt?: string; lastSignInAt?: string; enabled: boolean; agreed?: boolean; admin: boolean;
 }
 export interface Membership {
@@ -50,7 +50,7 @@ export const nameOf = ({ account, membership }: Person): string =>
 export const emailOf = ({ account, membership }: Person): string => account?.email || membership?.email || '';
 
 export const SIGNS_IN_WITH: Record<Account['signsInWith'], string> = {
-  email: 'A code by email', google: 'Google', euthyna: 'Project Euthyna work account', microsoft: 'Microsoft work account', other: 'Something else',
+  email: 'A code by email', google: 'Google', apple: 'Apple', euthyna: 'Project Euthyna work account', microsoft: 'Microsoft work account', other: 'Something else',
 };
 
 export type Standing = 'member' | 'waiting' | 'none';

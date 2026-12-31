@@ -10,7 +10,7 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
 | Container App `escala` | In the social service's Container Apps environment, `euthyna-social-env` (which is in `rg-euthyna-social` and logs to `log-euthyna-social`). Two containers in each replica, set by the deploy: `web`, the site's server, on port 8080; and `escala`, the .NET service, on localhost port 8081, which only `web` can reach. `web` isn't sent requests until its `/healthz` says the service beside it is answering. External ingress on port 8080, at `insideescala.com`, at two other names that send people on to it, and at its own address, `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io`; see [The address](#the-address). 0.25 vCPU and 0.5 GiB for each container. One replica, running all the time, so no request waits for one to start; the deploy sets this each time. `mi-escala` is attached, and its client ID is in the `escala` container's `AZURE_CLIENT_ID` environment variable. Its other settings are under [Sign-in](#sign-in). |
 | Database `escala` | On the social service's Postgres Flexible Server, `euthyna-social-pg` (`rg-euthyna-social`; Postgres 17, Entra sign-in only, the firewall admits Azure services). A separate database from `social`. The app makes its own tables when it starts (`src/Escala/Storage/Database.cs`); so far that is `session_keys`. The extension `vector` is allowed on the server and was made in this database by an administrator, since `mi-escala` can't make one. |
 | Storage account `escalaapp` | Standard LRS. Shared keys disabled, no public blob access. Container `documents`, for documents the app may make available to signed-in users. The site reads what is under `site/` and `archive/`; see [Governance](#governance) and [The archive](#the-archive). Container `record`, which is private: the site reads only the PDFs a story in [News](#news) names. |
-| Key Vault `kv-escala` | Role-based access. Holds the secret `escala-client-secret` and the RSA key `escala-session-keys`. |
+| Key Vault `kv-escala` | Role-based access. Holds the secrets `escala-client-secret` and `apple-signin-key-5A57VL5W3F`, the RSA key `escala-session-keys`, and `escala-apple-push`, the key for [Phones](#phones), which the service isn't granted yet. |
 | Azure AI account `search-escala` | In West US 3. Keys disabled. One deployment, `text-embedding-3-large`, as Data Zone Standard, so what it is sent is processed in the United States, at 150,000 tokens a minute. See [The archive](#the-archive). |
 | Managed identity `mi-escala` | For the running service. Client ID `be5c78a7-9653-4cb3-8617-3d15d1808f1f`. |
 | Managed identity `mi-escala-deploy` | For deploys from GitHub Actions. Client ID `05578f41-24f6-4f79-8c03-49a5014d5e0d`. |
@@ -107,7 +107,7 @@ separate from the tenant the resources above are in.
 | App registration | `Escala`, client ID `83276694-67aa-4150-93de-57360ee3e4f9`. Return addresses `/signin-oidc` and `/signout-callback-oidc`, on `https://insideescala.com`, on `https://escala.projecteuthyna.com`, on the Container App's own address and on `http://localhost:5081`. Its ID tokens carry the `email` and `login_hint` optional claims. |
 | What the app may do there | Sign people in, and the Microsoft Graph permission `User.DeleteRestore.All`, which is how someone's account is deleted when they ask. That permission covers every account in the tenant; the app only ever uses it on the account that is signed in. [Admin](#admin) reads accounts with three more: `User.Read.All` for the accounts, `AuditLog.Read.All` for when each last signed in, and `Application.Read.All` for who holds the `Admin` role. All three were granted on 2026-12-28. |
 | User flow | `Escala sign-up and sign-in`. Signing up asks for a name and has a required checkbox, kept on the account as `AgreedToTerms`: that the person is 18 or older, agrees to the Terms and has read the Privacy page. |
-| Who can sign in | Anyone with an email address, by a one-time code sent to it (the tenant's built-in `Email One Time Passcode` provider); anyone with a Google account, through the identity provider `Google`; and work accounts in the Project Euthyna tenant, through the identity provider `Project Euthyna`. An account by itself shows nothing about the building. |
+| Who can sign in | Anyone with an email address, by a one-time code sent to it (the tenant's built-in `Email One Time Passcode` provider); anyone with a Google account, through the identity provider `Google`; anyone with an Apple Account, through the identity provider `Apple`; and work accounts in the Project Euthyna tenant, through the identity provider `Project Euthyna`. An account by itself shows nothing about the building. |
 
 Google sign-in goes through an OAuth client in the Google Cloud project
 `Escala` (project ID `escala-518215`, in the `projecteuthyna.com`
@@ -119,6 +119,19 @@ list. Its secret is held by the tenant's `Google` provider and nowhere else;
 a new one is made in the Google console and set on the provider. The
 project's consent screen has no logo and is not brand-verified, so Google's
 page says "to continue to ciamlogin.com".
+
+Apple sign-in goes through the Services ID `com.projecteuthyna.escala.signin`
+in Project Euthyna's Apple developer team, `LPYSU3LQ94`, under the App ID
+`com.projecteuthyna.escala`. Its return addresses are the three Microsoft's
+instructions for Apple list. The key is `5A57VL5W3F`: the tenant's `Apple`
+provider has it, and `kv-escala` has it as `apple-signin-key-5A57VL5W3F`.
+Microsoft says the credential has to be renewed there every six months; it was
+first set on December 31, 2026, so by June 30, 2027.
+
+Someone who picks Apple and whose email already has an account from
+an emailed code is asked for a code, and comes in to the account they had. The
+two aren't joined, so it is the same each time. Someone who hides their email
+from us gets an account of its own.
 
 The app's secret for the tenant is `escala-client-secret` in `kv-escala`,
 and ends 2027-12-18. The Container App reads it through a secret of its own,

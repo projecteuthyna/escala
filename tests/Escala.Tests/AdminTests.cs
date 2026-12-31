@@ -247,6 +247,17 @@ public sealed class AdminTests(AdminTests.Factory factory) : IClassFixture<Admin
     }
 
     [Fact]
+    public async Task An_account_that_came_through_Apple_says_so()
+    {
+        var answers = new Answers(request => (HttpStatusCode.OK, request.RequestUri!.ToString().Contains("appRoleAssignedTo") ? """{"value":[]}""" : $$"""
+            {"value":[{"id":"{{Guid.NewGuid()}}","displayName":"Linus Example","mail":"made-up@privaterelay.appleid.com",
+             "identities":[{"signInType":"federated","issuer":"https://appleid.apple.com<a-tenant>","issuerAssignedId":"123"},{"signInType":"userPrincipalName","issuer":"tenant.example","issuerAssignedId":"x"}]}]}
+            """));
+
+        Assert.Equal("apple", Assert.Single(await Graph(answers).ListAsync(Ct)).SignsInWith);
+    }
+
+    [Fact]
     public async Task The_apps_token_is_sent_nowhere_but_the_directory()
     {
         var answers = new Answers(_ => (HttpStatusCode.OK, """{"@odata.nextLink":"https://elsewhere.example/v1.0/users","value":[]}"""));
