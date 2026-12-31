@@ -23,7 +23,7 @@ You can turn Messages off on your profile page at any time. Neighbors can’t fi
 
 **Private messages.** Private messages are meant for the people in them. We don’t read them as a matter of course, but they aren’t secret from us: the people and AI agents who work for us are technically able to. We’d look only if:
 
-- someone in the conversation asks us to
+- someone in the conversation asks us to, or reports a message
 - we need to fix something that’s broken
 - we believe someone may be in danger, or the site is being abused
 - the law requires it.
@@ -31,6 +31,19 @@ You can turn Messages off on your profile page at any time. Neighbors can’t fi
 When we do look, we read no more than we need to.
 
 The people you write to can always share what you wrote.
+
+**Reports.** If you report a message in a room or a private conversation, we see that message, who wrote it and who reported it. We don’t see the rest of the conversation. We don’t tell the person who wrote it that you reported it. We may delete the message, for everyone in the conversation.
+
+## The iPhone app
+
+The app shows what the site does, and this page covers both. If you allow notifications, they reach your phone through Apple. We give Apple:
+
+- the address Apple gave your phone for notifications
+- codes for the message and its conversation, or for whatever else is new, which mean nothing outside Inside Escala
+- how many messages you haven’t read
+- a line such as “You have a new message.”
+
+We don’t give Apple your name, who wrote to you or what they said. Your phone gets those from us, and may show them while it’s locked. On your account page in the app, you can keep a message’s words off the locked screen, so that it shows only who wrote. You can also choose there what you’re notified of.
 
 ## Surveys and suggestions
 
@@ -49,6 +62,10 @@ To stop misuse, we keep a separate log of when answers and suggestions arrive. I
 | That you said you’re 18 or older and agreed to the Terms when you signed up | To have a record of it | Until you delete your account |
 | Your profile, and changes to your name or unit | To show neighbors who you are, and to notice misuse | Until you delete your account |
 | Whether you have Messages on, your messages, the rooms you’re in, how far you’ve read, and who you’ve blocked | To run Messages | Until you delete the message or your account |
+| Your sign-in on the app, with your name and email address | To keep you signed in | Until you sign out or delete your account. It stops working after 180 days without use |
+| Your phone’s address for notifications, and when the app was last opened there | To send you notifications | Until you sign out or delete your account, or Apple tells us the app is gone |
+| What you’ve chosen to be notified of | To send only what you want | Until you delete your account |
+| Messages you’ve reported | To look into them | Until the message or your account is deleted |
 | When you last opened News, and not which stories you read | To show you when there’s something new | Until you delete your account |
 | Survey answers and suggestions | To learn what people want | As long as they’re useful; we don’t keep your name with them |
 | The list of who has answered a survey | So nobody answers twice | Until you delete your account |
@@ -77,6 +94,7 @@ These companies handle information for us:
 - **Microsoft** hosts the site and its database, runs sign-in, carries our email and provides AI agents that work for us.
 - **Anthropic** provides AI agents that work for us.
 - **Apple** or **Google** signs you in, if you choose to use it.
+- **Apple** carries notifications to your iPhone, if you use the app and allow them.
 
 If Project Euthyna is sold or Inside Escala moves to another company, your information may go with it, but only if the new company agrees in writing to keep to this page. We’ll tell you first, so that you can delete your account if you’d rather.
 
@@ -123,3 +141,4 @@ Project Euthyna, Inc.\
 | 1.4 | December 30, 2026 | A suggestion is kept with the page it was written on |
 | 1.5 | December 30, 2026 | Added that we keep when you last opened News |
 | 1.6 | December 31, 2026 | You can sign in with Apple |
+| 1.7 | December 31, 2026 | Added the iPhone app, notifications through Apple, and reporting a message |
