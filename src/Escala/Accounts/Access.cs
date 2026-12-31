@@ -29,6 +29,9 @@ public static class Access
     /// <summary>Messages, and being found there by neighbors: a member who has turned it on.</summary>
     public static bool MayUseMessages(AccountStanding? account) => Has(account, Capabilities.Member) && account!.Messages;
 
+    /// <summary>Having a phone the app can tell of something new.</summary>
+    public static bool MayBeToldByPhone(AccountStanding? account) => Has(account, Capabilities.Member);
+
     /// <summary>What a meeting's page has beyond its date: the agenda, the papers, how to join it.</summary>
     public static bool MaySeeTheMeetings(AccountStanding? account) => Has(account, Capabilities.Member);
 
