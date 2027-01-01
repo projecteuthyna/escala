@@ -203,7 +203,8 @@ public sealed class PhoneStore(NpgsqlDataSource database)
     /// <summary>How long until something is due, or null when nothing is waiting.</summary>
     public async Task<TimeSpan?> NextAsync(CancellationToken cancellationToken)
     {
-        await using var command = database.CreateCommand("select greatest(min(due_at) - now(), interval '0') from tellings");
+        // The case is for an empty table: greatest passes over a null, and would say that something is due now.
+        await using var command = database.CreateCommand("select case when min(due_at) is not null then greatest(min(due_at) - now(), interval '0') end from tellings");
         return await command.ExecuteScalarAsync(cancellationToken) is TimeSpan wait ? wait : null;
     }
 

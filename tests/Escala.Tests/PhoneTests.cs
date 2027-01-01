@@ -501,6 +501,24 @@ public sealed class PhoneTests(PhoneTests.Factory factory) : IClassFixture<Phone
     }
 
     [Fact]
+    public async Task With_nothing_to_tell_nothing_is_due()
+    {
+        NeedsPostgres();
+        var store = factory.Services.GetRequiredService<PhoneStore>();
+        await Sql("delete from tellings");
+
+        Assert.Null(await store.NextAsync(Ct));
+
+        var (ada, grace, direct) = await Two();
+        await ada.Say(direct, "Hello.");
+        Assert.InRange(Assert.NotNull(await store.NextAsync(Ct)), TimeSpan.FromTicks(1), PhoneStore.Grace);
+
+        await Sql("update tellings set due_at = now() - interval '1 second'");
+        Assert.Equal(TimeSpan.Zero, await store.NextAsync(Ct));
+        await Send(grace);
+    }
+
+    [Fact]
     public async Task A_phone_is_kept_only_for_a_member_and_only_when_its_kind_is_set_up()
     {
         NeedsPostgres();
