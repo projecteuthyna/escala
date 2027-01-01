@@ -27,7 +27,7 @@ public sealed record Piece(
     string Kind, string? Title = null, string[]? Words = null, string[]? Signed = null,
     Contact[]? Contacts = null, Dated[]? Dates = null, OnDuty[]? Days = null, string[]? Headings = null);
 
-/// <summary>A document that goes with a story: a PDF, by its path in the record.</summary>
+/// <summary>A document that goes with a story: a PDF, by its path in the record. The site serves the copy of it kept with its own documents.</summary>
 public sealed record Attached(string Name, string File);
 
 /// <summary>
@@ -57,6 +57,9 @@ public static partial class StoryRules
     public const string Management = "management";
 
     public static readonly string[] Glyphs = ["bell", "calendar", "car", "clock", "concierge", "key", "landmark", "mail", "newspaper", "package", "person", "people", "stairs", "trash", "warning", "wine", "wrench"];
+
+    /// <summary>Where the site keeps its copy of a story's document: under `news/` in its own documents, at the file's path in the record.</summary>
+    public static string Served(string file) => "news/" + file;
 
     public const int Short = 200;
     public const int Long = 4000;

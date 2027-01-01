@@ -429,7 +429,7 @@ public static class Database
         alter table suggestion_notes add column page text not null default '/';
         """,
         // The stories in News. A story's pieces are what it says, each with its
-        // kind, and its documents are files in the record container. What a
+        // kind, and its documents are named by their paths in the record container. What a
         // story was before each change stays in story_versions.
         """
         create table stories (

@@ -51,12 +51,12 @@ public static class NewsEndpoints
                 ? Results.Ok(new Shown(s.Slug, s.Day, s.Source, s.Headline, s.Line, s.Pieces, [.. s.Documents.Select(d => d.Name)], !s.Live))
                 : Results.NotFound());
 
-        // A document a story names. Nothing else in the record can be asked for.
+        // A document a story names, from the copy of it the site keeps. Nothing else there can be asked for here.
         news.MapGet("/{slug}/documents/{at:int}", async (string slug, int at, HttpContext context, CancellationToken cancellationToken) =>
             await Find(slug, context, cancellationToken) is { } story
             && story.Documents.ElementAtOrDefault(at) is { } document
-            && context.RequestServices.GetKeyedService<IDocuments>(DocumentOptions.Record) is { } record
-            && await record.FileAsync(document.File, cancellationToken) is { } file
+            && context.RequestServices.GetService<IDocuments>() is { } documents
+            && await documents.FileAsync(StoryRules.Served(document.File), cancellationToken) is { } file
                 ? Results.File(file, "application/pdf")
                 : Results.NotFound());
     }

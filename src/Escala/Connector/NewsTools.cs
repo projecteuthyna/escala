@@ -49,7 +49,7 @@ public sealed class NewsTools(StoryStore stories, IServiceProvider services)
             "schedule: a title and days, for who is on each day. " +
             "contacts: a title and contacts. " +
             "words is a list of paragraphs in plain text, with no Markdown or HTML.")] Piece[]? pieces = null,
-        [Description("PDFs that go with it, each with a name people see and its file: the path in the record container, as it is listed there.")] Attached[]? documents = null,
+        [Description("PDFs that go with it, each with a name people see and its file: the path in the record container, as it is listed there. The site serves its own copy of it, so the file has to be published from the list of News documents before the story names it.")] Attached[]? documents = null,
         [Description("Where it came from: the path of the message's folder in the record container.")] string? origin = null,
         CancellationToken cancellationToken = default)
     {
@@ -71,9 +71,9 @@ public sealed class NewsTools(StoryStore stories, IServiceProvider services)
         // A link that leads nowhere is caught here, and not by whoever opens it.
         foreach (var document in documents is null ? [] : story.Documents)
         {
-            if (services.GetKeyedService<IDocuments>(DocumentOptions.Record) is not { } record || await record.FileAsync(document.File, cancellationToken) is null)
+            if (services.GetService<IDocuments>() is not { } kept || await kept.FileAsync(StoryRules.Served(document.File), cancellationToken) is null)
             {
-                throw new McpException($"There is no file in the record at {document.File}");
+                throw new McpException($"The site has no copy of {document.File}. It is copied from the record to the documents container, under {StoryRules.Served("")}, once it has a row in the list of News documents; publish that first.");
             }
         }
         await stories.KeepAsync(story, cancellationToken);

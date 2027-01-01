@@ -8,12 +8,6 @@ public sealed class DocumentOptions
 {
     /// <summary>The storage container's address. Empty where there is none, and then no document is found.</summary>
     public string Container { get; set; } = "";
-
-    /// <summary>The address of the container the building's mail is kept in. Empty where there is none, and then no story's document is found.</summary>
-    public string RecordContainer { get; set; } = "";
-
-    /// <summary>The key the mail's container is registered under, beside the documents' own.</summary>
-    public const string Record = "record";
 }
 
 /// <summary>The documents the site shows, each by its path in the container.</summary>
