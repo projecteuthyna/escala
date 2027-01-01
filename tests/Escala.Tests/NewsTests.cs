@@ -34,12 +34,12 @@ public sealed class NewsTests(NewsTests.Factory factory) : IClassFixture<NewsTes
             {
                 builder.UseSetting("Database:ConnectionString", MessageTests.Factory.Postgres);
             }
-            var record = new GovernanceTests.KeptDocuments();
-            record.Kept[Paper] = "%PDF a made-up newsletter";
+            var kept = new GovernanceTests.KeptDocuments();
+            kept.Kept[StoryRules.Served(Paper)] = "%PDF a made-up newsletter";
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<IAccountDirectory>(new SignInTests.RecordingDirectory());
-                services.AddKeyedSingleton<IDocuments>(DocumentOptions.Record, record);
+                services.AddSingleton<IDocuments>(kept);
                 services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, MessageTests.NamedSession>("test", null);
                 services.PostConfigure<AuthenticationOptions>(o => o.DefaultAuthenticateScheme = "test");
             });

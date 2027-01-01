@@ -9,7 +9,7 @@ otherwise. Subscription `a7987d0b-cd01-4cc6-9adb-25aabb0663ea`, tenant
 |---|---|
 | Container App `escala` | In the social service's Container Apps environment, `euthyna-social-env` (which is in `rg-euthyna-social` and logs to `log-euthyna-social`). Two containers in each replica, set by the deploy: `web`, the site's server, on port 8080; and `escala`, the .NET service, on localhost port 8081, which only `web` can reach. `web` isn't sent requests until its `/healthz` says the service beside it is answering. External ingress on port 8080, at `insideescala.com`, at two other names that send people on to it, and at its own address, `escala.whitewave-c5d00cd8.westus2.azurecontainerapps.io`; see [The address](#the-address). 0.25 vCPU and 0.5 GiB for each container. One replica, running all the time, so no request waits for one to start; the deploy sets this each time. `mi-escala` is attached, and its client ID is in the `escala` container's `AZURE_CLIENT_ID` environment variable. Its other settings are under [Sign-in](#sign-in). |
 | Database `escala` | On the social service's Postgres Flexible Server, `euthyna-social-pg` (`rg-euthyna-social`; Postgres 17, Entra sign-in only, the firewall admits Azure services). A separate database from `social`. The app makes its own tables when it starts (`src/Escala/Storage/Database.cs`); so far that is `session_keys`. The extension `vector` is allowed on the server and was made in this database by an administrator, since `mi-escala` can't make one. |
-| Storage account `escalaapp` | Standard LRS. Shared keys disabled, no public blob access. Container `documents`, for documents the app may make available to signed-in users. The site reads what is under `site/` and `archive/`; see [Governance](#governance) and [The archive](#the-archive). Container `record`, which is private: the site reads only the PDFs a story in [News](#news) names. |
+| Storage account `escalaapp` | Standard LRS. Shared keys disabled, no public blob access. Container `documents`, for documents the app may make available to signed-in users. The site reads what is under `site/` and `archive/`; see [Governance](#governance) and [The archive](#the-archive). The PDFs a story in [News](#news) names are under `news/`. Container `record`, which is private and which the site doesn't read: it is the copy of the Escala Record group that Ed's sessions read, and the record documents the site shows are copied from it to `documents`. |
 | Key Vault `kv-escala` | Role-based access. Holds the secrets `escala-client-secret` and `apple-signin-key-5A57VL5W3F`, the RSA key `escala-session-keys`, and `escala-apple-push`, the key that signs what is sent to Apple for [Phones](#phones). |
 | Azure AI account `search-escala` | In West US 3. Keys disabled. One deployment, `text-embedding-3-large`, as Data Zone Standard, so what it is sent is processed in the United States, at 150,000 tokens a minute. See [The archive](#the-archive). |
 | Managed identity `mi-escala` | For the running service. Client ID `be5c78a7-9653-4cb3-8617-3d15d1808f1f`. |
@@ -429,10 +429,12 @@ for each member, and nothing of which stories they read. What counts is when a
 story was first published, `published_at`, and not its day or a later change
 to it. `/api/me` says whether there is something new, and the list says which.
 
-A story can name PDFs in the `record` container, which nobody reads from
-directly: the service hands out a PDF that a story names to the people who can
-read that story, at `/api/news/{slug}/documents/{number}`. `Documents:RecordContainer`
-names the container.
+A story can name PDFs by their paths in the `record` container. The site
+doesn't read that container: each PDF is copied to the `documents` container,
+to `news/` and then the same path, before the story is saved, and a story that
+names one with no copy there is refused. The service hands out a PDF that a
+story names to the people who can read that story, at
+`/api/news/{slug}/documents/{number}`.
 
 ## The home page
 

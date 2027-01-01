@@ -86,12 +86,6 @@ if (documents.Container.Length > 0)
     builder.Services.AddSingleton<IDocuments>(new BlobDocuments(new BlobContainerClient(new Uri(documents.Container), azure)));
 }
 
-// The mail the building is sent, kept as it came. A story in News shows a document from it.
-if (documents.RecordContainer.Length > 0)
-{
-    builder.Services.AddKeyedSingleton<IDocuments>(DocumentOptions.Record, new BlobDocuments(new BlobContainerClient(new Uri(documents.RecordContainer), azure)));
-}
-
 // The archive: the records of the meetings and the governing documents, kept
 // in the database to be searched by what they mean. The keeper brings it up to
 // date from the container; a developer's machine does that only when told to.
